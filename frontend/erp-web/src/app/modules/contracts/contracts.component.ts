@@ -15,11 +15,12 @@ import { InputComponent } from '../../shared/components/input.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { SignatureEditorComponent } from '../../shared/components/signature-editor.component';
+import { RichTextEditorComponent } from '../../shared/components/rich-text-editor.component';
 
 @Component({
   selector: 'app-contracts',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, LowerCasePipe, DatePipe, PageHeaderComponent, ButtonComponent, CardComponent, SkeletonComponent, EmptyStateComponent, IconComponent, InputComponent, ModalComponent, TableToolbarComponent, SignatureEditorComponent],
+  imports: [CommonModule, FormsModule, RouterModule, LowerCasePipe, DatePipe, PageHeaderComponent, ButtonComponent, CardComponent, SkeletonComponent, EmptyStateComponent, IconComponent, InputComponent, ModalComponent, TableToolbarComponent, SignatureEditorComponent, RichTextEditorComponent],
   templateUrl: './contracts.component.html',
 })
 export class ContractsComponent implements OnInit {
@@ -105,6 +106,10 @@ export class ContractsComponent implements OnInit {
     value: 0, renewalAlertDays: 30, notes: null, lines: []
   };
   editId: string | null = null;
+  attachmentFile = signal<File | null>(null);
+  attachmentFileName = signal<string>('');
+  existingAttachment = signal(false); // set when editing a contract that already has a PDF
+  removingAttachment = signal(false);
 
   templates = signal<ContractTemplate[]>([]);
   selectedTemplateId = signal<string | null>(null);
@@ -137,10 +142,12 @@ export class ContractsComponent implements OnInit {
     this.parties.set([]);
     this.partySearch.set('');
     this.partyDropdownOpen.set(false);
+    if (type === 'Other') return; // free-text only
     try {
-      const list = type === 'Customer'
-        ? await this.svc.getCustomers()
-        : await this.svc.getSuppliers();
+      const list = type === 'Customer' ? await this.svc.getCustomers()
+        : type === 'Supplier'          ? await this.svc.getSuppliers()
+        : type === 'Employee'          ? await this.svc.getEmployees()
+        : [];
       this.parties.set(list);
     } catch { /* non-critical — user can still type manually */ }
   }
@@ -157,6 +164,10 @@ export class ContractsComponent implements OnInit {
     this.form.partyName = p.name;
     this.partySearch.set(p.name);
     this.partyDropdownOpen.set(false);
+    // Auto-fill title for Employee contracts if still blank
+    if (this.form.partyType === 'Employee' && !this.form.title.trim()) {
+      this.form.title = `Employment Agreement – ${p.name}`;
+    }
   }
 
   closePartyDropdown() {
@@ -173,6 +184,9 @@ export class ContractsComponent implements OnInit {
     this.partySearch.set('');
     this.selectedTemplateId.set(null);
     this.activeContractType.set('Service');
+    this.attachmentFile.set(null);
+    this.attachmentFileName.set('');
+    this.existingAttachment.set(false);
     this.loadParties('Customer');
     this.loadTemplates();
     this.showModal = true;
@@ -198,9 +212,13 @@ export class ContractsComponent implements OnInit {
     this.form.lines = tpl.lines.map(l => ({ description: l.description, qty: l.qty, unitPrice: l.unitPrice }));
   }
 
-  openEdit(c: ContractSummary) {
+  async openEdit(c: ContractSummary) {
     this.selectedTemplateId.set(null);
     this.editId = c.id;
+    this.attachmentFile.set(null);
+    this.attachmentFileName.set('');
+    this.existingAttachment.set(c.hasAttachment);
+    // Seed from summary first so modal opens instantly
     this.form = {
       title: c.title, partyType: c.partyType, partyId: null, partyName: c.partyName,
       contractType: c.contractType, startDate: c.startDate.slice(0, 10),
@@ -210,16 +228,61 @@ export class ContractsComponent implements OnInit {
     this.partySearch.set(c.partyName);
     this.loadParties(c.partyType);
     this.showModal = true;
+    // Then enrich with full details (partyId, renewalAlertDays, notes, lines)
+    try {
+      const full = await this.svc.getById(c.id);
+      this.form.partyId = full.partyId;
+      this.form.renewalAlertDays = full.renewalAlertDays;
+      this.form.notes = full.notes;
+      this.form.lines = full.lines.map(l => ({ description: l.description, qty: l.qty, unitPrice: l.unitPrice }));
+    } catch { /* non-critical — saves without partyId if fetch fails */ }
   }
 
   async save() {
+    if (!this.form.title.trim()) {
+      this.toast.error('Contract title is required.');
+      return;
+    }
     this.saving.set(true);
     try {
-      if (this.editId) await this.svc.update(this.editId, this.form);
-      else await this.svc.create(this.form);
+      let id: string;
+      if (this.editId) {
+        await this.svc.update(this.editId, this.form);
+        id = this.editId;
+      } else {
+        const res = await this.svc.create(this.form);
+        id = res.id;
+      }
+      if (this.attachmentFile()) {
+        try { await this.svc.uploadAttachment(id, this.attachmentFile()!); }
+        catch { this.toast.error('Contract saved but PDF upload failed.'); }
+      }
       this.showModal = false;
       await this.load();
     } finally { this.saving.set(false); }
+  }
+
+  onAttachmentSelected(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    this.attachmentFile.set(file);
+    this.attachmentFileName.set(file.name);
+  }
+
+  async doRemoveAttachment(): Promise<void> {
+    const id = this.editId;
+    if (!id) return;
+    this.removingAttachment.set(true);
+    try {
+      await this.svc.removeAttachment(id);
+      this.existingAttachment.set(false);
+      this.toast.info('Attachment removed.');
+      await this.load();
+    } catch {
+      this.toast.error('Could not remove attachment.');
+    } finally {
+      this.removingAttachment.set(false);
+    }
   }
 
   sign(id: string): void {
@@ -340,7 +403,7 @@ export class ContractsComponent implements OnInit {
     this.historyLoading.set(true);
     this.historyModalId.set(c.id);
     try {
-      this.history.set(await this.svc.getHistory(c.id));
+      const h = await this.svc.getHistory(c.id); this.history.set([...h].reverse());
     } catch {
       this.toast.error('Could not load contract history.');
     } finally {

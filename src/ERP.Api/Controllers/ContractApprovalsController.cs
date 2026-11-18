@@ -66,7 +66,9 @@ public class ContractApprovalsController : ControllerBase
                 .Where(u => u.OrganisationId == _tenant.TenantId && emails.Contains(u.Email))
                 .ToListAsync(ct);
 
-            var title = contract?.Title ?? contractId.ToString();
+            var title = !string.IsNullOrWhiteSpace(contract?.Title)
+                ? $"{contract.ContractNumber} – {contract.Title}"
+                : contract?.ContractNumber ?? contractId.ToString();
             var actions = new NotificationAction[]
             {
                 new("Approve", "primary", Link: $"/contracts/approvals?action=approve&contract={contractId}"),

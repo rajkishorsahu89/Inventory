@@ -1,9 +1,11 @@
 using ERP.Api.Documents;
+using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Contracts.Application;
 using ERP.Platform.Authorization;
 using ERP.Platform.Organisations;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 
@@ -25,8 +27,9 @@ public class ContractsController : ControllerBase
     private readonly ContractEmailSender _emailSender;
     private readonly IOrganisationDirectory _orgDir;
     private readonly string _frontendBase;
+    private readonly string _uploadsDir;
 
-    public ContractsController(IContractsService contracts, ITenantContext tenant, ContractPdfBuilder pdfBuilder, ContractEmailSender emailSender, IOrganisationDirectory orgDir, IConfiguration config)
+    public ContractsController(IContractsService contracts, ITenantContext tenant, ContractPdfBuilder pdfBuilder, ContractEmailSender emailSender, IOrganisationDirectory orgDir, IConfiguration config, IWebHostEnvironment env)
     {
         _contracts = contracts;
         _tenant = tenant;
@@ -34,6 +37,7 @@ public class ContractsController : ControllerBase
         _emailSender = emailSender;
         _orgDir = orgDir;
         _frontendBase = config["Frontend:WebBaseUrl"] ?? "http://localhost:4200";
+        _uploadsDir = Path.Combine(env.ContentRootPath, "uploads", "contracts");
     }
 
     [HttpGet]
@@ -122,5 +126,40 @@ public class ContractsController : ControllerBase
             contract.ContractNumber, contract.Title, contract.PartyName,
             token, request.RecipientEmail, _frontendBase, ct);
         return Ok(new { token });
+    }
+
+    [HttpPost("{id:guid}/attachment")]
+    [RequirePermission("Contract.View")]
+    public async Task<IActionResult> UploadAttachment(Guid id, IFormFile file, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0)
+            throw new DomainException("No file provided.");
+        if (!file.ContentType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase)
+            && !file.FileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+            throw new DomainException("Only PDF files are allowed.");
+        if (file.Length > 20 * 1024 * 1024)
+            throw new DomainException("File size must not exceed 20 MB.");
+
+        var contract = await _contracts.GetById(id, ct);
+        if (contract is null) return NotFound();
+
+        Directory.CreateDirectory(_uploadsDir);
+        var filePath = Path.Combine(_uploadsDir, $"{id}.pdf");
+        await using (var stream = System.IO.File.Create(filePath))
+            await file.CopyToAsync(stream, ct);
+
+        await _contracts.SaveAttachmentState(id, true, ct);
+        return Ok(new { hasAttachment = true });
+    }
+
+    [HttpDelete("{id:guid}/attachment")]
+    [RequirePermission("Contract.View")]
+    public async Task<IActionResult> RemoveAttachment(Guid id, CancellationToken ct)
+    {
+        var filePath = Path.Combine(_uploadsDir, $"{id}.pdf");
+        if (System.IO.File.Exists(filePath))
+            System.IO.File.Delete(filePath);
+        await _contracts.SaveAttachmentState(id, false, ct);
+        return NoContent();
     }
 }

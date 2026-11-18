@@ -26,4 +26,6 @@ public record ContractPdfModel(
     string? PartySignatureType,
     string? PartySignatureName,
     string? PartySignatureData,
-    DateTime? PartySignedAt);
+    DateTime? PartySignedAt,
+    string? PartyEmployeeCode = null,
+    string? PartyEmail = null);

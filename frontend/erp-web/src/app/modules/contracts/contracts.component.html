@@ -58,7 +58,14 @@
                   <span class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
                     <app-icon name="file-text" [size]="3.5" />
                   </span>
-                  {{ c.title }}
+                  <span class="flex items-center gap-1.5">
+                    {{ c.title }}
+                    @if (c.hasAttachment) {
+                      <span class="inline-flex items-center gap-0.5 rounded-[3px] bg-success/10 px-1 py-0.5 text-[10px] font-medium text-success" title="Custom PDF attached">
+                        <app-icon name="paperclip" [size]="2.5" />PDF
+                      </span>
+                    }
+                  </span>
                 </a>
               </td>
               <td>{{ c.partyName }}</td>
@@ -194,10 +201,6 @@
       } @else if (signImageEditing()) {
         <!-- Editor -->
         <app-signature-editor [src]="signImageUrl()!" (applied)="onSignImageApplied($event)" />
-        <button type="button" (click)="signImageUrl.set(null); signImageEditing.set(false)"
-          class="mt-1 flex items-center gap-1 text-[12px] text-fg-muted hover:text-danger">
-          <app-icon name="x" [size]="3.5" /> Re-upload different image
-        </button>
       } @else {
         <!-- Preview after edits applied -->
         <div class="overflow-hidden rounded-xl border border-border">
@@ -314,8 +317,17 @@
               </span>
               <div>
                 <p class="text-[13px] font-medium text-fg">{{ h.description }}</p>
-                <div class="mt-0.5 flex items-center gap-2 text-[11px] text-fg-muted">
-                  @if (h.actor) { <span>{{ h.actor }}</span><span>·</span> }
+                <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-fg-muted">
+                  @if (h.actor) {
+                    <span>{{ h.actor }}</span>
+                    @if (h.eventType === 'Approved' || h.eventType === 'SignedByOrg') {
+                      <span class="inline-flex items-center rounded px-1 py-px text-[9px] font-semibold uppercase tracking-wide bg-primary/10 text-primary">Org</span>
+                    }
+                    @if (h.eventType === 'SignedByParty') {
+                      <span class="inline-flex items-center rounded px-1 py-px text-[9px] font-semibold uppercase tracking-wide bg-green-100 text-green-700">Party</span>
+                    }
+                    <span>·</span>
+                  }
                   <span>{{ h.occurredAt | date:'dd MMM yyyy, HH:mm' }}</span>
                 </div>
               </div>
@@ -333,14 +345,14 @@
 @if (showModal) {
   <app-modal [title]="editId ? 'Edit Contract' : 'New Contract'" icon="file-text" (close)="showModal=false" maxWidth="540px">
     <div class="grid gap-4">
-        <app-input label="Title" [(ngModel)]="form.title" />
+        <app-input label="Title *" [(ngModel)]="form.title" placeholder="e.g. Employment Agreement – John Doe" />
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="mb-1 block text-[11px] font-medium text-fg">Party Type</label>
             <div class="relative">
               <select [ngModel]="form.partyType" (ngModelChange)="onPartyTypeChange($event)"
                 class="w-full appearance-none rounded-[3px] border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
-                <option>Customer</option><option>Supplier</option>
+                <option>Customer</option><option>Supplier</option><option>Employee</option><option>Other</option>
               </select>
               <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
             </div>
@@ -389,14 +401,16 @@
 
         <!-- Party picker -->
         <div>
-          <label class="mb-1 block text-[11px] font-medium text-fg">{{ form.partyType }} Name</label>
+          <label class="mb-1 block text-[11px] font-medium text-fg">
+            {{ form.partyType === 'Other' ? 'Party Name' : form.partyType + ' Name' }}
+          </label>
           <div class="relative">
             <input type="text"
               [value]="partySearch()"
               (input)="partySearch.set($any($event.target).value); form.partyId = null; form.partyName = $any($event.target).value; partyDropdownOpen.set(true)"
-              (focus)="partyDropdownOpen.set(true)"
+              (focus)="partyDropdownOpen.set(form.partyType !== 'Other')"
               (blur)="closePartyDropdown()"
-              [placeholder]="'Search ' + form.partyType + ' name…'"
+              [placeholder]="form.partyType === 'Other' ? 'Enter party name…' : 'Search ' + form.partyType + ' name…'"
               class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
             @if (partyDropdownOpen() && filteredParties().length > 0) {
               <div class="absolute z-50 mt-1 w-full rounded-xl border border-border bg-surface shadow-lg">
@@ -415,12 +429,15 @@
             }
             @if (partyDropdownOpen() && partySearch() && filteredParties().length === 0 && parties().length > 0) {
               <div class="absolute z-50 mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2.5 shadow-lg">
-                <p class="text-[12px] text-fg-muted">No {{ form.partyType | lowercase }} found — name will be saved as typed.</p>
+                <p class="text-[12px] text-fg-muted">No match found — name will be saved as typed.</p>
               </div>
             }
           </div>
           @if (form.partyId) {
             <p class="mt-1 text-[11px] text-success">✓ Linked to {{ form.partyType | lowercase }} record</p>
+          }
+          @if (form.partyType === 'Other') {
+            <p class="mt-1 text-[11px] text-fg-muted">Type any party name — vendor, government body, agency, etc.</p>
           }
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -448,9 +465,53 @@
           </div>
         </div>
         <div>
-          <label class="mb-1 block text-[11px] font-medium text-fg">Notes</label>
-          <textarea [(ngModel)]="form.notes" rows="3"
-            class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-subtle transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10"></textarea>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Notes / Terms &amp; Conditions</label>
+          <app-rich-text-editor [(ngModel)]="form.notes" placeholder="Enter notes, terms & conditions…"></app-rich-text-editor>
+        </div>
+
+        <!-- PDF Attachment -->
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">
+            Contract PDF <span class="text-fg-subtle">(optional — upload your own PDF instead of system-generated)</span>
+          </label>
+
+          <!-- Currently has an attachment (edit mode) -->
+          @if (existingAttachment() && !attachmentFile()) {
+            <div class="flex items-center gap-2 rounded-xl border border-success/40 bg-success/5 px-3 py-2.5">
+              <app-icon name="file-text" [size]="4" class="shrink-0 text-success" />
+              <span class="flex-1 text-[12px] font-medium text-success">Custom PDF attached</span>
+              <button type="button" (click)="doRemoveAttachment()" [disabled]="removingAttachment()"
+                class="text-[11px] text-fg-muted hover:text-danger disabled:opacity-50">
+                {{ removingAttachment() ? 'Removing…' : 'Remove' }}
+              </button>
+            </div>
+            <label class="mt-2 flex cursor-pointer items-center gap-2 text-[11px] text-primary hover:underline">
+              <input type="file" accept="application/pdf,.pdf" class="hidden" (change)="onAttachmentSelected($event)" />
+              Replace with different PDF
+            </label>
+          }
+
+          <!-- New file picked -->
+          @else if (attachmentFile()) {
+            <div class="flex items-center gap-2 rounded-xl border border-primary/40 bg-primary-bg px-3 py-2.5">
+              <app-icon name="file-text" [size]="4" class="shrink-0 text-primary" />
+              <span class="flex-1 truncate text-[12px] font-medium text-primary">{{ attachmentFileName() }}</span>
+              <button type="button" (click)="attachmentFile.set(null); attachmentFileName.set('')"
+                class="text-[11px] text-fg-muted hover:text-danger">Remove</button>
+            </div>
+          }
+
+          <!-- No attachment -->
+          @else {
+            <label class="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-border bg-surface-hover px-4 py-5 text-center transition-colors hover:border-primary hover:bg-primary/5">
+              <app-icon name="upload" [size]="6" class="text-fg-muted" />
+              <div>
+                <p class="text-[12px] font-medium text-fg">Click to upload PDF</p>
+                <p class="text-[11px] text-fg-muted">Max 20 MB · PDF only</p>
+              </div>
+              <input type="file" accept="application/pdf,.pdf" class="hidden" (change)="onAttachmentSelected($event)" />
+            </label>
+          }
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">

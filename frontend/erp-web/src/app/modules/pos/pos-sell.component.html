@@ -30,8 +30,8 @@
       </div>
       <div class="flex flex-1 flex-col justify-center px-5 py-2.5 min-w-[100px]">
         <p class="text-[9px] font-bold uppercase tracking-widest text-fg-muted">Items Sold</p>
-        <p class="mt-0.5 text-[18px] font-bold tabular-nums text-fg">{{ sessionItems() }}</p>
-        <p class="text-[10px] text-fg-subtle">this session</p>
+        <p class="mt-0.5 text-[18px] font-bold tabular-nums text-fg">{{ todayItems() }}</p>
+        <p class="text-[10px] text-fg-subtle">{{ sessionItems() }} this session</p>
       </div>
     </div>
 
@@ -351,9 +351,26 @@
             class="w-full rounded border border-border bg-bg px-2.5 py-1 text-[12.5px] text-fg outline-none focus:border-primary" />
         </div>
         <div class="flex-1">
-          <p class="text-[10px] uppercase tracking-[.7px] font-bold text-fg-muted mb-1">Tax %</p>
-          <input type="number" [ngModel]="taxPct" (ngModelChange)="taxPct = $event" min="0"
-            class="w-full rounded border border-border bg-bg px-2.5 py-1 text-[12.5px] text-fg outline-none focus:border-primary" />
+          <div class="flex items-baseline justify-between mb-1">
+            <p class="text-[10px] uppercase tracking-[.7px] font-bold text-fg-muted">Tax %</p>
+            @if (taxPct > 0) {
+              <span class="text-[9px] font-semibold text-primary">
+                {{ gstTypeStr() === 'CGST_SGST' ? 'CGST+SGST' : 'IGST' }}
+              </span>
+            }
+          </div>
+          <div class="flex flex-wrap gap-1">
+            @for (rate of gstSlabs; track rate) {
+              <button type="button"
+                (click)="taxPct = taxPct === rate ? 0 : rate"
+                class="rounded px-2 py-1 text-[11px] font-semibold transition-colors"
+                [class]="taxPct === rate
+                  ? 'bg-primary text-white'
+                  : 'bg-surface-hover text-fg-muted hover:bg-border hover:text-fg'">
+                {{ rate === 0 ? 'None' : rate + '%' }}
+              </button>
+            }
+          </div>
         </div>
       </div>
 

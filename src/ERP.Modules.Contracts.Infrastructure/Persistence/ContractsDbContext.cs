@@ -30,6 +30,8 @@ public class Contract : Entity
     public string? PartySignatureName { get; set; }
     public string? PartySignatureData { get; set; }
     public DateTime? PartySignedAt { get; set; }
+    // True when the user has uploaded their own PDF; system PDF is used as fallback.
+    public bool HasCustomPdf { get; set; }
     public List<ContractLine> Lines { get; set; } = new();
 }
 
@@ -157,13 +159,14 @@ public class ContractsDbContext : DbContext
             e.Property(c => c.ContractType).HasMaxLength(30).IsRequired();
             e.Property(c => c.Value).HasColumnType("decimal(18,2)");
             e.Property(c => c.Status).HasMaxLength(20).IsRequired();
-            e.Property(c => c.Notes).HasMaxLength(2000);
+            e.Property(c => c.Notes).HasColumnType("nvarchar(max)");
             e.Property(c => c.SignatureType).HasMaxLength(10);
             e.Property(c => c.SignatureName).HasMaxLength(200);
             e.Property(c => c.SignatureData).HasColumnType("text");
             e.Property(c => c.PartySignatureType).HasMaxLength(20);
             e.Property(c => c.PartySignatureName).HasMaxLength(200);
             e.Property(c => c.PartySignatureData).HasColumnType("text");
+            e.Property(c => c.HasCustomPdf).HasDefaultValue(false);
             e.HasMany(c => c.Lines).WithOne().HasForeignKey(l => l.ContractId).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
             e.Ignore(c => c.DomainEvents);
@@ -207,7 +210,7 @@ public class ContractsDbContext : DbContext
             e.Property(t => t.Name).HasMaxLength(300).IsRequired();
             e.Property(t => t.Description).HasMaxLength(1000);
             e.Property(t => t.ContractType).HasMaxLength(30).IsRequired();
-            e.Property(t => t.DefaultNotes).HasMaxLength(2000);
+            e.Property(t => t.DefaultNotes).HasColumnType("nvarchar(max)");
             e.Property(t => t.DefaultValue).HasColumnType("decimal(18,2)");
             e.HasMany(t => t.Lines).WithOne().HasForeignKey(l => l.TemplateId).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);

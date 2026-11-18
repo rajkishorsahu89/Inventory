@@ -264,6 +264,8 @@ builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Credential-guessing surface: 10 req/min per IP (brute-force / spray defence).
     options.AddPolicy("AuthEndpoints", httpContext => RateLimitPartition.GetFixedWindowLimiter(
         partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         factory: _ => new FixedWindowRateLimiterOptions
@@ -272,7 +274,31 @@ builder.Services.AddRateLimiter(options =>
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         }));
+
 });
+
+// General API surface: 300 req/min per authenticated user (falls back to IP).
+// Registered as a singleton so the RateLimitHeadersMiddleware can call
+// GetStatistics() on it and add X-RateLimit-* headers to every response.
+const int ApiRateLimit = 300;
+var apiRateLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
+{
+    var userId = ctx.User?.FindFirst("sub")?.Value
+              ?? ctx.User?.FindFirst("uid")?.Value;
+    var key = !string.IsNullOrEmpty(userId)
+        ? $"user:{userId}"
+        : $"ip:{ctx.Connection.RemoteIpAddress}";
+
+    return RateLimitPartition.GetSlidingWindowLimiter(key,
+        _ => new SlidingWindowRateLimiterOptions
+        {
+            PermitLimit = ApiRateLimit,
+            Window = TimeSpan.FromMinutes(1),
+            SegmentsPerWindow = 6,
+            QueueLimit = 0
+        });
+});
+builder.Services.AddSingleton<PartitionedRateLimiter<HttpContext>>(apiRateLimiter);
 
 // Dev-only CORS for the Angular dev servers (§7) — API and frontend(s) run on
 // different ports/origins locally: erp-web (customer-facing) on 4200, erp-admin
@@ -375,6 +401,10 @@ using (var scope = app.Services.CreateScope())
     await sp.GetRequiredService<WorkflowsDbContext>().Database.MigrateAsync();
 }
 
+// Security headers on every response — placed first so they are always present,
+// even on 4xx/5xx short-circuits that never reach the routing middleware.
+app.UseMiddleware<SecurityHeadersMiddleware>();
+
 // Explicit UseRouting() prevents WebApplication from placing the implicit routing
 // middleware at the top of the pipeline (before our custom middleware). With it here,
 // the pipeline order is deterministic: routing → CORS → auth → endpoints.
@@ -382,27 +412,35 @@ app.UseRouting();
 
 // Manual CORS middleware: must be after UseRouting (so the request is matched)
 // but before UseEndpoints (so we can short-circuit OPTIONS before 405 is sent).
-// Allows any localhost origin so the Angular dev server works whether the API
-// runs in Development or Production mode (e.g. a published build on a local port).
-app.Use(async (ctx, next) =>
+// Only permits localhost origins in Development — in production the registered
+// DevCors policy (WithOrigins) covers only the declared frontend URLs.
+if (app.Environment.IsDevelopment())
 {
-    var origin = ctx.Request.Headers["Origin"].FirstOrDefault() ?? "";
-    if (origin.StartsWith("http://localhost:", StringComparison.Ordinal))
+    app.Use(async (ctx, next) =>
     {
-        ctx.Response.Headers["Access-Control-Allow-Origin"] = origin;
-        ctx.Response.Headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, PATCH, OPTIONS";
-        ctx.Response.Headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
-        ctx.Response.Headers["Access-Control-Allow-Credentials"] = "true";
-        ctx.Response.Headers["Vary"] = "Origin";
-
-        if (HttpMethods.IsOptions(ctx.Request.Method))
+        var origin = ctx.Request.Headers["Origin"].FirstOrDefault() ?? "";
+        if (origin.StartsWith("http://localhost:", StringComparison.Ordinal))
         {
-            ctx.Response.StatusCode = StatusCodes.Status204NoContent;
-            return;
+            ctx.Response.Headers["Access-Control-Allow-Origin"] = origin;
+            ctx.Response.Headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, PATCH, OPTIONS";
+            ctx.Response.Headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
+            ctx.Response.Headers["Access-Control-Allow-Credentials"] = "true";
+            ctx.Response.Headers["Access-Control-Expose-Headers"] = "X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, X-RateLimit-Policy";
+            ctx.Response.Headers["Vary"] = "Origin";
+
+            if (HttpMethods.IsOptions(ctx.Request.Method))
+            {
+                ctx.Response.StatusCode = StatusCodes.Status204NoContent;
+                return;
+            }
         }
-    }
-    await next(ctx);
-});
+        await next(ctx);
+    });
+}
+else
+{
+    app.UseCors(DevCorsPolicy); // production: only declared origins
+}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -434,6 +472,10 @@ app.UseMiddleware<ExceptionMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+// Enforces the general API rate limit (300 req/min per user/IP) and adds
+// X-RateLimit-Limit / X-RateLimit-Remaining / X-RateLimit-Reset to every response.
+// Must come after UseAuthentication so User claims are available for the partition key.
+app.UseMiddleware<RateLimitHeadersMiddleware>();
 app.MapControllers();
 app.MapHub<CrmInboxHub>("/hubs/crm-inbox");
 app.MapHub<NotificationsHub>("/hubs/notifications");

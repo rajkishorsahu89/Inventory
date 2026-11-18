@@ -4,9 +4,11 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from './button.component';
-import { IconComponent } from './icon.component';
+import { IconComponent, IconName } from './icon.component';
 
 interface Rect { x: number; y: number; w: number; h: number; }
+
+type Align = 'left' | 'center' | 'right';
 
 @Component({
   selector: 'app-signature-editor',
@@ -38,34 +40,81 @@ interface Rect { x: number; y: number; w: number; h: number; }
       </div>
 
       <!-- Toolbar -->
-      <div class="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface-hover px-3 py-2">
-        <!-- Crop toggle -->
-        <app-button [variant]="cropMode() ? 'primary' : 'secondary'" (click)="toggleCrop()">
-          <app-icon name="maximize" [size]="3.5" />
-          {{ cropMode() && hasCrop() ? 'Drag to adjust' : cropMode() ? 'Drag to select…' : 'Crop' }}
-        </app-button>
+      <div class="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-surface-hover px-3 py-2">
 
-        @if (cropMode() && hasCrop()) {
-          <app-button (click)="applyCrop()">Apply crop</app-button>
-          <app-button variant="ghost" (click)="clearCrop()">Cancel</app-button>
+        <!-- Change image -->
+        <button type="button" (click)="fileInput.click()"
+          class="inline-flex items-center gap-1.5 rounded-md border border-border bg-bg px-2.5 py-1.5 text-[12px] font-medium text-fg-muted transition hover:border-primary hover:text-primary">
+          <app-icon name="arrow-up" [size]="3" /> Change
+        </button>
+        <input #fileInput type="file" accept="image/*" class="hidden" (change)="onChangeImage($event)" />
+
+        <span class="h-4 w-px bg-border mx-0.5"></span>
+
+        <!-- Position: Left / Center / Right -->
+        @for (opt of positionOpts; track opt.value) {
+          <button type="button" (click)="setPosition(opt.value)" [title]="opt.label"
+            [class]="position() === opt.value
+              ? 'inline-flex items-center gap-1.5 rounded-md bg-primary border border-transparent px-2.5 py-1.5 text-[12px] font-medium text-white transition'
+              : 'inline-flex items-center gap-1.5 rounded-md border border-border bg-bg px-2.5 py-1.5 text-[12px] font-medium text-fg-muted transition hover:border-primary hover:text-primary'">
+            <app-icon [name]="opt.icon" [size]="3" />
+            {{ opt.label }}
+          </button>
         }
 
-        <div class="ml-auto flex items-center gap-2.5">
-          <label class="flex cursor-pointer items-center gap-1.5">
-            <input type="checkbox" [ngModel]="removeBg()" (ngModelChange)="setRemoveBg($event)"
-              class="size-3.5 cursor-pointer accent-primary" />
-            <span class="text-[12px] font-medium text-fg">Remove background</span>
-          </label>
-          @if (removeBg()) {
-            <div class="flex items-center gap-1.5">
-              <span class="text-[11px] text-fg-muted">Tolerance</span>
-              <input type="range" min="5" max="80" step="1"
-                [ngModel]="tolerance()" (ngModelChange)="setTolerance($event)"
-                class="h-1.5 w-20 cursor-pointer accent-primary" />
-              <span class="w-5 text-right text-[11px] tabular-nums text-fg-muted">{{ tolerance() }}</span>
-            </div>
-          }
-        </div>
+        <span class="h-4 w-px bg-border mx-0.5"></span>
+
+        <!-- Crop -->
+        <button type="button" (click)="toggleCrop()"
+          [class]="cropMode()
+            ? 'inline-flex items-center gap-1.5 rounded-md bg-primary border border-transparent px-2.5 py-1.5 text-[12px] font-medium text-white transition'
+            : 'inline-flex items-center gap-1.5 rounded-md border border-border bg-bg px-2.5 py-1.5 text-[12px] font-medium text-fg-muted transition hover:border-primary hover:text-primary'">
+          <app-icon name="maximize" [size]="3" />
+          {{ cropMode() && hasCrop() ? 'Adjust crop' : 'Crop' }}
+        </button>
+
+        @if (cropMode() && hasCrop()) {
+          <button type="button" (click)="applyCrop()"
+            class="inline-flex items-center gap-1.5 rounded-md bg-success border border-transparent px-2.5 py-1.5 text-[12px] font-medium text-white transition hover:opacity-90">
+            Apply crop
+          </button>
+          <button type="button" (click)="clearCrop()"
+            class="inline-flex items-center gap-1.5 rounded-md border border-border bg-bg px-2.5 py-1.5 text-[12px] font-medium text-fg-muted transition hover:border-danger hover:text-danger">
+            Cancel
+          </button>
+        }
+
+        <span class="h-4 w-px bg-border mx-0.5 ml-auto"></span>
+
+        <!-- Remove background -->
+        <label class="flex cursor-pointer items-center gap-1.5 px-1">
+          <input type="checkbox" [ngModel]="removeBg()" (ngModelChange)="setRemoveBg($event)"
+            class="size-3.5 cursor-pointer accent-primary" />
+          <span class="text-[12px] font-medium text-fg">Remove bg</span>
+        </label>
+        @if (removeBg()) {
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] text-fg-muted">Tol.</span>
+            <input type="range" min="5" max="80" step="1"
+              [ngModel]="tolerance()" (ngModelChange)="setTolerance($event)"
+              class="h-1.5 w-20 cursor-pointer accent-primary" />
+            <span class="w-5 text-right text-[11px] tabular-nums text-fg-muted">{{ tolerance() }}</span>
+          </div>
+        }
+      </div>
+
+      <!-- Beside name row -->
+      <div class="flex items-center gap-3 rounded-xl border border-border bg-surface-hover px-3 py-2">
+        <label class="flex cursor-pointer items-center gap-1.5">
+          <input type="checkbox" [ngModel]="showBeside()" (ngModelChange)="setShowBeside($event)"
+            class="size-3.5 cursor-pointer accent-primary" />
+          <span class="text-[12px] font-medium text-fg">Show name beside signature</span>
+        </label>
+        @if (showBeside()) {
+          <input type="text" [ngModel]="besideName()" (ngModelChange)="setBesideName($event)"
+            placeholder="Signer name…"
+            class="flex-1 rounded-lg border border-border bg-bg px-2.5 py-1.5 text-[12px] text-fg outline-none focus:border-primary" />
+        }
       </div>
 
       <!-- Apply button -->
@@ -80,13 +129,23 @@ export class SignatureEditorComponent implements AfterViewInit, OnChanges, OnDes
   readonly applied = output<string>();
 
   @ViewChild('canvas') canvasRef!: ElementRef<HTMLCanvasElement>;
+  @ViewChild('fileInput') fileInputRef!: ElementRef<HTMLInputElement>;
 
-  removeBg = signal(false);
-  tolerance = signal(30);
-  cropMode = signal(false);
-  hasCrop = signal(false);
+  removeBg   = signal(false);
+  tolerance  = signal(30);
+  cropMode   = signal(false);
+  hasCrop    = signal(false);
+  position   = signal<Align>('left');
+  showBeside = signal(false);
+  besideName = signal('');
 
-  private baseCanvas: HTMLCanvasElement | null = null; // current editable base
+  readonly positionOpts: { value: Align; icon: IconName; label: string }[] = [
+    { value: 'left',   icon: 'align-left',   label: 'Align left'   },
+    { value: 'center', icon: 'align-center', label: 'Align center' },
+    { value: 'right',  icon: 'align-right',  label: 'Align right'  },
+  ];
+
+  private baseCanvas: HTMLCanvasElement | null = null;
   private cropRect: Rect | null = null;
   private dragStart: { x: number; y: number } | null = null;
   private dragging = false;
@@ -95,18 +154,20 @@ export class SignatureEditorComponent implements AfterViewInit, OnChanges, OnDes
   ngAfterViewInit(): void {
     this.resizeObs = new ResizeObserver(() => this.render());
     this.resizeObs.observe(this.canvasRef.nativeElement.parentElement!);
-    this.loadImage();
+    this.loadImage(this.src);
   }
 
   ngOnChanges(c: SimpleChanges): void {
-    if (c['src'] && !c['src'].firstChange && this.canvasRef) this.loadImage();
+    if (c['src'] && !c['src'].firstChange && this.canvasRef) this.loadImage(this.src);
   }
 
   ngOnDestroy(): void {
     this.resizeObs?.disconnect();
   }
 
-  private loadImage(): void {
+  // ── Image loading ──────────────────────────────────────────────────────────
+
+  private loadImage(src: string): void {
     const img = new Image();
     img.onload = () => {
       const c = document.createElement('canvas');
@@ -119,7 +180,17 @@ export class SignatureEditorComponent implements AfterViewInit, OnChanges, OnDes
       this.cropMode.set(false);
       this.render();
     };
-    img.src = this.src;
+    img.src = src;
+  }
+
+  onChangeImage(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => this.loadImage(reader.result as string);
+    reader.readAsDataURL(file);
+    // Reset so the same file can be re-selected
+    (event.target as HTMLInputElement).value = '';
   }
 
   // ── Rendering ─────────────────────────────────────────────────────────────
@@ -132,7 +203,7 @@ export class SignatureEditorComponent implements AfterViewInit, OnChanges, OnDes
     const containerW = el.parentElement!.clientWidth || 400;
     const scale = Math.min(1, containerW / W);
 
-    el.width = Math.round(W * scale);
+    el.width  = Math.round(W * scale);
     el.height = Math.round(H * scale);
 
     const ctx = el.getContext('2d')!;
@@ -160,7 +231,6 @@ export class SignatureEditorComponent implements AfterViewInit, OnChanges, OnDes
     ctx.setLineDash([5, 4]);
     ctx.strokeRect(dx, dy, dw, dh);
 
-    // Rule-of-thirds lines
     ctx.strokeStyle = 'rgba(255,255,255,0.3)';
     ctx.lineWidth = 0.5;
     ctx.setLineDash([]);
@@ -171,7 +241,6 @@ export class SignatureEditorComponent implements AfterViewInit, OnChanges, OnDes
     }
     ctx.stroke();
 
-    // Corner + edge handles
     ctx.fillStyle = '#fff';
     for (const [hx, hy] of [
       [dx, dy], [dx + dw / 2, dy], [dx + dw, dy],
@@ -256,8 +325,8 @@ export class SignatureEditorComponent implements AfterViewInit, OnChanges, OnDes
     this.render();
   }
 
-  onDown(e: MouseEvent): void { this.startDrag(e.clientX, e.clientY); }
-  onMove(e: MouseEvent): void { this.moveDrag(e.clientX, e.clientY); }
+  onDown(e: MouseEvent): void  { this.startDrag(e.clientX, e.clientY); }
+  onMove(e: MouseEvent): void  { this.moveDrag(e.clientX, e.clientY); }
   onUp(): void { this.dragging = false; this.dragStart = null; }
 
   onTouchStart(e: TouchEvent): void {
@@ -293,14 +362,53 @@ export class SignatureEditorComponent implements AfterViewInit, OnChanges, OnDes
     this.clearCrop();
   }
 
-  setRemoveBg(v: boolean): void { this.removeBg.set(v); this.render(); }
-  setTolerance(v: number): void { this.tolerance.set(Number(v)); this.render(); }
+  setRemoveBg(v: boolean): void   { this.removeBg.set(v);       this.render(); }
+  setTolerance(v: number): void   { this.tolerance.set(Number(v)); this.render(); }
+  setPosition(v: Align): void     { this.position.set(v);        this.render(); }
+  setShowBeside(v: boolean): void  { this.showBeside.set(v);     this.render(); }
+  setBesideName(v: string): void   { this.besideName.set(v);     this.render(); }
 
   // ── Export ─────────────────────────────────────────────────────────────────
 
   applyAndEmit(): void {
     if (!this.baseCanvas) return;
-    const src = this.removeBg() ? this.buildBgRemoved(this.baseCanvas) : this.baseCanvas;
-    this.applied.emit(src.toDataURL('image/png'));
+
+    // Step 1: get current image (bg-removed if enabled)
+    const imgSrc = this.removeBg() ? this.buildBgRemoved(this.baseCanvas) : this.baseCanvas;
+    const imgW = imgSrc.width;
+    const imgH = imgSrc.height;
+
+    const name   = this.besideName().trim();
+    const beside = this.showBeside() && name.length > 0;
+
+    // Step 2: build export canvas
+    // For position alignment the image is placed inside a wider box (2× image width minimum)
+    // so left/center/right have visible effect when scaled in the PDF signature box.
+    const boxW  = beside ? imgW + Math.round(imgH * 2.5) : Math.max(imgW, Math.round(imgH * 3));
+    const boxH  = imgH;
+    const out   = document.createElement('canvas');
+    out.width   = boxW;
+    out.height  = boxH;
+    const ctx   = out.getContext('2d')!;
+
+    // Draw image at the appropriate x offset
+    let imgX = 0;
+    if (!beside) {
+      if (this.position() === 'center') imgX = Math.round((boxW - imgW) / 2);
+      else if (this.position() === 'right')  imgX = boxW - imgW;
+    }
+    ctx.drawImage(imgSrc, imgX, 0, imgW, imgH);
+
+    // Draw beside-name text
+    if (beside) {
+      const textX    = imgW + Math.round(imgH * 0.3);
+      const fontSize = Math.round(imgH * 0.32);
+      ctx.font      = `italic ${fontSize}px Georgia, "Times New Roman", serif`;
+      ctx.fillStyle = '#4f46e5';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(name, textX, Math.round(boxH / 2), boxW - textX - 4);
+    }
+
+    this.applied.emit(out.toDataURL('image/png'));
   }
 }

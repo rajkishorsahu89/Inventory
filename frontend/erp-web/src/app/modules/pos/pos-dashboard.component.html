@@ -18,42 +18,82 @@
 
     <!-- KPI strip -->
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <!-- Sales today -->
       <app-stat-card label="Sales today"       [value]="d.totalSalesToday"         icon="shopping-cart" tone="primary" />
+      <!-- Revenue today -->
       <app-stat-card label="Revenue today"     [value]="orgCurrency.abbr(d.revenuToday)"  icon="banknote"      tone="accent"  />
+      <!-- Avg sale today -->
       <app-stat-card label="Avg sale today"    [value]="orgCurrency.abbr(d.avgSaleToday)" icon="trending-up"   tone="success" />
-      <app-stat-card label="Sales this month"  [value]="d.totalSalesThisMonth"     icon="calendar"      tone="primary" />
-      <app-stat-card label="Revenue this month"[value]="orgCurrency.abbr(d.revenueThisMonth)" icon="wallet"   tone="accent"  />
+      <!-- Sales this month — with 7-day sparkline -->
+      <div class="relative overflow-hidden rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+        <p class="text-[10px] uppercase tracking-[.8px] font-bold text-fg-muted">Sales this month</p>
+        <p class="mt-1 text-[22px] font-bold text-fg tabular-nums">{{ d.totalSalesThisMonth }}</p>
+        @if (sparklinePath()) {
+          <svg class="absolute bottom-2 right-2 opacity-30" width="60" height="24" viewBox="0 0 60 24" fill="none">
+            <path [attr.d]="sparklinePath()" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-primary"/>
+          </svg>
+        }
+      </div>
+      <!-- Revenue this month — with sparkline -->
+      <div class="relative overflow-hidden rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+        <p class="text-[10px] uppercase tracking-[.8px] font-bold text-fg-muted">Revenue this month</p>
+        <p class="mt-1 text-[22px] font-bold text-fg tabular-nums">{{ orgCurrency.abbr(d.revenueThisMonth) }}</p>
+        @if (sparklinePath()) {
+          <svg class="absolute bottom-2 right-2 opacity-30" width="60" height="24" viewBox="0 0 60 24" fill="none">
+            <path [attr.d]="sparklinePath()" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-accent"/>
+          </svg>
+        }
+      </div>
       <app-stat-card label="All-time revenue"  [value]="orgCurrency.abbr(d.allTimeRevenue)"  icon="bar-chart" tone="success" />
     </div>
 
     <!-- 7-day chart + payment split -->
     <div class="grid gap-5 lg:grid-cols-3">
 
-      <!-- Bar chart -->
+      <!-- Bar chart with Revenue / Transactions toggle -->
       <div class="lg:col-span-2 overflow-hidden rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
-        <div class="mb-4 flex items-center justify-between">
-          <p class="text-[10px] uppercase tracking-[.8px] font-bold text-fg-muted">Last 7 Days Revenue</p>
-          @if (!last7DaysBars().every(b => b.revenue === 0)) {
-            <span class="text-[11.5px] text-fg-muted">
-              {{ orgCurrency.abbr(last7DaysTotal()) }} · {{ last7DaysCount() }} sales
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <p class="text-[10px] uppercase tracking-[.8px] font-bold text-fg-muted">Last 7 Days</p>
+          <div class="flex items-center gap-2">
+            <span class="text-[11.5px] text-fg-muted tabular-nums">
+              @if (chartView() === 'revenue') {
+                {{ orgCurrency.abbr(last7DaysTotal()) }} · {{ last7DaysCount() }} sales
+              } @else {
+                {{ last7DaysCount() }} transactions
+              }
             </span>
-          }
+            <!-- Toggle pills -->
+            <div class="flex rounded-md border border-border overflow-hidden text-[11px] font-semibold">
+              <button type="button" (click)="chartView.set('revenue')"
+                class="px-2.5 py-1 transition-colors"
+                [class]="chartView() === 'revenue' ? 'bg-primary text-white' : 'text-fg-muted hover:bg-surface-hover'">
+                Revenue
+              </button>
+              <button type="button" (click)="chartView.set('transactions')"
+                class="px-2.5 py-1 border-l border-border transition-colors"
+                [class]="chartView() === 'transactions' ? 'bg-primary text-white' : 'text-fg-muted hover:bg-surface-hover'">
+                Txns
+              </button>
+            </div>
+          </div>
         </div>
-        @if (last7DaysBars().every(b => b.revenue === 0)) {
+        @if (last7DaysBars().every(b => b.revenue === 0 && b.count === 0)) {
           <p class="text-[13px] text-fg-muted">No sales in the last 7 days.</p>
         } @else {
           <div class="overflow-x-auto pt-10">
             <div class="flex items-end gap-1.5 min-w-full" style="height:100px">
               @for (bar of last7DaysBars(); track bar.date) {
+                @let val = chartView() === 'revenue' ? bar.revenue : bar.count;
+                @let maxVal = chartView() === 'revenue' ? maxLast7Revenue() : maxLast7Count();
                 <div class="relative group flex-1 min-w-[18px] flex flex-col justify-end">
                   <div class="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-fg px-2 py-1 text-[10px] text-surface opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
                     {{ formatDate(bar.date) }} · {{ orgCurrency.abbr(bar.revenue) }} · {{ bar.count }} sales
                   </div>
-                  <div class="w-full rounded-t-[3px] transition-colors"
+                  <div class="w-full rounded-t-[3px] transition-all duration-300"
                     [class]="bar.isToday
                       ? 'bg-primary hover:bg-primary-hover'
-                      : (bar.revenue > 0 ? 'bg-primary/50 hover:bg-primary/70' : 'bg-surface-hover')"
-                    [style.height.px]="barPx(bar.revenue, maxLast7Revenue(), 100)">
+                      : (val > 0 ? 'bg-primary/50 hover:bg-primary/70' : 'bg-surface-hover')"
+                    [style.height.px]="barPx(val, maxVal, 100)">
                   </div>
                 </div>
               }
@@ -94,6 +134,90 @@
                   </div>
                 </div>
                 <p class="mt-1 text-[11px] text-fg-muted">{{ row.count }} {{ row.count === 1 ? 'transaction' : 'transactions' }}</p>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Peak Hours + Top Products -->
+    <div class="grid gap-5 lg:grid-cols-2">
+
+      <!-- Peak Hours chart -->
+      <div class="overflow-hidden rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <div class="mb-4 flex items-center justify-between">
+          <p class="text-[10px] uppercase tracking-[.8px] font-bold text-fg-muted">Peak Hours Today</p>
+          @if (peakHour(); as ph) {
+            <span class="text-[11.5px] text-fg-muted">
+              Peak: <span class="font-semibold text-fg">{{ formatHour(ph.hour) }}</span> · {{ ph.count }} sales
+            </span>
+          }
+        </div>
+        @if (peakHourBars().every(b => b.count === 0)) {
+          <p class="text-[13px] text-fg-muted">No sales recorded today yet.</p>
+        } @else {
+          <div class="overflow-x-auto">
+            <div class="flex items-end gap-[3px] min-w-full" style="height:80px">
+              @for (bar of peakHourBars(); track bar.hour) {
+                <div class="relative group flex-1 min-w-[14px] flex flex-col justify-end">
+                  @if (bar.count > 0) {
+                    <div class="absolute bottom-full mb-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-fg px-1.5 py-0.5 text-[9px] text-surface opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
+                      {{ formatHour(bar.hour) }} · {{ bar.count }}
+                    </div>
+                  }
+                  <div class="w-full rounded-t-[2px] transition-all duration-300"
+                    [class]="bar.hour === peakHour()?.hour
+                      ? 'bg-accent'
+                      : (bar.count > 0 ? 'bg-primary/60 hover:bg-primary/80' : 'bg-surface-hover')"
+                    [style.height.px]="barPx(bar.count, maxHourlyCount(), 80)">
+                  </div>
+                </div>
+              }
+            </div>
+            <div class="flex gap-[3px] mt-1 min-w-full">
+              @for (bar of peakHourBars(); track bar.hour) {
+                <div class="flex-1 min-w-[14px] text-center">
+                  @if (bar.hour % 3 === 0) {
+                    <span class="text-[8.5px] text-fg-muted">{{ formatHour(bar.hour) }}</span>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Top Products Today -->
+      <div class="overflow-hidden rounded-[5px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+        <p class="mb-4 text-[10px] uppercase tracking-[.8px] font-bold text-fg-muted">Top Products Today</p>
+        @if (topProducts().length === 0) {
+          <p class="text-[13px] text-fg-muted">No products sold today.</p>
+        } @else {
+          <div class="flex flex-col gap-3">
+            @for (p of topProducts(); track p.productCode; let i = $index) {
+              <div>
+                <div class="mb-1 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="shrink-0 flex size-5 items-center justify-center rounded-full text-[10px] font-bold"
+                      [class]="i === 0 ? 'bg-primary text-white' : 'bg-surface-hover text-fg-muted'">
+                      {{ i + 1 }}
+                    </span>
+                    <span class="truncate text-[12.5px] font-semibold text-fg">{{ p.productName }}</span>
+                  </div>
+                  <div class="shrink-0 flex items-center gap-1.5 tabular-nums text-[12px]">
+                    <span class="font-bold text-fg">{{ p.qty }}</span>
+                    <span class="text-fg-muted">units</span>
+                    <span class="text-fg-subtle">·</span>
+                    <span class="text-fg-muted">{{ orgCurrency.abbr(p.revenue) }}</span>
+                  </div>
+                </div>
+                <div class="h-1 w-full rounded-full bg-surface-hover overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-500"
+                    [class]="i === 0 ? 'bg-primary' : 'bg-primary/40'"
+                    [style.width.%]="barPct(p.qty, maxTopProductQty())">
+                  </div>
+                </div>
               </div>
             }
           </div>

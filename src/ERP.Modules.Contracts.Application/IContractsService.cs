@@ -12,21 +12,23 @@ public record ContractDto(
     string? Notes, DateTime CreatedAt,
     IReadOnlyList<ContractLineDto> Lines,
     string? SignatureType, string? SignatureName, string? SignatureData, DateTime? SignedAt,
-    string? PartySignatureType, string? PartySignatureName, string? PartySignatureData, DateTime? PartySignedAt);
+    string? PartySignatureType, string? PartySignatureName, string? PartySignatureData, DateTime? PartySignedAt,
+    bool HasCustomPdf);
 
 public record ContractSummaryDto(
     Guid Id, string ContractNumber, string Title,
     string PartyType, string PartyName, string ContractType,
     DateTime StartDate, DateTime? EndDate,
     decimal Value, string Status, DateTime CreatedAt,
-    bool IsSigned, bool IsPartySigned);
+    bool IsSigned, bool IsPartySigned, bool HasAttachment);
 
 public record ContractPublicDto(
     string ContractNumber, string Title, string OrgName, string? OrgLogoUrl, string PartyName, string PartyType,
     string ContractType, DateTime StartDate, DateTime? EndDate, decimal Value,
     string Status, string? Notes, IReadOnlyList<ContractLineDto> Lines,
     string? OrgSignatureType, string? OrgSignatureName, string? OrgSignatureData, DateTime? OrgSignedAt,
-    bool IsExpired, bool IsUsed);
+    bool IsExpired, bool IsUsed,
+    Guid ContractId, bool HasCustomPdf);
 
 // ── Requests ──────────────────────────────────────────────────────────────────
 
@@ -93,6 +95,7 @@ public interface IContractsService
     Task<Guid> Renew(Guid id, CancellationToken ct);
     Task<IReadOnlyList<ContractHistoryDto>> GetHistory(Guid contractId, CancellationToken ct);
     Task<IReadOnlyList<ContractSummaryDto>> GetDueForRenewal(int withinDays, CancellationToken ct);
+    Task SaveAttachmentState(Guid id, bool hasCustomPdf, CancellationToken ct);
     Task<string> CreateSigningToken(Guid contractId, string orgName, CancellationToken ct);
     Task<ContractPublicDto?> GetBySigningToken(string token, CancellationToken ct);
     Task<bool> SignByToken(string token, SignContractRequest request, CancellationToken ct);

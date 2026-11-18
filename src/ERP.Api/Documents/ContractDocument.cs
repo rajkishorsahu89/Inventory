@@ -61,7 +61,9 @@ public class ContractDocument : IDocument
                     {
                         c.Item().AlignRight().Text(_m.ContractNumber).FontSize(15).Bold().FontColor("#ffffff");
                         c.Item().AlignRight().PaddingTop(4).Element(StatusPill);
-                        c.Item().AlignRight().PaddingTop(3).Text(_m.ContractType).FontSize(8.5f).FontColor("#c7d2fe");
+                        c.Item().AlignRight().PaddingTop(3)
+                            .Text(_m.PartyType == "Employee" ? "Employment Contract" : _m.ContractType)
+                            .FontSize(8.5f).FontColor("#c7d2fe");
                     });
                 });
 
@@ -81,6 +83,13 @@ public class ContractDocument : IDocument
                     {
                         c.Item().Text(_m.PartyType).FontSize(7.5f).Bold().FontColor(Primary);
                         c.Item().PaddingTop(3).Text(_m.PartyName).FontSize(12).Bold().FontColor(Dark);
+                        if (_m.PartyType == "Employee")
+                        {
+                            if (!string.IsNullOrWhiteSpace(_m.PartyEmployeeCode))
+                                c.Item().PaddingTop(2).Text($"ID: {_m.PartyEmployeeCode}").FontSize(8.5f).FontColor(Muted);
+                            if (!string.IsNullOrWhiteSpace(_m.PartyEmail))
+                                c.Item().PaddingTop(1).Text(_m.PartyEmail).FontSize(8.5f).FontColor(Muted);
+                        }
                     });
 
                     row.RelativeItem().Column(c =>
@@ -91,22 +100,28 @@ public class ContractDocument : IDocument
                             .FontSize(9).FontColor(Muted);
                     });
 
-                    row.AutoItem().AlignMiddle().Column(c =>
+                    if (_m.Value > 0)
                     {
-                        c.Item().AlignRight().Text("Contract Value").FontSize(7.5f).Bold().FontColor(Primary);
-                        c.Item().AlignRight().PaddingTop(3).Text($"₹{_m.Value:N2}").FontSize(13).Bold().FontColor(Dark);
-                    });
+                        row.AutoItem().AlignMiddle().Column(c =>
+                        {
+                            c.Item().AlignRight().Text("Contract Value").FontSize(7.5f).Bold().FontColor(Primary);
+                            c.Item().AlignRight().PaddingTop(3).Text($"₹{_m.Value:N2}").FontSize(13).Bold().FontColor(Dark);
+                        });
+                    }
                 });
 
-                // Subject
-                col.Item().Column(c =>
+                // Subject — hide if empty
+                if (!string.IsNullOrWhiteSpace(_m.Title))
                 {
-                    c.Item().Text("Subject").FontSize(7.5f).Bold().FontColor(Muted);
-                    c.Item().PaddingTop(5).BorderLeft(3).BorderColor(Primary).PaddingLeft(10)
-                        .Text(_m.Title).FontSize(12).SemiBold().FontColor(Dark);
-                });
+                    col.Item().Column(c =>
+                    {
+                        c.Item().Text("Subject").FontSize(7.5f).Bold().FontColor(Muted);
+                        c.Item().PaddingTop(5).BorderLeft(3).BorderColor(Primary).PaddingLeft(10)
+                            .Text(_m.Title).FontSize(12).SemiBold().FontColor(Dark);
+                    });
+                }
 
-                // Notes
+                // Notes (may contain HTML from rich-text editor)
                 if (!string.IsNullOrWhiteSpace(_m.Notes))
                 {
                     col.Item().Column(c =>
@@ -114,7 +129,7 @@ public class ContractDocument : IDocument
                         c.Item().Text("Terms & Conditions").FontSize(7.5f).Bold().FontColor(Muted);
                         c.Item().PaddingTop(5).Background(Surface).BorderLeft(2).BorderColor(Border)
                             .PaddingLeft(10).PaddingVertical(8).PaddingRight(8)
-                            .Text(_m.Notes).FontSize(9.5f).FontColor("#374151").LineHeight(1.5f);
+                            .Column(inner => HtmlPdfRenderer.Render(inner, _m.Notes, Surface, Border));
                     });
                 }
 
@@ -171,7 +186,7 @@ public class ContractDocument : IDocument
                         });
                     });
                 }
-                else
+                else if (_m.Value > 0)
                 {
                     col.Item().AlignRight().Background(PrimaryLight).Padding(12).Row(r =>
                     {
@@ -181,20 +196,24 @@ public class ContractDocument : IDocument
                     });
                 }
 
-                // ── Signature block ──────────────────────────────────────────
-                col.Item().PaddingTop(8).Row(sigRow =>
+                // ── Signature block — anchored to bottom of the last page ────
+                // Extend() fills all remaining column space; AlignBottom() places
+                // the signature row at the bottom of that space instead of after it.
+                col.Item().Extend().AlignBottom().PaddingTop(8).Row(sigRow =>
                 {
-                    sigRow.RelativeItem().Column(c => RenderSig(c,
-                        "Authorised by Organisation",
-                        _m.OrganisationName,
-                        _m.SignatureType, _m.SignatureName, _m.SignatureData, _m.SignedAt));
+                    sigRow.RelativeItem()
+                        .Background(Surface).Border(1).BorderColor(Border).Padding(14)
+                        .Column(c => RenderSig(c,
+                            "Authorised by Organisation", _m.OrganisationName,
+                            _m.SignatureType, _m.SignatureName, _m.SignatureData, _m.SignedAt));
 
-                    sigRow.ConstantItem(40);
+                    sigRow.ConstantItem(16);
 
-                    sigRow.RelativeItem().Column(c => RenderSig(c,
-                        "Authorised by Party",
-                        _m.PartyName,
-                        _m.PartySignatureType, _m.PartySignatureName, _m.PartySignatureData, _m.PartySignedAt));
+                    sigRow.RelativeItem()
+                        .Background(Surface).Border(1).BorderColor(Border).Padding(14)
+                        .Column(c => RenderSig(c,
+                            "Authorised by Party", _m.PartyName,
+                            _m.PartySignatureType, _m.PartySignatureName, _m.PartySignatureData, _m.PartySignedAt));
                 });
             });
 
@@ -244,36 +263,46 @@ public class ContractDocument : IDocument
         string heading, string signerName,
         string? sigType, string? sigName, string? sigData, DateTime? signedAt)
     {
-        col.Item().Text(heading).FontSize(7.5f).Bold().FontColor("#6366f1");
-        col.Item().PaddingTop(6).MinHeight(48).Column(box =>
-        {
-            if (sigType == "image" && !string.IsNullOrEmpty(sigData))
+        col.Item().Text(heading).FontSize(7.5f).SemiBold().FontColor(Primary);
+
+        // Fixed-height signature area — both columns stay the same height regardless of content
+        col.Item().PaddingTop(8).Height(64).BorderBottom(1).BorderColor(Primary)
+            .Element(box =>
             {
-                try
+                if (sigType == "image" && !string.IsNullOrEmpty(sigData))
                 {
-                    var comma = sigData.IndexOf(',');
-                    var raw = comma >= 0 ? sigData[(comma + 1)..].Trim() : sigData;
-                    box.Item().MaxHeight(48).MaxWidth(140).Image(Convert.FromBase64String(raw)).FitArea();
+                    try
+                    {
+                        var comma = sigData.IndexOf(',');
+                        var raw = comma >= 0 ? sigData[(comma + 1)..].Trim() : sigData;
+                        box.AlignMiddle().AlignLeft()
+                           .MaxHeight(56).MaxWidth(160).Image(Convert.FromBase64String(raw)).FitArea();
+                    }
+                    catch { /* skip corrupt data */ }
                 }
-                catch { /* skip corrupt data */ }
-            }
-            else if (sigType == "text" && !string.IsNullOrEmpty(sigName))
-            {
-                box.Item().Text(sigName).FontSize(20).Italic().FontColor("#6366f1");
-            }
-            else if (sigType == "document")
-            {
-                box.Item().Text("✓ Signed document uploaded").FontSize(9).FontColor("#16a34a");
-            }
-        });
-        col.Item().BorderTop(1).BorderColor("#6366f1").PaddingTop(4).Column(inner =>
+                else if (sigType == "text" && !string.IsNullOrEmpty(sigName))
+                {
+                    box.AlignBottom().PaddingBottom(4)
+                       .Text(sigName).FontSize(18).Italic().FontColor(Primary);
+                }
+                else if (sigType == "document")
+                {
+                    box.AlignBottom().PaddingBottom(6)
+                       .Text("✓ Document signed").FontSize(9).FontColor(Green);
+                }
+                // else: empty — the bottom border serves as the blank signing line
+            });
+
+        col.Item().PaddingTop(6).Column(inner =>
         {
-            inner.Item().Text(signerName).FontSize(9).SemiBold().FontColor("#111827");
-            inner.Item().Text("Authorised Signatory").FontSize(8).FontColor("#6b7280");
+            inner.Item().Text(signerName).FontSize(9).SemiBold().FontColor(Dark);
+            inner.Item().PaddingTop(1).Text("Authorised Signatory").FontSize(8).FontColor(Muted);
             if (signedAt.HasValue)
-                inner.Item().Text($"Signed {signedAt.Value:dd MMM yyyy}").FontSize(7.5f).FontColor("#16a34a");
+                inner.Item().PaddingTop(3)
+                    .Text($"Signed {signedAt.Value:dd MMM yyyy}").FontSize(7.5f).FontColor(Green);
             else
-                inner.Item().Text("Pending signature").FontSize(7.5f).FontColor("#d97706");
+                inner.Item().PaddingTop(3)
+                    .Text("Pending signature").FontSize(7.5f).FontColor(Amber);
         });
     }
 }

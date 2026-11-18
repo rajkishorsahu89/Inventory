@@ -30,7 +30,7 @@ export interface ContractSummary {
   partyType: string; partyName: string; contractType: string;
   startDate: string; endDate: string | null; value: number;
   status: string; createdAt: string;
-  isSigned: boolean; isPartySigned: boolean;
+  isSigned: boolean; isPartySigned: boolean; hasAttachment: boolean;
 }
 export interface ContractLineRequest { description: string; qty: number; unitPrice: number; }
 export interface CreateContractRequest {
@@ -76,6 +76,10 @@ export class ContractsService {
 
   getCustomers() { return firstValueFrom(this.http.get<PartyItem[]>(`${this.base}/api/sales/customers`)); }
   getSuppliers() { return firstValueFrom(this.http.get<PartyItem[]>(`${this.base}/api/purchasing/suppliers`)); }
+  async getEmployees(): Promise<PartyItem[]> {
+    const list = await firstValueFrom(this.http.get<{ id: string; firstName: string; lastName: string; employeeCode: string }[]>(`${this.base}/api/hr/employees`));
+    return list.map(e => ({ id: e.id, name: `${e.firstName} ${e.lastName}`.trim() || e.employeeCode }));
+  }
 
   downloadPdf(id: string): void {
     this.http.get(`${this.base}/api/contracts/${id}/pdf`, { responseType: 'blob' }).subscribe(blob => {
@@ -94,6 +98,16 @@ export class ContractsService {
 
   sendForSignature(id: string, recipientEmail: string) {
     return firstValueFrom(this.http.post(`${this.base}/api/contracts/${id}/send-for-signature`, { recipientEmail }));
+  }
+
+  uploadAttachment(id: string, file: File) {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return firstValueFrom(this.http.post<{ hasAttachment: boolean }>(`${this.base}/api/contracts/${id}/attachment`, form));
+  }
+
+  removeAttachment(id: string) {
+    return firstValueFrom(this.http.delete(`${this.base}/api/contracts/${id}/attachment`));
   }
 
   getPublicContract(token: string) {

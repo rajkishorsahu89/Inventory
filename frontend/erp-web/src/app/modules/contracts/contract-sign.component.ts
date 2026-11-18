@@ -142,7 +142,8 @@ type PageState = 'loading' | 'ready' | 'expired' | 'used' | 'notfound' | 'signed
               @if (contract()!.notes) {
                 <div class="border-t border-border px-6 py-4">
                   <p class="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">Notes</p>
-                  <p class="mt-1 text-[13px] text-fg">{{ contract()!.notes }}</p>
+                  <div class="mt-1 text-[13px] text-fg [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5 [&_h1]:text-base [&_h1]:font-bold [&_h2]:text-sm [&_h2]:font-semibold [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:text-fg-muted"
+                    [innerHTML]="contract()!.notes"></div>
                 </div>
               }
               @if (contract()!.lines.length > 0) {
@@ -253,10 +254,6 @@ type PageState = 'loading' | 'ready' | 'expired' | 'used' | 'notfound' | 'signed
                       </label>
                     } @else if (imageEditing()) {
                       <app-signature-editor [src]="signImageUrl()!" (applied)="onImageApplied($event)" />
-                      <button type="button" (click)="signImageUrl.set(null); imageEditing.set(false)"
-                        class="flex items-center gap-1 text-[12px] text-fg-muted hover:text-danger">
-                        <app-icon name="x" [size]="3.5" /> Upload a different image
-                      </button>
                     } @else {
                       <div class="overflow-hidden rounded-xl border border-border">
                         <div class="flex items-center justify-between border-b border-border bg-surface-hover px-4 py-2">

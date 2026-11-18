@@ -343,7 +343,7 @@ export class ContractApprovalsComponent implements OnInit {
     const sigType = isType ? 'text' : 'image';
     const sigName = isType ? this.decideName.trim() : null;
     const sigData = isType ? null : this.sigImageUrl();
-    const decidedByName = isType ? this.decideName.trim() : (this.decideTarget()?.title ?? 'Approver');
+    const decidedByName = '';
 
     try {
       if (this.decideMode() === 'approve') {

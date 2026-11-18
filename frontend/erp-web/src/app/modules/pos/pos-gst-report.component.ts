@@ -65,8 +65,9 @@ export class PosGstReportComponent implements OnInit {
     const s = this.summary();
     if (!s) return [];
     const q = this._search().toLowerCase().trim();
-    if (!q) return s.rows;
-    return s.rows.filter(r => this.monthLabel(r.period).toLowerCase().includes(q));
+    const sorted = [...s.rows].sort((a, b) => b.period.localeCompare(a.period));
+    if (!q) return sorted;
+    return sorted.filter(r => this.monthLabel(r.period).toLowerCase().includes(q));
   });
 
   filteredTotals = computed(() => {

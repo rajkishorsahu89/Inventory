@@ -104,7 +104,8 @@ import { SignatureEditorComponent } from '../../shared/components/signature-edit
             @if (c.notes) {
               <div class="border-t border-border px-5 py-4">
                 <p class="mb-1.5 text-[10px] font-semibold uppercase tracking-[.7px] text-fg-muted">Notes</p>
-                <p class="whitespace-pre-wrap text-[13px] text-fg">{{ c.notes }}</p>
+                <div class="prose-sm text-[13px] text-fg [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5 [&_h1]:text-base [&_h1]:font-bold [&_h2]:text-sm [&_h2]:font-semibold [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:text-fg-muted"
+                  [innerHTML]="c.notes"></div>
               </div>
             }
           </app-card>
@@ -228,9 +229,19 @@ import { SignatureEditorComponent } from '../../shared/components/signature-edit
                       </span>
                       <div class="min-w-0 flex-1 pt-1">
                         <p class="text-[13px] font-medium text-fg">{{ h.description }}</p>
-                        <p class="mt-0.5 text-[11px] text-fg-muted">
-                          @if (h.actor) { {{ h.actor }} · }{{ h.occurredAt | date:'medium' }}
-                        </p>
+                        <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-fg-muted">
+                          @if (h.actor) {
+                            <span>{{ h.actor }}</span>
+                            @if (h.eventType === 'Approved' || h.eventType === 'SignedByOrg') {
+                              <span class="inline-flex items-center rounded px-1 py-px text-[9px] font-semibold uppercase tracking-wide bg-primary/10 text-primary">Org</span>
+                            }
+                            @if (h.eventType === 'SignedByParty') {
+                              <span class="inline-flex items-center rounded px-1 py-px text-[9px] font-semibold uppercase tracking-wide bg-green-100 text-green-700">Party</span>
+                            }
+                            <span>·</span>
+                          }
+                          <span>{{ h.occurredAt | date:'dd MMM yyyy, HH:mm' }}</span>
+                        </div>
                       </div>
                     </div>
                   }
@@ -377,7 +388,7 @@ export class ContractDetailComponent implements OnInit {
 
   private async loadHistory(id: string): Promise<void> {
     this.historyLoading.set(true);
-    try { this.history.set(await this.svc.getHistory(id)); }
+    try { const h = await this.svc.getHistory(id); this.history.set([...h].reverse()); }
     catch { /* non-critical */ }
     finally { this.historyLoading.set(false); }
   }

@@ -6,6 +6,7 @@ import { API_BASE_URL } from '../../core/api/api.config';
 export interface PosDailyBarDto { date: string; count: number; revenue: number; }
 export interface PosRecentSaleDto { receiptNumber: string; customerName: string | null; totalAmount: number; paymentMethod: string; saleDate: string; }
 export interface PosTodayPaymentDto { method: string; count: number; revenue: number; }
+export interface PosTopProductTodayDto { productName: string; productCode: string; qty: number; revenue: number; }
 export interface PosDashboardDto {
   totalSalesToday: number;
   revenuToday: number;
@@ -14,9 +15,12 @@ export interface PosDashboardDto {
   totalTransactions: number;
   allTimeRevenue: number;
   avgSaleToday: number;
+  itemsSoldToday: number;
   last7Days: PosDailyBarDto[];
   recentSales: PosRecentSaleDto[];
   todayByPayment: PosTodayPaymentDto[];
+  hourlySalesToday: PosHourlySalesDto[];
+  topProductsToday: PosTopProductTodayDto[];
 }
 
 export interface PosSaleSummaryDto {
@@ -83,6 +87,7 @@ export interface PosProductDto {
   unit: string;
   imageUrl: string | null;
   category: string | null;
+  taxRatePercent: number;
   variants?: PosVariantDto[] | null;
 }
 

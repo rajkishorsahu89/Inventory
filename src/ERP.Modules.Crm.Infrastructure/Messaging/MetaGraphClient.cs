@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ERP.BuildingBlocks.Domain;
 using ERP.Modules.Crm.Application.WhatsAppTemplates;
 using Microsoft.Extensions.Logging;
 
@@ -38,12 +39,17 @@ public class MetaGraphClient : IMetaGraphClient
                 _log.LogWarning("Meta templates API error {Status}: {Body}", response.StatusCode, body);
 
                 if (body.Contains("message_templates") && body.Contains("nonexisting field"))
-                    throw new Exception("Template sync is not available for this WhatsApp Business Account. This usually means you are using a Meta test/sandbox number. Template sync requires a real WhatsApp Business Account with approved templates.");
+                    throw new DomainException("Template sync is not available for this WhatsApp Business Account. This usually means you are using a Meta test/sandbox number. Template sync requires a real WhatsApp Business Account with approved templates.");
 
-                if (body.Contains("Session has expired") || body.Contains("error_subcode\":463"))
-                    throw new Exception("The WhatsApp access token has expired. Please generate a new token in Meta App Dashboard → WhatsApp → API Setup and update it in Inbox Settings.");
+                if (body.Contains("Session has expired") || body.Contains("error_subcode\":463") || body.Contains("OAuthException") || body.Contains("Invalid OAuth"))
+                    throw new DomainException("The WhatsApp access token has expired or is invalid. Please generate a new token in Meta App Dashboard → WhatsApp → API Setup and update it in Inbox Settings.");
 
-                throw new Exception($"Meta API returned {response.StatusCode}: {body}");
+                if (body.Contains("Invalid WABA") || body.Contains("does not exist") || body.Contains("(#100)"))
+                    throw new DomainException("The WABA ID is invalid or your access token does not have access to it. Check the WABA ID in Inbox Settings.");
+
+                // Log full detail server-side; show a clean message to the user.
+                _log.LogError("Unexpected Meta API error {Status}: {Body}", response.StatusCode, body);
+                throw new DomainException($"Meta API returned an error ({(int)response.StatusCode}). Check the server logs for details.");
             }
 
             var page = JsonSerializer.Deserialize<MetaTemplatesPage>(body, _jsonOptions);

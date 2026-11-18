@@ -1,26 +1,17 @@
-<div class="relative flex min-h-screen flex-col items-center justify-center bg-bg px-4 py-8">
+<div class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-bg px-4 py-10">
 
   <!-- Top-right controls -->
-  <div class="absolute right-4 top-4 flex items-center gap-2">
-    <!-- Open tablet view (only shown inside shell, i.e. not on /kiosk/* route) -->
+  <div class="absolute right-4 top-4 flex items-center gap-2 z-10">
     @if (!isKioskRoute()) {
-      <button
-        type="button"
-        (click)="openTabletView()"
-        class="flex h-9 w-9 items-center justify-center rounded-[5px] border border-border bg-surface text-fg-muted shadow-[var(--shadow-card)] transition-colors hover:bg-surface-hover hover:text-fg"
-        title="Open in tablet view"
-      >
+      <button type="button" (click)="openTabletView()"
+        class="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-fg-muted shadow-[var(--shadow-card)] transition hover:bg-surface-hover hover:text-fg"
+        title="Open in tablet view">
         <app-icon name="device-mobile" [size]="4" />
       </button>
     }
-
-    <!-- Fullscreen toggle -->
-    <button
-      type="button"
-      (click)="toggleFullscreen()"
-      class="flex h-9 w-9 items-center justify-center rounded-[5px] border border-border bg-surface text-fg-muted shadow-[var(--shadow-card)] transition-colors hover:bg-surface-hover hover:text-fg"
-      [title]="isFullscreen() ? 'Exit fullscreen' : 'Enter fullscreen'"
-    >
+    <button type="button" (click)="toggleFullscreen()"
+      class="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-fg-muted shadow-[var(--shadow-card)] transition hover:bg-surface-hover hover:text-fg"
+      [title]="isFullscreen() ? 'Exit fullscreen' : 'Enter fullscreen'">
       @if (isFullscreen()) {
         <app-icon name="minimize" [size]="4" />
       } @else {
@@ -29,129 +20,164 @@
     </button>
   </div>
 
-  <!-- Clock -->
-  <p class="mb-2 text-4xl font-bold tabular-nums text-fg">{{ now() | date:'HH:mm:ss' }}</p>
-  <p class="mb-8 text-sm text-fg-muted">{{ now() | date:'EEEE, d MMMM yyyy' }}</p>
+  <!-- Clock & date -->
+  <div class="mb-8 text-center">
+    <p class="text-6xl font-bold tabular-nums tracking-tight text-fg">{{ now() | date:'HH:mm:ss' }}</p>
+    <p class="mt-2 text-sm font-medium tracking-widest uppercase text-fg-muted">{{ now() | date:'EEEE, d MMMM yyyy' }}</p>
+  </div>
 
   <!-- Camera card -->
-  <div class="w-full max-w-md overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)]">
+  <div class="relative w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
 
     <!-- Video feed -->
-    <div class="relative aspect-video bg-zinc-900">
-      <video #videoEl autoplay muted playsinline class="h-full w-full object-cover"></video>
+    <div class="relative aspect-[4/3] bg-zinc-950">
+      <video #videoEl autoplay muted playsinline class="h-full w-full object-cover opacity-90"></video>
 
-      <!-- Scanning overlay -->
-      @if (state() === 'scanning') {
-        <div class="absolute inset-0 flex items-center justify-center bg-black/40">
-          <div class="size-32 rounded-full border-4 border-primary/60 border-t-primary animate-spin"></div>
+      <!-- Face guide oval — always visible when camera is live -->
+      @if (state() !== 'loading' && state() !== 'error') {
+        <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div class="relative"
+               style="width: 54%; padding-top: 70%">
+            <svg class="absolute inset-0 w-full h-full" viewBox="0 0 100 128" fill="none"
+                 [style.opacity]="state() === 'scanning' ? '1' : '0.45'">
+              <ellipse cx="50" cy="64" rx="46" ry="58"
+                stroke="url(#ovalGrad)" stroke-width="2.5" stroke-linecap="round"
+                [attr.stroke-dasharray]="state() === 'scanning' ? '12 6' : 'none'"
+                [style.animation]="state() === 'scanning' ? 'spin 2s linear infinite' : 'none'"
+                style="transform-origin: 50% 50%"/>
+              <defs>
+                <linearGradient id="ovalGrad" x1="0" y1="0" x2="100" y2="128" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#6366f1"/>
+                  <stop offset="100%" stop-color="#8b5cf6"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <!-- Corner ticks -->
+            <div class="absolute top-0 left-1/4 h-3 w-0.5 bg-primary rounded-full" [class.opacity-100]="state()==='scanning'" [class.opacity-40]="state()!=='scanning'"></div>
+            <div class="absolute bottom-0 left-1/4 h-3 w-0.5 bg-primary rounded-full" [class.opacity-100]="state()==='scanning'" [class.opacity-40]="state()!=='scanning'"></div>
+          </div>
         </div>
       }
 
-      <!-- Check-in overlay -->
+      <!-- Check-in success overlay -->
       @if (state() === 'checkin') {
-        <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-success/20 backdrop-blur-sm">
-          <div class="flex size-20 items-center justify-center rounded-full bg-success/20 ring-4 ring-success/40">
-            <app-icon name="check-circle" class="size-10 text-success" />
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-emerald-950/80 backdrop-blur-sm">
+          <div class="flex size-20 items-center justify-center rounded-full bg-emerald-500/20 ring-2 ring-emerald-500/60 ring-offset-2 ring-offset-transparent">
+            <app-icon name="check-circle" class="size-10 text-emerald-400" />
           </div>
-          <p class="text-lg font-bold text-white drop-shadow">{{ statusMsg() }}</p>
-          <p class="text-sm text-white/70">Checked in</p>
+          <div class="text-center">
+            <p class="text-xl font-bold text-white">{{ lastResult()?.employeeName }}</p>
+            <p class="mt-1 text-sm font-medium text-emerald-400">Checked in successfully</p>
+          </div>
         </div>
       }
 
       <!-- Check-out overlay -->
       @if (state() === 'checkout') {
-        <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-accent/20 backdrop-blur-sm">
-          <div class="flex size-20 items-center justify-center rounded-full bg-accent/20 ring-4 ring-accent/40">
-            <app-icon name="logout" class="size-10 text-accent" />
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-sky-950/80 backdrop-blur-sm">
+          <div class="flex size-20 items-center justify-center rounded-full bg-sky-500/20 ring-2 ring-sky-500/60 ring-offset-2 ring-offset-transparent">
+            <app-icon name="logout" class="size-10 text-sky-400" />
           </div>
-          <p class="text-lg font-bold text-white drop-shadow">{{ statusMsg() }}</p>
-          <p class="text-sm text-white/70">Checked out</p>
+          <div class="text-center">
+            <p class="text-xl font-bold text-white">{{ lastResult()?.employeeName }}</p>
+            <p class="mt-1 text-sm font-medium text-sky-400">Checked out · Have a great day!</p>
+          </div>
         </div>
       }
 
       <!-- Checkout confirmation overlay -->
       @if (state() === 'confirm-checkout') {
         @let p = pendingCheckout();
-        <div class="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/70 backdrop-blur-sm px-6 text-center">
-          <div class="flex size-16 items-center justify-center rounded-full bg-accent/20 ring-4 ring-accent/40">
-            <app-icon name="clock" class="size-8 text-accent" />
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/75 backdrop-blur-sm px-6 text-center">
+          <div class="flex size-16 items-center justify-center rounded-full bg-amber-500/20 ring-2 ring-amber-500/50">
+            <app-icon name="clock" class="size-8 text-amber-400" />
           </div>
           <div>
-            <p class="text-lg font-bold text-white drop-shadow">{{ p?.employeeName }}</p>
-            <p class="mt-1 text-sm text-white/70">Checked in for <span class="font-semibold text-white">{{ checkoutDuration() }}</span></p>
+            <p class="text-lg font-bold text-white">{{ p?.employeeName }}</p>
+            <p class="mt-1 text-sm text-white/60">On shift for <span class="font-semibold text-white">{{ checkoutDuration() }}</span></p>
           </div>
-          <p class="text-sm text-white/60">Confirm check-out?</p>
+          <p class="text-xs text-white/50">Confirm check-out?</p>
           <div class="flex gap-3">
             <button type="button" (click)="cancelCheckout()"
-              class="rounded-[5px] border border-white/20 bg-white/10 px-5 py-2 text-sm font-medium text-white hover:bg-white/20 transition-colors">
+              class="rounded-lg border border-white/15 bg-white/8 px-5 py-2 text-sm font-medium text-white/80 transition hover:bg-white/15">
               Cancel
             </button>
             <button type="button" (click)="confirmCheckout()"
-              class="rounded-[5px] bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accent/80 transition-colors">
+              class="rounded-lg bg-amber-500 px-5 py-2 text-sm font-semibold text-white transition hover:bg-amber-400">
               Check out
             </button>
           </div>
         </div>
       }
 
-      <!-- Geo-fence / API denied overlay -->
+      <!-- Denied overlay -->
       @if (state() === 'denied') {
-        <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-warning/20 backdrop-blur-sm px-4 text-center">
-          <div class="flex size-20 items-center justify-center rounded-full bg-warning/20 ring-4 ring-warning/40">
-            <app-icon name="map-pin" class="size-10 text-warning" />
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-orange-950/80 backdrop-blur-sm px-4 text-center">
+          <div class="flex size-16 items-center justify-center rounded-full bg-orange-500/20 ring-2 ring-orange-500/50">
+            <app-icon name="map-pin" class="size-8 text-orange-400" />
           </div>
-          <p class="text-base font-semibold text-white drop-shadow">Check-in denied</p>
-          <p class="text-sm text-white/80 leading-relaxed">{{ errorMsg() }}</p>
+          <p class="text-base font-semibold text-white">Check-in denied</p>
+          <p class="text-xs text-white/60 leading-relaxed">{{ errorMsg() }}</p>
         </div>
       }
 
       <!-- Failed overlay -->
       @if (state() === 'failed') {
-        <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-danger/20 backdrop-blur-sm">
-          <div class="flex size-20 items-center justify-center rounded-full bg-danger/20 ring-4 ring-danger/40">
-            <app-icon name="alert-circle" class="size-10 text-danger" />
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-red-950/80 backdrop-blur-sm">
+          <div class="flex size-16 items-center justify-center rounded-full bg-red-500/20 ring-2 ring-red-500/50">
+            <app-icon name="alert-circle" class="size-8 text-red-400" />
           </div>
-          <p class="text-base font-semibold text-white drop-shadow">Face not recognised</p>
-          <p class="text-sm text-white/70">Please see reception</p>
+          <p class="text-base font-semibold text-white">Face not recognised</p>
+          <p class="text-xs text-white/50">Please see reception</p>
         </div>
       }
 
-      <!-- Error / loading state -->
+      <!-- Loading / error overlay -->
       @if (state() === 'loading' || state() === 'error') {
-        <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60">
-          <app-icon name="camera" class="size-8 text-white/50" />
-          <p class="text-sm text-white/60">{{ statusMsg() }}</p>
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70">
+          <app-icon name="camera" class="size-8 text-white/30" />
+          <p class="text-xs text-white/40">{{ statusMsg() }}</p>
         </div>
       }
     </div>
 
     <!-- Status bar -->
-    <div class="flex items-center gap-3 border-t border-border px-5 py-4">
-      <span class="size-2.5 shrink-0 rounded-full"
-        [class.bg-fg-subtle]="state() === 'loading'"
-        [class.bg-primary]="state() === 'ready' || state() === 'scanning'"
-        [class.bg-success]="state() === 'checkin'"
-        [class.bg-accent]="state() === 'checkout' || state() === 'confirm-checkout'"
-        [class.bg-warning]="state() === 'denied'"
-        [class.bg-danger]="state() === 'failed' || state() === 'error'"
-        [class.animate-pulse]="state() === 'ready' || state() === 'scanning'">
+    <div class="flex items-center gap-3 border-t border-border bg-surface px-5 py-3.5">
+      <!-- Dot -->
+      <span class="relative flex size-2.5 shrink-0">
+        <span class="absolute inline-flex h-full w-full rounded-full opacity-75"
+          [class.bg-zinc-500]="state() === 'loading'"
+          [class.bg-primary]="state() === 'ready' || state() === 'scanning'"
+          [class.bg-emerald-400]="state() === 'checkin'"
+          [class.bg-sky-400]="state() === 'checkout' || state() === 'confirm-checkout'"
+          [class.bg-orange-400]="state() === 'denied'"
+          [class.bg-red-400]="state() === 'failed' || state() === 'error'"
+          [class.animate-ping]="state() === 'ready' || state() === 'scanning'">
+        </span>
+        <span class="relative inline-flex size-2.5 rounded-full"
+          [class.bg-zinc-500]="state() === 'loading'"
+          [class.bg-primary]="state() === 'ready' || state() === 'scanning'"
+          [class.bg-emerald-400]="state() === 'checkin'"
+          [class.bg-sky-400]="state() === 'checkout' || state() === 'confirm-checkout'"
+          [class.bg-orange-400]="state() === 'denied'"
+          [class.bg-red-400]="state() === 'failed' || state() === 'error'">
+        </span>
       </span>
-      <p class="flex-1 text-sm font-medium text-fg">{{ statusMsg() }}</p>
+      <p class="flex-1 text-[13px] font-medium text-fg">{{ statusMsg() }}</p>
     </div>
   </div>
 
-  <!-- Location permission warning -->
+  <!-- Location denied warning -->
   @if (locationPermission() === 'denied') {
-    <div class="mt-4 flex w-full max-w-md items-start gap-2.5 rounded-[5px] border border-warning/30 bg-warning-bg px-4 py-3">
+    <div class="mt-5 flex w-full max-w-sm items-start gap-3 rounded-xl border border-warning/30 bg-warning-bg px-4 py-3">
       <app-icon name="alert-triangle" [size]="4" class="mt-0.5 shrink-0 text-warning" />
-      <p class="text-[12px] text-fg-muted leading-relaxed">
-        <strong class="text-fg">Location access is blocked.</strong>
-        Click the <strong>lock icon</strong> in your browser's address bar → <strong>Site settings</strong> → set Location to <strong>Allow</strong>.
-        Check-ins may be rejected if geo-fence zones are configured.
+      <p class="text-[11px] leading-relaxed text-fg-muted">
+        <span class="font-semibold text-fg">Location access blocked.</span>
+        Open site settings → set Location to <span class="font-semibold text-fg">Allow</span>. Check-ins may be rejected.
       </p>
     </div>
   }
 
-  <!-- Footer hint -->
-  <p class="mt-6 text-xs text-fg-subtle">Face recognition attendance · Look directly at the camera</p>
+  <!-- Footer -->
+  <p class="mt-8 text-[11px] font-medium uppercase tracking-widest text-fg-subtle">Face Recognition Attendance</p>
 </div>

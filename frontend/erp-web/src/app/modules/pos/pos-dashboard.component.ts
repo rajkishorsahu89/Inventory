@@ -45,11 +45,62 @@ export class PosDashboardComponent implements OnInit {
     return m > 0 ? m : 1;
   });
 
+  readonly maxLast7Count = computed(() => {
+    const m = Math.max(...this.last7DaysBars().map(b => b.count));
+    return m > 0 ? m : 1;
+  });
+
   readonly maxTodayPayRevenue = computed(() => {
     const rows = this.dashboard()?.todayByPayment ?? [];
     const m = Math.max(...rows.map(r => r.revenue));
     return m > 0 ? m : 1;
   });
+
+  // 7-day chart toggle
+  chartView = signal<'revenue' | 'transactions'>('revenue');
+
+  // Peak hours: only show business hours 6am–11pm (indices 6–23), trim leading/trailing zeros
+  readonly peakHourBars = computed(() => {
+    const hours = this.dashboard()?.hourlySalesToday ?? [];
+    return hours.slice(6, 23); // 6am to 10pm
+  });
+  readonly maxHourlyCount = computed(() => {
+    const m = Math.max(...this.peakHourBars().map(h => h.count));
+    return m > 0 ? m : 1;
+  });
+  readonly peakHour = computed(() => {
+    const bars = this.peakHourBars();
+    if (bars.every(b => b.count === 0)) return null;
+    return bars.reduce((best, h) => h.count > best.count ? h : best);
+  });
+
+  // Top products today
+  readonly topProducts = computed(() => this.dashboard()?.topProductsToday ?? []);
+  readonly maxTopProductQty = computed(() => {
+    const m = Math.max(...this.topProducts().map(p => p.qty));
+    return m > 0 ? m : 1;
+  });
+
+  // Sparkline: last 7 days revenue as SVG points (60×24 viewBox)
+  readonly sparklinePath = computed(() => {
+    const bars = this.last7DaysBars();
+    if (bars.length === 0) return '';
+    const max = Math.max(...bars.map(b => b.revenue));
+    if (max === 0) return '';
+    const pts = bars.map((b, i) => {
+      const x = (i / (bars.length - 1)) * 58 + 1;
+      const y = 23 - (b.revenue / max) * 20;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    return `M${pts.join('L')}`;
+  });
+
+  formatHour(h: number): string {
+    if (h === 0) return '12a';
+    if (h < 12) return `${h}a`;
+    if (h === 12) return '12p';
+    return `${h - 12}p`;
+  }
 
   async ngOnInit(): Promise<void> {
     try {

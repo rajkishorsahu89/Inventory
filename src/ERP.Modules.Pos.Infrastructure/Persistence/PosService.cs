@@ -20,9 +20,15 @@ public class PosService : IPosService
             .Where(s => s.Status == "Completed")
             .ToListAsync(ct);
 
+        var todaySaleIds = sales.Where(s => s.SaleDate.Date == todayStart).Select(s => s.Id).ToHashSet();
+        var todayLines = todaySaleIds.Count > 0
+            ? await _db.SaleLines.AsNoTracking().Where(l => todaySaleIds.Contains(l.SaleId)).ToListAsync(ct)
+            : [];
+
         var todaySales = sales.Where(s => s.SaleDate.Date == todayStart).ToList();
         var revenueToday = todaySales.Sum(s => s.TotalAmount);
         var avgSaleToday = todaySales.Count > 0 ? revenueToday / todaySales.Count : 0m;
+        var itemsSoldToday = todayLines.Sum(l => l.Quantity);
 
         var last7Days = sales
             .Where(s => s.SaleDate.Date >= last7Start)
@@ -44,6 +50,26 @@ public class PosService : IPosService
             .OrderByDescending(p => p.Revenue)
             .ToList();
 
+        // Peak hours: group today's sales by hour (local time)
+        var hourlySalesToday = Enumerable.Range(0, 24)
+            .Select(h => new PosHourlySalesDto(h, 0, 0m))
+            .ToList<PosHourlySalesDto>();
+        foreach (var grp in todaySales.GroupBy(s => s.SaleDate.ToLocalTime().Hour))
+        {
+            hourlySalesToday[grp.Key] = new PosHourlySalesDto(
+                grp.Key, grp.Count(), grp.Sum(s => s.TotalAmount));
+        }
+
+        // Top 5 products today by qty
+        var topProductsToday = todayLines
+            .GroupBy(l => new { l.ProductCode, l.ProductName })
+            .Select(g => new PosTopProductTodayDto(
+                g.Key.ProductName, g.Key.ProductCode,
+                g.Sum(l => l.Quantity), g.Sum(l => l.LineTotal)))
+            .OrderByDescending(p => p.Qty)
+            .Take(5)
+            .ToList();
+
         return new PosDashboardDto(
             TotalSalesToday: todaySales.Count,
             RevenuToday: revenueToday,
@@ -52,9 +78,12 @@ public class PosService : IPosService
             TotalTransactions: sales.Count,
             AllTimeRevenue: sales.Sum(s => s.TotalAmount),
             AvgSaleToday: avgSaleToday,
+            ItemsSoldToday: itemsSoldToday,
             Last7Days: last7Days,
             RecentSales: recentSales,
-            TodayByPayment: todayByPayment);
+            TodayByPayment: todayByPayment,
+            HourlySalesToday: hourlySalesToday,
+            TopProductsToday: topProductsToday);
     }
 
     public async Task<IReadOnlyList<PosSaleSummaryDto>> GetSales(int? year, int? month, CancellationToken ct)

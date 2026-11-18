@@ -57,6 +57,7 @@ public class PosController : ControllerBase
                     p.Id, p.Name, sku = p.Sku, unitPrice = p.UnitPrice,
                     currentStock = p.CurrentStock, reorderLevel = p.ReorderLevel,
                     p.Unit, imageUrl = p.ImageUrl, category = p.Category,
+                    taxRatePercent = p.TaxRatePercent,
                     variants = (variants?.Count ?? 0) > 0 ? variants : null,
                 };
             })

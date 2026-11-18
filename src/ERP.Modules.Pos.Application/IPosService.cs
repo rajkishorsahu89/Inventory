@@ -11,14 +11,18 @@ public record PosSaleDetailDto(Guid Id, string ReceiptNumber, DateTime SaleDate,
 public record PosDailyBarDto(string Date, int Count, decimal Revenue);
 public record PosRecentSaleDto(string ReceiptNumber, string? CustomerName, decimal TotalAmount, string PaymentMethod, DateTime SaleDate);
 public record PosTodayPaymentDto(string Method, int Count, decimal Revenue);
+public record PosTopProductTodayDto(string ProductName, string ProductCode, int Qty, decimal Revenue);
 public record PosDashboardDto(
     int TotalSalesToday, decimal RevenuToday,
     int TotalSalesThisMonth, decimal RevenueThisMonth,
     int TotalTransactions, decimal AllTimeRevenue,
     decimal AvgSaleToday,
+    int ItemsSoldToday,
     IReadOnlyList<PosDailyBarDto> Last7Days,
     IReadOnlyList<PosRecentSaleDto> RecentSales,
-    IReadOnlyList<PosTodayPaymentDto> TodayByPayment);
+    IReadOnlyList<PosTodayPaymentDto> TodayByPayment,
+    IReadOnlyList<PosHourlySalesDto> HourlySalesToday,
+    IReadOnlyList<PosTopProductTodayDto> TopProductsToday);
 
 // ── Report DTOs ───────────────────────────────────────────────────────────────
 

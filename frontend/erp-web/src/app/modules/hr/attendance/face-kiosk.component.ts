@@ -26,6 +26,9 @@ type KioskState = 'loading' | 'ready' | 'scanning' | 'checkin' | 'checkout' | 'c
   standalone: true,
   imports: [DatePipe, IconComponent],
   templateUrl: './face-kiosk.component.html',
+  styles: [`
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  `],
 })
 export class FaceKioskComponent implements OnInit, OnDestroy {
   @ViewChild('videoEl') videoEl!: ElementRef<HTMLVideoElement>;

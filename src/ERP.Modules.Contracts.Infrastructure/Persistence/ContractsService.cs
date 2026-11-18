@@ -124,6 +124,14 @@ public class ContractsService : IContractsService
         await _db.SaveChangesAsync(ct);
     }
 
+    public async Task SaveAttachmentState(Guid id, bool hasCustomPdf, CancellationToken ct)
+    {
+        var contract = await _db.Contracts.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Contract not found.");
+        contract.HasCustomPdf = hasCustomPdf;
+        await _db.SaveChangesAsync(ct);
+    }
+
     public async Task<Guid> Renew(Guid id, CancellationToken ct)
     {
         var src = await _db.Contracts.AsNoTracking().Include(c => c.Lines)
@@ -213,7 +221,7 @@ public class ContractsService : IContractsService
     private static ContractSummaryDto ToSummary(Contract c) => new(
         c.Id, c.ContractNumber, c.Title, c.PartyType, c.PartyName,
         c.ContractType, c.StartDate, c.EndDate, c.Value, c.Status, c.CreatedAt,
-        c.SignatureType != null, c.PartySignatureType != null);
+        c.SignatureType != null, c.PartySignatureType != null, c.HasCustomPdf);
 
     public async Task<string> CreateSigningToken(Guid contractId, string orgName, CancellationToken ct)
     {
@@ -274,7 +282,8 @@ public class ContractsService : IContractsService
         c.RenewalAlertDays, c.Notes, c.CreatedAt,
         c.Lines.Select(l => new ContractLineDto(l.Id, l.Description, l.Qty, l.UnitPrice, l.Amount)).ToList(),
         c.SignatureType, c.SignatureName, c.SignatureData, c.SignedAt,
-        c.PartySignatureType, c.PartySignatureName, c.PartySignatureData, c.PartySignedAt);
+        c.PartySignatureType, c.PartySignatureName, c.PartySignatureData, c.PartySignedAt,
+        c.HasCustomPdf);
 
     private static ContractPublicDto ToPublicDto(Contract c, ContractSigningToken tok, string? orgLogoUrl = null) => new(
         c.ContractNumber, c.Title, tok.OrgName, orgLogoUrl, c.PartyName, c.PartyType,
@@ -283,7 +292,8 @@ public class ContractsService : IContractsService
         c.Lines.Select(l => new ContractLineDto(l.Id, l.Description, l.Qty, l.UnitPrice, l.Amount)).ToList(),
         c.SignatureType, c.SignatureName, c.SignatureData, c.SignedAt,
         tok.ExpiresAt < DateTime.UtcNow,
-        tok.UsedAt.HasValue);
+        tok.UsedAt.HasValue,
+        c.Id, c.HasCustomPdf);
 
     // ── Templates ─────────────────────────────────────────────────────────────
 

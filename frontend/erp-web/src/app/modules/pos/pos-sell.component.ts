@@ -59,6 +59,8 @@ export class PosSellComponent implements OnInit, OnDestroy {
 
   readonly paymentOptions = PAYMENT_OPTIONS;
   readonly gstTypeOptions = GST_TYPE_OPTIONS;
+  readonly GST_STANDARD_SLABS = [0, 5, 12, 18, 28];
+  gstSlabs = this.GST_STANDARD_SLABS;
 
   products = signal<PosProductDto[]>([]);
   productSearch = signal('');
@@ -135,6 +137,7 @@ export class PosSellComponent implements OnInit, OnDestroy {
   todayRevenue = signal(0);
   todayOrders = signal(0);
   todayAvgOrder = signal(0);
+  todayItems = signal(0);
   sessionRevenue = signal(0);
   sessionOrders = signal(0);
   sessionItems = signal(0);
@@ -252,7 +255,10 @@ export class PosSellComponent implements OnInit, OnDestroy {
     this.scannerReady.set(false);
   }
 
-  ngOnDestroy(): void { this.stopCamera(); }
+  ngOnDestroy(): void {
+    this.stopCamera();
+    if (this._scanTimer) clearTimeout(this._scanTimer);
+  }
 
   lookupBarcode(barcode: string): void {
     const b = barcode.trim();
@@ -380,13 +386,25 @@ export class PosSellComponent implements OnInit, OnDestroy {
     this.customers.set(customers);
     this.orgCompliance = compliance;
     this.orgProfile = profile;
-    if (compliance?.defaultGstPct != null) this.taxPct = compliance.defaultGstPct;
+    if (compliance?.defaultGstPct != null) {
+      this.taxPct = compliance.defaultGstPct;
+      const def = compliance.defaultGstPct;
+      if (!this.GST_STANDARD_SLABS.includes(def)) {
+        this.gstSlabs = [...this.GST_STANDARD_SLABS, def].sort((a, b) => a - b);
+      }
+    }
     if (dashboard) {
       this.todayRevenue.set(dashboard.revenuToday);
       this.todayOrders.set(dashboard.totalSalesToday);
       this.todayAvgOrder.set(dashboard.avgSaleToday);
+      this.todayItems.set(dashboard.itemsSoldToday);
     }
   }
+
+  // Hardware barcode scanner buffer — USB HID scanners emit keystrokes at < 30ms intervals
+  private _scanBuffer = '';
+  private _scanLastTs = 0;
+  private _scanTimer: ReturnType<typeof setTimeout> | null = null;
 
   @HostListener('document:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
@@ -395,8 +413,43 @@ export class PosSellComponent implements OnInit, OnDestroy {
       this.showCustomerDropdown.set(false);
       return;
     }
-    const tag = (e.target as HTMLElement).tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    // Hardware scanner detection — intercept rapid keystroke sequences from any context
+    const now = Date.now();
+    const gap = now - this._scanLastTs;
+    this._scanLastTs = now;
+    const inInput = ['INPUT','TEXTAREA','SELECT'].includes((e.target as HTMLElement).tagName);
+
+    if (e.key === 'Enter' && this._scanBuffer.length >= 3) {
+      // Enter received after rapid buffer — treat as scanned barcode
+      const code = this._scanBuffer;
+      this._scanBuffer = '';
+      if (this._scanTimer) { clearTimeout(this._scanTimer); this._scanTimer = null; }
+      e.preventDefault();
+      this.lookupBarcode(code);
+      return;
+    }
+
+    // Accumulate printable chars that arrive fast (< 80ms) — scanner speed, not human typing
+    if (e.key.length === 1 && gap < 80) {
+      this._scanBuffer += e.key;
+      // Safety flush if no Enter arrives within 200ms
+      if (this._scanTimer) clearTimeout(this._scanTimer);
+      this._scanTimer = setTimeout(() => { this._scanBuffer = ''; this._scanTimer = null; }, 200);
+      return;
+    }
+
+    // First char of a potential scan or slow human typing — start buffer but don't swallow yet
+    if (e.key.length === 1 && !inInput) {
+      this._scanBuffer = e.key;
+      if (this._scanTimer) clearTimeout(this._scanTimer);
+      this._scanTimer = setTimeout(() => { this._scanBuffer = ''; this._scanTimer = null; }, 200);
+    } else if (e.key.length !== 1) {
+      // Non-printable key resets the buffer
+      this._scanBuffer = '';
+    }
+
+    if (inInput) return;
     if (e.key === 'F2') { e.preventDefault(); this.focusProductSearch(); }
     if (e.key === 'F9') { e.preventDefault(); this.completeSale(); }
   }
@@ -434,6 +487,12 @@ export class PosSellComponent implements OnInit, OnDestroy {
     this.newLine.unitPrice = p.unitPrice;
     this.productSearch.set(p.name);
     this.showProductDropdown.set(false);
+    if (p.taxRatePercent > 0) {
+      this.taxPct = p.taxRatePercent;
+      if (!this.gstSlabs.includes(p.taxRatePercent)) {
+        this.gstSlabs = [...this.GST_STANDARD_SLABS, p.taxRatePercent].sort((a, b) => a - b);
+      }
+    }
     const inCart = this.cartQtyForProduct(p.id);
     const available = p.currentStock - inCart;
     if (available <= 0) {
@@ -620,80 +679,233 @@ export class PosSellComponent implements OnInit, OnDestroy {
   printLastReceipt(): void {
     const d = this.lastSale();
     if (!d) return;
-    const orgName = this.orgProfile?.name ?? 'Organisation';
+    // Escape HTML to prevent XSS in the print window (product names, notes etc. come from DB)
+    const esc = (s: string | null | undefined) =>
+      (s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    const orgName = esc(this.orgProfile?.name ?? 'Organisation');
     const compliance = this.orgCompliance;
+    const sym = this.orgCurrency.symbol();
+    const receiptTitle = compliance?.gstin ? 'TAX INVOICE' : 'SALE RECEIPT';
 
-    const lines = d.lines.map(l => `
+    // Build item rows — name on row 1, qty × price on row 2, optional discount row
+    const itemRows = d.lines.map(l => {
+      const total = l.lineTotal.toFixed(2);
+      const price = l.unitPrice.toFixed(2);
+      const discAmt = (l.unitPrice * l.quantity * l.discountPct / 100).toFixed(2);
+      const discRow = l.discountPct > 0
+        ? `<tr><td class="item-disc" colspan="2">&nbsp;&nbsp;&nbsp;Discount (${l.discountPct}%)<span style="float:right;color:#c00">(${sym}${discAmt})</span></td></tr>`
+        : '';
+      const skuRow = l.productCode ? `<tr><td class="item-sub" colspan="2" style="color:#888;font-size:9.5px">&nbsp;&nbsp;&nbsp;SKU: ${esc(l.productCode)}</td></tr>` : '';
+      return `<tr>
+        <td class="item-name" colspan="2">${esc(l.productName)}</td>
+      </tr>
+      ${skuRow}
       <tr>
-        <td>${l.productName}${l.productCode ? `<br/><small>${l.productCode}</small>` : ''}</td>
-        <td class="num">${l.quantity}</td>
-        <td class="num">${this.orgCurrency.symbol()}${l.unitPrice.toFixed(2)}</td>
-        <td class="num">${l.discountPct}%</td>
-        <td class="num">${this.orgCurrency.symbol()}${l.lineTotal.toFixed(2)}</td>
-      </tr>`).join('');
+        <td class="item-sub">&nbsp;&nbsp;&nbsp;${l.quantity} &times; ${sym}${price}</td>
+        <td class="r" style="font-weight:500">${sym}${total}</td>
+      </tr>
+      ${discRow}`;
+    }).join('');
 
-    let gstRows = '';
+    // GST breakdown
+    const taxPct = d.taxAmount > 0 && d.subTotal > 0
+      ? ((d.taxAmount / (d.subTotal - d.discountAmount)) * 100).toFixed(0)
+      : '0';
+    let gstLine = '';
     if (d.taxAmount > 0) {
       const half = (d.taxAmount / 2).toFixed(2);
-      gstRows = `<tr><td>CGST</td><td>${this.orgCurrency.symbol()}${half}</td></tr><tr><td>SGST</td><td>${this.orgCurrency.symbol()}${half}</td></tr>`;
+      const useIgst = this.gstTypeStr() === 'IGST';
+      gstLine = useIgst
+        ? `<tr><td>${taxPct}%</td><td class="r">${sym}${d.taxAmount.toFixed(2)}</td></tr>`
+        : `<tr><td>CGST (${(+taxPct/2).toFixed(1)}%)</td><td class="r">${sym}${half}</td></tr>
+           <tr><td>SGST (${(+taxPct/2).toFixed(1)}%)</td><td class="r">${sym}${half}</td></tr>`;
     }
-    const receiptTitle = compliance?.gstin ? 'Tax Invoice' : 'Sale Receipt';
+
+    const tendered = this.cashTendered;
+    const change = tendered > 0 ? Math.max(0, tendered - d.totalAmount) : 0;
+
+    // SVG barcode — Code-39-style alternating wide/narrow bars
+    const barcodeChars = d.receiptNumber.replace(/[^A-Z0-9\-]/gi, '').toUpperCase();
+    const moduleW = 1.6;
+    const narrowW = moduleW;
+    const wideW = moduleW * 2.5;
+    const gapW = moduleW * 0.8;
+    const barH = 42;
+    // Code-39: each char encoded as 5 bars (3 narrow + 2 wide) + 4 gaps
+    const C39_PATTERNS: Record<string, number[]> = {
+      '0':[1,1,1,2,2],'1':[2,1,1,1,2],'2':[1,2,1,1,2],'3':[2,2,1,1,1],
+      '4':[1,1,2,1,2],'5':[2,1,2,1,1],'6':[1,2,2,1,1],'7':[1,1,1,2,2],
+      'A':[2,1,1,2,1],'B':[1,2,1,2,1],'C':[2,2,1,2,1],'D':[1,1,2,2,1],
+      'E':[2,1,2,2,1],'F':[1,2,2,2,1],'G':[1,1,1,1,2],'H':[2,1,1,1,2],
+      'I':[1,2,1,1,2],'J':[1,1,2,1,2],'K':[2,1,1,1,1],'L':[1,2,1,1,1],
+      'M':[2,2,1,1,1],'N':[1,1,2,1,1],'O':[2,1,2,1,1],'P':[1,2,2,1,1],
+      'Q':[1,1,1,2,1],'R':[2,1,1,2,1],'S':[1,2,1,2,1],'T':[1,1,2,2,1],
+      'U':[2,1,1,1,2],'V':[1,2,1,1,2],'W':[2,2,1,1,2],'X':[1,1,2,1,2],
+      'Y':[2,1,2,1,2],'Z':[1,2,2,1,2],'-':[1,1,1,2,2]
+    };
+    const bChars = Array.from(barcodeChars).slice(0, 18);
+    let bx2 = 4;
+    let barRects = '';
+    for (const c of bChars) {
+      const p = C39_PATTERNS[c] ?? C39_PATTERNS['0'];
+      for (let i = 0; i < 5; i++) {
+        const w = p[i] === 2 ? wideW : narrowW;
+        if (i % 2 === 0) barRects += `<rect x="${bx2.toFixed(1)}" y="2" width="${w.toFixed(1)}" height="${barH}" fill="#111"/>`;
+        bx2 += w + gapW;
+      }
+      bx2 += gapW;
+    }
+    const barcodeWidth = Math.min(bx2 + 4, 270);
+
+    const saleDate = new Date(d.saleDate);
+    const dateStr = saleDate.toLocaleDateString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric'});
+    const timeStr = saleDate.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});
+
+    // QR code data: receipt number + total
+    const qrData = `${d.receiptNumber}|${sym}${d.totalAmount.toFixed(2)}`;
 
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/>
 <title>${receiptTitle} ${d.receiptNumber}</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
 <style>
-  body{font-family:Arial,sans-serif;font-size:12px;margin:32px;color:#111;max-width:720px}
-  .org-header{border-bottom:2px solid #111;padding-bottom:12px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
-  .org-name{font-size:20px;font-weight:700;margin:0 0 4px}
-  .org-addr{color:#555;font-size:11px;line-height:1.5}
-  .org-ids{text-align:right;font-size:11px}
-  .org-ids div{margin-bottom:2px}
-  .receipt-title{font-size:14px;font-weight:600;margin:0 0 12px}
-  .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;background:#f8f8f8;padding:10px 12px;border-radius:4px}
-  .label{font-size:10px;color:#666;text-transform:uppercase;letter-spacing:.04em;display:block}
-  .val{font-weight:600}
-  table{width:100%;border-collapse:collapse;margin-bottom:12px}
-  th{font-size:10px;text-transform:uppercase;color:#666;padding:5px 6px;border-bottom:1px solid #ddd;text-align:left}
-  td{padding:6px;border-bottom:1px solid #f0f0f0;vertical-align:top}
-  .num{text-align:right}
-  .totals{margin-left:auto;width:240px;border-collapse:collapse}
-  .totals td{padding:3px 6px;border:none}
-  .totals td:first-child{color:#666}
-  .totals td:last-child{text-align:right}
-  .total-row td{font-weight:700;font-size:14px;border-top:2px solid #111;padding-top:6px}
-  .thanks{text-align:center;color:#666;margin-top:24px;font-style:italic;border-top:1px solid #eee;padding-top:12px}
-  @media print{body{margin:0}}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Courier New',Courier,monospace;font-size:12px;color:#1a1a1a;background:#fff;
+       width:302px;margin:0 auto;padding:10px 10px 36px}
+  .center{text-align:center}
+  .org-name{font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+  .org-sub{font-size:10.5px;line-height:1.7;margin-top:3px;color:#444}
+  .dashed{border:none;border-top:1px dashed #999;margin:7px 0}
+  .solid{border:none;border-top:2px solid #333;margin:7px 0}
+  .title-badge{display:inline-block;border:1px solid #555;padding:2px 10px;
+    font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin:4px 0 6px}
+  table.meta{width:100%;border-collapse:collapse;font-size:11px}
+  table.meta td{padding:2.5px 2px;vertical-align:top}
+  table.meta td:first-child{color:#555;width:42%;white-space:nowrap}
+  table.meta td:last-child{font-weight:500}
+  table.items{width:100%;border-collapse:collapse;font-size:11px}
+  table.items thead th{font-size:10px;text-transform:uppercase;letter-spacing:.4px;
+    padding:3px 2px;border-bottom:1px dashed #999;text-align:left}
+  table.items thead th.r{text-align:right}
+  table.items td{padding:3px 2px;vertical-align:top}
+  table.items td.r{text-align:right}
+  .item-name{font-weight:600;font-size:11.5px}
+  .item-sub{color:#555;font-size:10.5px;padding-left:4px}
+  .item-disc{color:#666;font-style:italic;font-size:10px;padding-left:4px}
+  table.totals{width:100%;border-collapse:collapse;font-size:11px}
+  table.totals td{padding:2.5px 2px;line-height:1.6}
+  table.totals td.r{text-align:right}
+  table.totals td.lbl{color:#444}
+  .grand-row td{font-size:13.5px;font-weight:700;border-top:2px solid #333;border-bottom:2px solid #333;padding:4px 2px!important}
+  .change-row td{font-size:12px;font-weight:700}
+  .footer-msg{font-size:11.5px;font-weight:700;letter-spacing:.5px;margin:4px 0 2px}
+  .footer-sub{font-size:10px;color:#555}
+  #qr-canvas{margin:6px auto 0;display:block}
+  #qr-canvas img,#qr-canvas canvas{display:block;margin:0 auto}
+  .print-btn{display:block;width:100%;margin:0 0 10px;padding:10px;background:#111;color:#fff;
+    border:none;border-radius:4px;font-family:'Courier New',monospace;font-size:13px;font-weight:700;
+    letter-spacing:.5px;cursor:pointer;text-transform:uppercase}
+  .print-btn:hover{background:#333}
+  @media print{
+    @page{size:80mm auto;margin:0}
+    body{width:100%;max-width:100%;padding:4px 6px 40px}
+    .print-btn{display:none!important}
+  }
 </style></head><body>
-<div class="org-header">
-  <div><p class="org-name">${orgName}</p>
-    ${compliance?.registeredAddress ? `<div class="org-addr">${compliance.registeredAddress.replace(/\n/g, '<br/>')}</div>` : ''}
-  </div>
-  <div class="org-ids">
-    ${compliance?.gstin ? `<div><span class="label">GSTIN</span> <span class="val">${compliance.gstin}</span></div>` : ''}
-    ${compliance?.pan   ? `<div><span class="label">PAN</span> <span class="val">${compliance.pan}</span></div>` : ''}
+
+<button class="print-btn" onclick="window.print()">&#128438; Print Receipt</button>
+
+<!-- Header -->
+<div class="center" style="padding:4px 0 6px">
+  <div class="org-name">${orgName}</div>
+  <div class="org-sub">
+    ${compliance?.registeredAddress ? esc(compliance.registeredAddress).replace(/\n/g,', ') + '<br/>' : ''}
+    ${this.orgProfile?.phone ? 'Tel: ' + esc(this.orgProfile.phone) + (compliance?.gstin ? ' &nbsp;|&nbsp; ' : '') : ''}
+    ${compliance?.gstin ? 'GSTIN: ' + esc(compliance.gstin) : ''}
   </div>
 </div>
-<p class="receipt-title">${receiptTitle}</p>
-<div class="meta">
-  <div><span class="label">Receipt #</span><span class="val">${d.receiptNumber}</span></div>
-  <div><span class="label">Date</span><span class="val">${new Date(d.saleDate).toLocaleString('en-IN')}</span></div>
-  <div><span class="label">Payment</span><span class="val">${d.paymentMethod}</span></div>
-  ${d.customerName ? `<div><span class="label">Customer</span><span class="val">${d.customerName}</span></div>` : ''}
-  ${d.customerPhone ? `<div><span class="label">Phone</span><span class="val">${d.customerPhone}</span></div>` : ''}
-</div>
-<table>
-  <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Disc%</th><th class="num">Total</th></tr></thead>
-  <tbody>${lines}</tbody>
-</table>
-<table class="totals"><tbody>
-  <tr><td>Sub-total</td><td>${this.orgCurrency.symbol()}${d.subTotal.toFixed(2)}</td></tr>
-  ${d.discountAmount > 0 ? `<tr><td>Discount</td><td style="color:#b91c1c">−${this.orgCurrency.symbol()}${d.discountAmount.toFixed(2)}</td></tr>` : ''}
-  ${gstRows}
-  ${d.taxAmount > 0 ? `<tr><td><em>Total GST</em></td><td><em>${this.orgCurrency.symbol()}${d.taxAmount.toFixed(2)}</em></td></tr>` : ''}
-  <tr class="total-row"><td>Total</td><td>${this.orgCurrency.symbol()}${d.totalAmount.toFixed(2)}</td></tr>
+
+<div class="solid"></div>
+<div class="center"><span class="title-badge">${receiptTitle}</span></div>
+<div class="dashed"></div>
+
+<!-- Meta -->
+<table class="meta"><tbody>
+  <tr><td>Order #</td><td>${esc(d.receiptNumber)}</td></tr>
+  <tr><td>Date</td><td>${dateStr}</td></tr>
+  <tr><td>Time</td><td>${timeStr}</td></tr>
+  <tr><td>Sold To</td><td>${esc(d.customerName ?? 'Walk-In')}</td></tr>
+  ${d.customerPhone ? `<tr><td>Mobile</td><td>${esc(d.customerPhone)}</td></tr>` : ''}
+  <tr><td>Payment</td><td>${esc(d.paymentMethod)}</td></tr>
 </tbody></table>
-<p class="thanks">Thank you for your purchase!</p>
-<script>window.onload=function(){window.addEventListener(\"afterprint\",function(){window.close()});window.print()}<\/script>
+
+<div class="dashed"></div>
+
+<!-- Items -->
+<table class="items">
+  <thead><tr><th style="width:65%">Item</th><th class="r">Amount</th></tr></thead>
+  <tbody>${itemRows}</tbody>
+</table>
+
+<div class="dashed"></div>
+
+<!-- Totals -->
+<table class="totals"><tbody>
+  <tr><td class="lbl">Subtotal</td><td class="r">${sym}${d.subTotal.toFixed(2)}</td></tr>
+  ${d.discountAmount > 0 ? `<tr><td class="lbl">Discount</td><td class="r">(${sym}${d.discountAmount.toFixed(2)})</td></tr>` : ''}
+  ${gstLine}
+  <tr class="grand-row"><td>Total</td><td class="r">${sym}${d.totalAmount.toFixed(2)}</td></tr>
+</tbody></table>
+
+${tendered > 0 ? `
+<div class="dashed"></div>
+<table class="totals"><tbody>
+  <tr><td class="lbl">Cash Tendered</td><td class="r">${sym}${tendered.toFixed(2)}</td></tr>
+  <tr class="change-row"><td>Change Due</td><td class="r">${sym}${change.toFixed(2)}</td></tr>
+</tbody></table>` : ''}
+
+${d.notes ? `<div class="dashed"></div><div style="font-size:10.5px;color:#444;padding:2px">${esc(d.notes)}</div>` : ''}
+
+<div class="solid" style="margin-top:8px"></div>
+
+<!-- Footer message -->
+<div class="center" style="padding:6px 0">
+  <div class="footer-msg">Thank you for your purchase!</div>
+  <div class="footer-sub">Keep this receipt for your records.</div>
+</div>
+
+<div class="dashed"></div>
+
+<!-- Barcode -->
+<div class="center" style="padding:6px 0 2px">
+  <svg width="${barcodeWidth}" height="58" viewBox="0 0 ${barcodeWidth} 58" xmlns="http://www.w3.org/2000/svg">
+    ${barRects}
+    <text x="${(barcodeWidth/2).toFixed(0)}" y="56" text-anchor="middle" font-size="8.5" fill="#444" font-family="Courier New,monospace">${d.receiptNumber}</text>
+  </svg>
+</div>
+
+<!-- QR Code -->
+<div class="center" style="padding:4px 0 8px">
+  <div id="qr-canvas"></div>
+  <div style="font-size:9px;color:#888;margin-top:3px">Scan to verify</div>
+</div>
+
+<script>
+  window.onload = function() {
+    if (typeof QRCode !== 'undefined') {
+      try {
+        new QRCode(document.getElementById('qr-canvas'), {
+          text: '${qrData.replace(/'/g,"\\'")}',
+          width: 90, height: 90,
+          colorDark: '#1a1a1a', colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch(e) {}
+    }
+    window.addEventListener('afterprint', function(){ window.close(); });
+    // Auto-print attempt — may be blocked by browser; button above is the fallback
+    setTimeout(function(){ try { window.print(); } catch(e) {} }, 400);
+  };
+<\/script>
 </body></html>`;
 
     const w = window.open('', '_blank');
@@ -736,6 +948,7 @@ export class PosSellComponent implements OnInit, OnDestroy {
       this.sessionRevenue.update(v => v + saleTotal);
       this.sessionOrders.update(v => v + 1);
       this.sessionItems.update(v => v + saleItemCount);
+      this.todayItems.update(v => v + saleItemCount);
       this.clearCart();
       // Restore lastSale after clearCart resets it (clearCart clears success too so we reset)
       this.success.set(`Sale recorded — receipt ${result.receiptNumber}`);
