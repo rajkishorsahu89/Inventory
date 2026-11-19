@@ -55,6 +55,7 @@
                 { label: 'Unit',        value: product()!.unit },
                 { label: 'Description', value: product()!.description || '—' },
                 { label: 'Tax Rate',    value: (product()!.taxRatePercent ?? 0) + '%' },
+                { label: 'Costing',     value: product()!.costingMethod || 'Average' },
                 { label: 'Warehouse',   value: product()!.warehouse || '—' }
               ]; track row.label) {
                 <div class="flex items-baseline justify-between gap-4">
@@ -381,6 +382,72 @@
             </div>
           }
 
+        </div>
+      }
+
+      <!-- Kit Components tab -->
+      @if (activeTab() === 'kitting') {
+        <div class="px-6 py-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-[13px] font-semibold text-fg">Kit Components</h3>
+              <p class="text-[11px] text-fg-muted">Define the components and quantities that make up this kit product.</p>
+            </div>
+            @if (!kitEditing()) {
+              <app-button variant="secondary" (click)="startKitEdit()">
+                <app-icon name="edit" [size]="3.5" />Edit Components
+              </app-button>
+            }
+          </div>
+
+          @if (kitEditing()) {
+            <div class="space-y-2">
+              @for (line of kitEditLines(); track $index; let i = $index) {
+                <div class="flex items-center gap-2">
+                  <div class="flex-1">
+                    <app-select [options]="kitProductOptions()" [(ngModel)]="line.componentProductId" (ngModelChange)="onKitProductSelect(i, $event)" />
+                  </div>
+                  <input type="number" min="1" [(ngModel)]="line.qty"
+                    class="w-20 rounded-[5px] border border-border bg-surface px-2 py-1.5 text-[13px] text-fg text-center" />
+                  <app-button variant="ghost" size="md" (click)="removeKitLine(i)">
+                    <app-icon name="trash" [size]="3.5" />
+                  </app-button>
+                </div>
+              }
+              <app-button variant="ghost" size="md" (click)="addKitLine()">
+                <app-icon name="plus" [size]="3.5" />Add Component
+              </app-button>
+            </div>
+            <div class="flex gap-2 pt-2">
+              <app-button (click)="saveKitLines()" [loading]="kitSaving()">Save</app-button>
+              <app-button variant="ghost" (click)="cancelKitEdit()">Cancel</app-button>
+            </div>
+          } @else {
+            @if (!kitData() || kitData()!.lines.length === 0) {
+              <p class="text-[13px] text-fg-muted">No components defined. Click "Edit Components" to add them.</p>
+            } @else {
+              <div class="rounded-[5px] border border-border bg-surface overflow-hidden">
+                <table class="w-full text-[13px]">
+                  <thead>
+                    <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                      <th class="px-4 py-2 text-left">Component</th>
+                      <th class="px-4 py-2 text-left">SKU</th>
+                      <th class="px-4 py-2 text-right">Qty</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-border">
+                    @for (line of kitData()!.lines; track line.id) {
+                      <tr>
+                        <td class="px-4 py-2 font-medium text-fg">{{ line.componentProductName }}</td>
+                        <td class="px-4 py-2 font-mono text-[12px] text-fg-muted">{{ line.componentSku }}</td>
+                        <td class="px-4 py-2 text-right font-semibold text-fg">{{ line.qty }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
         </div>
       }
 

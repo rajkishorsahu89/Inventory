@@ -40,7 +40,7 @@ public class InventoryService : IInventoryService
     {
         var product = await _db.Products.FindAsync([id], ct)
             ?? throw new InvalidOperationException("Product not found.");
-        product.Update(request.Name, request.Category, request.Description, request.UnitPrice, request.ReorderLevel, request.Unit, request.HsnCode, request.Barcode, request.Location, request.TaxRatePercent);
+        product.Update(request.Name, request.Category, request.Description, request.UnitPrice, request.ReorderLevel, request.Unit, request.HsnCode, request.Barcode, request.Location, request.TaxRatePercent, request.CostingMethod, request.IsKit);
         await _db.SaveChangesAsync(ct);
     }
 
@@ -149,7 +149,7 @@ public class InventoryService : IInventoryService
     }
 
     private static ProductDto ToDto(Product p)
-        => new(p.Id, p.Name, p.Sku, p.Category, p.Description, p.UnitPrice, p.ReorderLevel, p.CurrentStock, p.Unit, p.HsnCode, p.Barcode, p.Location, p.ImageUrl, p.IsActive, p.CreatedAt, p.TaxRatePercent);
+        => new(p.Id, p.Name, p.Sku, p.Category, p.Description, p.UnitPrice, p.ReorderLevel, p.CurrentStock, p.Unit, p.HsnCode, p.Barcode, p.Location, p.ImageUrl, p.IsActive, p.CreatedAt, p.TaxRatePercent, p.CostingMethod, p.IsKit);
 
     // Stock adjustment batches
     public async Task<Guid> SubmitAdjustmentBatch(Guid tenantId, string submittedBy, Guid submitterUserId, CreateAdjustmentBatchRequest request, CancellationToken ct)
@@ -624,4 +624,99 @@ public class InventoryService : IInventoryService
                 v.GetAttributeValues(), v.UnitPrice, v.CurrentStock, v.IsActive, v.CreatedAt
             )).ToList()
         );
+
+    // ── Bin Locations ──────────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<BinLocationDto>> GetBinLocations(Guid warehouseId, CancellationToken ct)
+    {
+        var rows = await _db.BinLocations.AsNoTracking()
+            .Where(b => b.WarehouseId == warehouseId)
+            .OrderBy(b => b.Code)
+            .ToListAsync(ct);
+        return rows.Select(b => new BinLocationDto(b.Id, b.WarehouseId, b.Code, b.Name, b.Description, b.IsActive, b.CreatedAt)).ToList();
+    }
+
+    public async Task<Guid> CreateBinLocation(Guid tenantId, CreateBinLocationRequest request, CancellationToken ct)
+    {
+        var bin = BinLocation.Create(tenantId, request.WarehouseId, request.Code, request.Name, request.Description);
+        _db.BinLocations.Add(bin);
+        await _db.SaveChangesAsync(ct);
+        return bin.Id;
+    }
+
+    public async Task UpdateBinLocation(Guid id, UpdateBinLocationRequest request, CancellationToken ct)
+    {
+        var bin = await _db.BinLocations.FindAsync([id], ct) ?? throw new InvalidOperationException("Bin location not found.");
+        bin.Update(request.Code, request.Name, request.Description);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteBinLocation(Guid id, CancellationToken ct)
+    {
+        var bin = await _db.BinLocations.FindAsync([id], ct);
+        if (bin is null) return;
+        _db.BinLocations.Remove(bin);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // ── Product Kitting ────────────────────────────────────────────────────────
+
+    public async Task<ProductKitDto?> GetKitLines(Guid kitProductId, CancellationToken ct)
+    {
+        var product = await _db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == kitProductId, ct);
+        if (product is null) return null;
+        var lines = await _db.ProductKitLines.AsNoTracking()
+            .Where(l => l.KitProductId == kitProductId)
+            .OrderBy(l => l.ComponentProductName)
+            .ToListAsync(ct);
+        return new ProductKitDto(kitProductId, product.Name,
+            lines.Select(l => new ProductKitLineDto(l.Id, l.ComponentProductId, l.ComponentProductName, l.ComponentSku, l.Qty)).ToList());
+    }
+
+    public async Task SetKitLines(Guid tenantId, Guid kitProductId, SetKitLinesRequest request, CancellationToken ct)
+    {
+        var existing = await _db.ProductKitLines.Where(l => l.KitProductId == kitProductId).ToListAsync(ct);
+        _db.ProductKitLines.RemoveRange(existing);
+
+        var productIds = request.Lines.Select(l => l.ComponentProductId).ToList();
+        var products = await _db.Products.AsNoTracking()
+            .Where(p => productIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, ct);
+
+        foreach (var item in request.Lines.Where(l => l.Qty > 0))
+        {
+            if (!products.TryGetValue(item.ComponentProductId, out var comp)) continue;
+            _db.ProductKitLines.Add(ProductKitLine.Create(tenantId, kitProductId, item.ComponentProductId, comp.Name, comp.Sku, item.Qty));
+        }
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // ── Stock Aging Report ────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<StockAgingLineDto>> GetStockAgingReport(CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var products = await _db.Products.AsNoTracking().Where(p => p.IsActive && p.CurrentStock > 0).ToListAsync(ct);
+        var productIds = products.Select(p => p.Id).ToList();
+
+        var lastMovements = await _db.StockMovements.AsNoTracking()
+            .Where(m => productIds.Contains(m.ProductId))
+            .GroupBy(m => m.ProductId)
+            .Select(g => new { ProductId = g.Key, LastDate = g.Max(m => m.OccurredAt) })
+            .ToListAsync(ct);
+
+        var lastMovementMap = lastMovements.ToDictionary(m => m.ProductId, m => m.LastDate);
+
+        return products.Select(p =>
+        {
+            lastMovementMap.TryGetValue(p.Id, out var lastDate);
+            var days = lastDate.HasValue ? (int)(now - lastDate.Value).TotalDays : 999;
+            var bucket = days <= 30 ? "0-30 days"
+                : days <= 60 ? "31-60 days"
+                : days <= 90 ? "61-90 days"
+                : "90+ days";
+            return new StockAgingLineDto(p.Id, p.Name, p.Sku, p.Category, p.CurrentStock, p.UnitPrice,
+                p.CurrentStock * p.UnitPrice, lastDate, days, bucket);
+        }).OrderByDescending(x => x.DaysSinceMovement).ToList();
+    }
 }

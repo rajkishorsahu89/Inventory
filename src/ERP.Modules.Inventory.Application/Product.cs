@@ -27,6 +27,8 @@ public class Product : Entity
     public string? Location { get; private set; }
     public string? ImageUrl { get; private set; }
     public decimal TaxRatePercent { get; private set; }
+    public string CostingMethod { get; private set; } = "Average";
+    public bool IsKit { get; private set; }
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
@@ -59,7 +61,7 @@ public class Product : Entity
         };
     }
 
-    public void Update(string name, string? category, string? description, decimal unitPrice, int reorderLevel, string unit, string? hsnCode = null, string? barcode = null, string? location = null, decimal taxRatePercent = 0m)
+    public void Update(string name, string? category, string? description, decimal unitPrice, int reorderLevel, string unit, string? hsnCode = null, string? barcode = null, string? location = null, decimal taxRatePercent = 0m, string costingMethod = "Average", bool isKit = false)
     {
         Name = name.Trim();
         Category = category?.Trim();
@@ -71,6 +73,8 @@ public class Product : Entity
         Barcode = barcode?.Trim();
         Location = location?.Trim();
         TaxRatePercent = taxRatePercent;
+        CostingMethod = costingMethod;
+        IsKit = isKit;
         UpdatedAt = DateTime.UtcNow;
     }
 

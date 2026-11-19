@@ -1,71 +1,134 @@
-<div class="space-y-6">
-  <app-page-header title="Warehouses" subtitle="Manage warehouse locations">
-    <app-button (click)="openAdd()">
-      <app-icon name="plus" [size]="3.5" />Add Warehouse
-    </app-button>
-  </app-page-header>
-
-  <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
-    <app-stat-card label="Total" [value]="warehouses().length" icon="box" tone="primary" />
-    <app-stat-card label="Active" [value]="activeCount()" icon="check-circle" tone="success" />
-  </div>
-
-  @if (loading()) {
-    <app-skeleton [rows]="4" />
-  } @else if (warehouses().length === 0) {
-    <app-empty-state icon="box" title="No warehouses yet" description="Add a warehouse to start managing stock locations." />
-  } @else {
-    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
-      <table class="w-full text-[13px]">
-        <thead>
-          <tr class="border-b border-border bg-surface-hover text-[10px] font-bold text-fg-muted uppercase tracking-[.8px]">
-            <th class="px-4 py-3 text-left">Code</th>
-            <th class="px-4 py-3 text-left">Name</th>
-            <th class="px-4 py-3 text-left">Description</th>
-            <th class="px-4 py-3 text-left">Status</th>
-            <th class="px-4 py-3"></th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-border">
-          @for (w of warehouses(); track w.id) {
-            <tr class="hover:bg-surface-hover">
-              <td class="px-4 py-3 font-mono text-[12px] font-semibold text-fg">{{ w.code }}</td>
-              <td class="px-4 py-3 font-medium text-fg">{{ w.name }}</td>
-              <td class="px-4 py-3 text-fg-muted">{{ w.description || '—' }}</td>
-              <td class="px-4 py-3">
-                <app-badge [tone]="w.isActive ? 'success' : 'neutral'">{{ w.isActive ? 'Active' : 'Inactive' }}</app-badge>
-              </td>
-              <td class="px-4 py-3">
-                <div class="flex justify-end gap-2">
-                  <app-button variant="ghost" (click)="openEdit(w)">
-                    <app-icon name="edit" [size]="3.5" />Edit
-                  </app-button>
-                  <app-button variant="ghost" (click)="confirmDelete.set(w)" [loading]="actingId() === w.id">
-                    <app-icon name="trash" [size]="3.5" />Delete
-                  </app-button>
-                </div>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+@if (selectedWarehouse(); as w) {
+  <!-- ── Bin locations detail view ─────────────────────────────────────── -->
+  <div class="space-y-6">
+    <div class="flex items-center gap-3">
+      <app-button variant="ghost" (click)="closeBins()">
+        <app-icon name="arrow-left" [size]="4" /> Back
+      </app-button>
+      <div class="flex-1">
+        <h1 class="text-[18px] font-bold text-fg">{{ w.name }} — Bin Locations</h1>
+        <p class="text-[12px] text-fg-muted">Rack / bin / shelf positions within this warehouse</p>
+      </div>
+      <app-button (click)="openAddBin()">
+        <app-icon name="plus" [size]="4" /> Add Bin
+      </app-button>
     </div>
-  }
-</div>
+
+    @if (loadingBins()) {
+      <app-skeleton [rows]="4" />
+    } @else if (binLocations().length === 0) {
+      <app-empty-state icon="box" title="No bin locations" description="Add bins, racks or shelves to organise stock within this warehouse." />
+    } @else {
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+        <table class="w-full text-[13px]">
+          <thead>
+            <tr class="border-b border-border bg-surface-hover text-[10px] font-bold text-fg-muted uppercase tracking-[.8px]">
+              <th class="px-4 py-3 text-left">Code</th>
+              <th class="px-4 py-3 text-left">Name</th>
+              <th class="px-4 py-3 text-left">Description</th>
+              <th class="px-4 py-3 text-left">Status</th>
+              <th class="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            @for (b of binLocations(); track b.id) {
+              <tr class="hover:bg-surface-hover">
+                <td class="px-4 py-3 font-mono text-[12px] font-semibold text-fg">{{ b.code }}</td>
+                <td class="px-4 py-3 font-medium text-fg">{{ b.name }}</td>
+                <td class="px-4 py-3 text-fg-muted">{{ b.description || '—' }}</td>
+                <td class="px-4 py-3">
+                  <app-badge [tone]="b.isActive ? 'success' : 'neutral'">{{ b.isActive ? 'Active' : 'Inactive' }}</app-badge>
+                </td>
+                <td class="px-4 py-3">
+                  <div class="flex justify-end gap-2">
+                    <app-button variant="ghost" size="md" (click)="openEditBin(b)">
+                      <app-icon name="edit" [size]="3.5" />Edit
+                    </app-button>
+                    <app-button variant="ghost" size="md" (click)="deleteBin(b)">
+                      <app-icon name="trash" [size]="3.5" />Delete
+                    </app-button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+} @else {
+  <!-- ── Warehouses list view ───────────────────────────────────────────── -->
+  <div class="space-y-6">
+    <app-page-header title="Warehouses" subtitle="Manage warehouse locations">
+      <app-button (click)="openAdd()">
+        <app-icon name="plus" [size]="3.5" />Add Warehouse
+      </app-button>
+    </app-page-header>
+
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <app-stat-card label="Total" [value]="warehouses().length" icon="box" tone="primary" />
+      <app-stat-card label="Active" [value]="activeCount()" icon="check-circle" tone="success" />
+    </div>
+
+    @if (loading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (warehouses().length === 0) {
+      <app-empty-state icon="box" title="No warehouses yet" description="Add a warehouse to start managing stock locations." />
+    } @else {
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+        <table class="w-full text-[13px]">
+          <thead>
+            <tr class="border-b border-border bg-surface-hover text-[10px] font-bold text-fg-muted uppercase tracking-[.8px]">
+              <th class="px-4 py-3 text-left">Code</th>
+              <th class="px-4 py-3 text-left">Name</th>
+              <th class="px-4 py-3 text-left">Description</th>
+              <th class="px-4 py-3 text-left">Status</th>
+              <th class="px-4 py-3"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            @for (w of warehouses(); track w.id) {
+              <tr class="hover:bg-surface-hover">
+                <td class="px-4 py-3 font-mono text-[12px] font-semibold text-fg">{{ w.code }}</td>
+                <td class="px-4 py-3 font-medium text-fg">{{ w.name }}</td>
+                <td class="px-4 py-3 text-fg-muted">{{ w.description || '—' }}</td>
+                <td class="px-4 py-3">
+                  <app-badge [tone]="w.isActive ? 'success' : 'neutral'">{{ w.isActive ? 'Active' : 'Inactive' }}</app-badge>
+                </td>
+                <td class="px-4 py-3">
+                  <div class="flex justify-end gap-2">
+                    <app-button variant="ghost" size="md" (click)="openBins(w)">
+                      <app-icon name="box" [size]="3.5" />Bins
+                    </app-button>
+                    <app-button variant="ghost" size="md" (click)="openEdit(w)">
+                      <app-icon name="edit" [size]="3.5" />Edit
+                    </app-button>
+                    <app-button variant="ghost" size="md" (click)="confirmDelete.set(w)" [loading]="actingId() === w.id">
+                      <app-icon name="trash" [size]="3.5" />Delete
+                    </app-button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+}
 
 @if (confirmDelete()) {
   <app-modal title="Delete Warehouse" (close)="confirmDelete.set(null)">
     <div class="space-y-4">
       <p class="text-[13px] text-fg-muted">
         Are you sure you want to delete
-        <span class="font-semibold text-fg">{{ confirmDelete()!.name }}</span>
-        <span class="font-mono text-[12px] text-fg-muted ml-1">({{ confirmDelete()!.code }})</span>?
+        <span class="font-semibold text-fg">{{ confirmDelete()!.name }}</span>?
         This cannot be undone.
       </p>
     </div>
     <div class="flex justify-end gap-3 mt-6">
       <app-button variant="ghost" (click)="confirmDelete.set(null)">Cancel</app-button>
-      <app-button variant="danger" (click)="confirmAndDelete()">Delete Warehouse</app-button>
+      <app-button variant="danger" (click)="confirmAndDelete()">Delete</app-button>
     </div>
   </app-modal>
 }
@@ -73,9 +136,7 @@
 @if (showModal()) {
   <app-modal [title]="editingId() ? 'Edit Warehouse' : 'Add Warehouse'" (close)="closeModal()">
     <div class="space-y-4">
-      @if (modalError()) {
-        <p class="text-[13px] text-danger">{{ modalError() }}</p>
-      }
+      @if (modalError()) { <p class="text-[13px] text-danger">{{ modalError() }}</p> }
       <app-input label="Code" placeholder="e.g. WH-001" [(ngModel)]="form.code" />
       <app-input label="Name" placeholder="e.g. Main Warehouse" [(ngModel)]="form.name" />
       <app-input label="Description" placeholder="Optional" [(ngModel)]="form.description" />
@@ -89,6 +150,21 @@
     <div class="flex justify-end gap-3 mt-6">
       <app-button variant="ghost" (click)="closeModal()">Cancel</app-button>
       <app-button (click)="save()" [loading]="saving()">{{ editingId() ? 'Save Changes' : 'Add Warehouse' }}</app-button>
+    </div>
+  </app-modal>
+}
+
+@if (showBinModal()) {
+  <app-modal [title]="editingBinId() ? 'Edit Bin Location' : 'Add Bin Location'" (close)="closeBinModal()">
+    <div class="space-y-4">
+      @if (binModalError()) { <p class="text-[13px] text-danger">{{ binModalError() }}</p> }
+      <app-input label="Code" placeholder="e.g. A-01-01" [(ngModel)]="binForm.code" />
+      <app-input label="Name" placeholder="e.g. Aisle A, Rack 1, Shelf 1" [(ngModel)]="binForm.name" />
+      <app-input label="Description" placeholder="Optional" [(ngModel)]="binForm.description" />
+    </div>
+    <div class="flex justify-end gap-3 mt-6">
+      <app-button variant="ghost" (click)="closeBinModal()">Cancel</app-button>
+      <app-button (click)="saveBin()" [loading]="savingBin()">{{ editingBinId() ? 'Save' : 'Add Bin' }}</app-button>
     </div>
   </app-modal>
 }

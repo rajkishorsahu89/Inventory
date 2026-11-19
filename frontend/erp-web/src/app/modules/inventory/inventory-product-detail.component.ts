@@ -1,7 +1,7 @@
 ﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
-import { InventoryService, Product, ProductImage, StockMovement, StockLot, ProductVariantGroup } from './inventory.service';
+import { InventoryService, Product, ProductImage, StockMovement, StockLot, ProductVariantGroup, ProductKit, KitLineItem } from './inventory.service';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
@@ -12,10 +12,12 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 import { ToastService } from '../../core/toast/toast.service';
 import { QrCodeComponent } from '../../shared/components/qr-code.component';
+import { SelectComponent, SelectOption } from '../../shared/components/select.component';
+import { FormsModule } from '@angular/forms';
 import QRCode from 'qrcode';
 import JsBarcode from 'jsbarcode';
 
-type Tab = 'overview' | 'history' | 'lots' | 'variants' | 'images' | 'barcode';
+type Tab = 'overview' | 'history' | 'lots' | 'variants' | 'images' | 'barcode' | 'kitting';
 
 function generateBarcodeDataUrl(value: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -33,9 +35,10 @@ function generateBarcodeDataUrl(value: string): Promise<string> {
 @Component({
   selector: 'app-inventory-product-detail',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe, DatePipe, DecimalPipe,
+  imports: [RouterLink, CurrencyPipe, DatePipe, DecimalPipe, FormsModule,
     PageHeaderComponent, ButtonComponent, BadgeComponent, StatCardComponent,
-    IconComponent, SkeletonComponent, ModalComponent, OrgCurrencyPipe, QrCodeComponent],
+    IconComponent, SkeletonComponent, ModalComponent, OrgCurrencyPipe, QrCodeComponent,
+    SelectComponent],
   templateUrl: './inventory-product-detail.component.html',
 })
 export class InventoryProductDetailComponent implements OnInit {
@@ -50,7 +53,19 @@ export class InventoryProductDetailComponent implements OnInit {
   lots = signal<StockLot[]>([]);
   variantGroup = signal<ProductVariantGroup | null>(null);
   images = signal<ProductImage[]>([]);
+  kitData = signal<ProductKit | null>(null);
   activeTab = signal<Tab>('overview');
+
+  // Kit editing state
+  kitEditLines = signal<{ componentProductId: string; componentProductName: string; componentSku: string; qty: number }[]>([]);
+  kitEditing = signal(false);
+  kitSaving = signal(false);
+  allProducts = signal<Product[]>([]);
+
+  readonly kitProductOptions = computed<SelectOption[]>(() => [
+    { value: '', label: '— Select component —' },
+    ...this.allProducts().map(p => ({ value: p.id, label: `${p.name} (${p.sku})` })),
+  ]);
 
   uploadingImage = signal(false);
   deletingImageId = signal<string | null>(null);
@@ -118,23 +133,28 @@ export class InventoryProductDetailComponent implements OnInit {
     { id: 'variants',  label: 'Variants',    icon: 'grid' },
     { id: 'images',    label: 'Images',      icon: 'photo' },
     { id: 'barcode',   label: 'Barcode / QR', icon: 'qr-code' },
+    { id: 'kitting',   label: 'Kit Components', icon: 'package' },
   ];
 
   async ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id')!;
     try {
-      const [product, movements, lots, variantGroup, images] = await Promise.all([
+      const [product, movements, lots, variantGroup, images, kitData, allProducts] = await Promise.all([
         this.svc.getById(id),
         this.svc.getMovements(id),
         this.svc.getStockLots(id),
         this.svc.getVariantGroupByProduct(id),
         this.svc.getProductImages(id),
+        this.svc.getKitLines(id),
+        this.svc.getAll(),
       ]);
       this.product.set(product);
       this.movements.set(movements);
       this.lots.set(lots);
       this.variantGroup.set(variantGroup);
       this.images.set(images);
+      this.kitData.set(kitData);
+      this.allProducts.set(allProducts.filter(p => p.id !== id && p.isActive));
     } catch {
       this.router.navigate(['/inventory/products']);
     } finally {
@@ -157,6 +177,48 @@ export class InventoryProductDetailComponent implements OnInit {
   }
 
   back() { this.router.navigate(['/inventory/products']); }
+
+  startKitEdit() {
+    const kit = this.kitData();
+    this.kitEditLines.set(kit ? kit.lines.map(l => ({ ...l })) : []);
+    this.kitEditing.set(true);
+  }
+
+  cancelKitEdit() { this.kitEditing.set(false); }
+
+  addKitLine() {
+    this.kitEditLines.update(lines => [...lines, { componentProductId: '', componentProductName: '', componentSku: '', qty: 1 }]);
+  }
+
+  removeKitLine(i: number) {
+    this.kitEditLines.update(lines => lines.filter((_, idx) => idx !== i));
+  }
+
+  onKitProductSelect(i: number, productId: string) {
+    const p = this.allProducts().find(x => x.id === productId);
+    if (p) {
+      this.kitEditLines.update(lines => {
+        const updated = [...lines];
+        updated[i] = { ...updated[i], componentProductId: p.id, componentProductName: p.name, componentSku: p.sku };
+        return updated;
+      });
+    }
+  }
+
+  async saveKitLines() {
+    const p = this.product();
+    if (!p) return;
+    this.kitSaving.set(true);
+    try {
+      const lines: KitLineItem[] = this.kitEditLines()
+        .filter(l => l.componentProductId && l.qty > 0)
+        .map(l => ({ componentProductId: l.componentProductId, qty: l.qty }));
+      await this.svc.setKitLines(p.id, { lines });
+      this.kitData.set(await this.svc.getKitLines(p.id));
+      this.kitEditing.set(false);
+    } catch { this.toast.error('Failed to save kit components.'); }
+    finally { this.kitSaving.set(false); }
+  }
 
   // ── Images ──────────────────────────────────────────────────────────────────
 

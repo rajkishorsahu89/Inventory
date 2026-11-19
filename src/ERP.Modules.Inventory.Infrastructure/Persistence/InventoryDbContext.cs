@@ -27,6 +27,8 @@ public class InventoryDbContext : DbContext
     public DbSet<StockLot> StockLots => Set<StockLot>();
     public DbSet<ProductVariantGroup> ProductVariantGroups => Set<ProductVariantGroup>();
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
+    public DbSet<BinLocation> BinLocations => Set<BinLocation>();
+    public DbSet<ProductKitLine> ProductKitLines => Set<ProductKitLine>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -177,6 +179,32 @@ public class InventoryDbContext : DbContext
             e.HasIndex(v => new { v.TenantId, v.Sku }).IsUnique();
             e.HasIndex(v => v.GroupId);
             e.HasQueryFilter(v => v.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<Product>(e =>
+        {
+            e.Property(p => p.CostingMethod).HasMaxLength(10).HasDefaultValue("Average");
+            e.Property(p => p.IsKit).HasDefaultValue(false);
+        });
+
+        modelBuilder.Entity<BinLocation>(e =>
+        {
+            e.HasKey(b => b.Id);
+            e.Property(b => b.Code).HasMaxLength(20).IsRequired();
+            e.Property(b => b.Name).HasMaxLength(100).IsRequired();
+            e.Property(b => b.Description).HasMaxLength(500);
+            e.HasIndex(b => new { b.TenantId, b.WarehouseId, b.Code }).IsUnique();
+            e.HasQueryFilter(b => b.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<ProductKitLine>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.ComponentProductName).HasMaxLength(200).IsRequired();
+            e.Property(l => l.ComponentSku).HasMaxLength(50).IsRequired();
+            e.HasIndex(l => l.KitProductId);
+            e.HasIndex(l => new { l.KitProductId, l.ComponentProductId }).IsUnique();
+            e.HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
         });
     }
 }

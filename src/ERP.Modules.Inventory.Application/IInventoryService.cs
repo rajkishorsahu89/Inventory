@@ -4,12 +4,13 @@ public record ProductDto(
     Guid Id, string Name, string Sku, string? Category, string? Description,
     decimal UnitPrice, int ReorderLevel, int CurrentStock, string Unit,
     string? HsnCode, string? Barcode, string? Location, string? ImageUrl,
-    bool IsActive, DateTime CreatedAt, decimal TaxRatePercent = 0m);
+    bool IsActive, DateTime CreatedAt, decimal TaxRatePercent = 0m,
+    string CostingMethod = "Average", bool IsKit = false);
 
 public record StockMovementDto(Guid Id, Guid ProductId, string ProductName, string Sku, string MovementType, int Quantity, int BalanceAfter, string? Reference, string? Warehouse, string? CreatedBy, string? Note, DateTime OccurredAt);
 
-public record CreateProductRequest(string Name, string Sku, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit, string? HsnCode = null, string? Barcode = null, string? Location = null, int InitialStock = 0, decimal TaxRatePercent = 0m);
-public record UpdateProductRequest(string Name, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit, string? HsnCode = null, string? Barcode = null, string? Location = null, decimal TaxRatePercent = 0m);
+public record CreateProductRequest(string Name, string Sku, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit, string? HsnCode = null, string? Barcode = null, string? Location = null, int InitialStock = 0, decimal TaxRatePercent = 0m, string CostingMethod = "Average", bool IsKit = false);
+public record UpdateProductRequest(string Name, string? Category, string? Description, decimal UnitPrice, int ReorderLevel, string Unit, string? HsnCode = null, string? Barcode = null, string? Location = null, decimal TaxRatePercent = 0m, string CostingMethod = "Average", bool IsKit = false);
 public record AdjustStockRequest(string MovementType, int Quantity, string? Note);
 public record AddMovementRequest(Guid ProductId, string MovementType, int Quantity, string? Reference, string? Warehouse, string? CreatedBy, string? Note);
 public record BatchAdjustItem(Guid ProductId, string MovementType, int Quantity, string? Note);
@@ -60,6 +61,20 @@ public record ProductVariantGroupDto(Guid Id, Guid ProductId, string ProductName
 public record CreateVariantGroupRequest(Guid ProductId, string[] AttributeNames);
 public record CreateProductVariantRequest(string Sku, Dictionary<string, string> AttributeValues, decimal? UnitPrice);
 public record UpdateProductVariantRequest(string Sku, decimal? UnitPrice, bool IsActive, Dictionary<string, string>? AttributeValues = null);
+
+// Bin locations
+public record BinLocationDto(Guid Id, Guid WarehouseId, string Code, string Name, string? Description, bool IsActive, DateTime CreatedAt);
+public record CreateBinLocationRequest(Guid WarehouseId, string Code, string Name, string? Description);
+public record UpdateBinLocationRequest(string Code, string Name, string? Description);
+
+// Product kitting
+public record ProductKitLineDto(Guid Id, Guid ComponentProductId, string ComponentProductName, string ComponentSku, int Qty);
+public record ProductKitDto(Guid KitProductId, string KitProductName, IReadOnlyList<ProductKitLineDto> Lines);
+public record SetKitLinesRequest(IReadOnlyList<KitLineItem> Lines);
+public record KitLineItem(Guid ComponentProductId, int Qty);
+
+// Stock aging report
+public record StockAgingLineDto(Guid ProductId, string ProductName, string Sku, string? Category, int CurrentStock, decimal UnitPrice, decimal TotalValue, DateTime? LastMovementDate, int DaysSinceMovement, string AgingBucket);
 
 public interface IInventoryService
 {
@@ -134,4 +149,17 @@ public interface IInventoryService
     Task UpdateVariant(Guid variantId, UpdateProductVariantRequest request, CancellationToken ct);
     Task DeleteVariant(Guid variantId, CancellationToken ct);
     Task AdjustVariantStock(Guid variantId, AdjustStockRequest request, CancellationToken ct);
+
+    // Bin locations
+    Task<IReadOnlyList<BinLocationDto>> GetBinLocations(Guid warehouseId, CancellationToken ct);
+    Task<Guid> CreateBinLocation(Guid tenantId, CreateBinLocationRequest request, CancellationToken ct);
+    Task UpdateBinLocation(Guid id, UpdateBinLocationRequest request, CancellationToken ct);
+    Task DeleteBinLocation(Guid id, CancellationToken ct);
+
+    // Product kitting
+    Task<ProductKitDto?> GetKitLines(Guid kitProductId, CancellationToken ct);
+    Task SetKitLines(Guid tenantId, Guid kitProductId, SetKitLinesRequest request, CancellationToken ct);
+
+    // Stock aging
+    Task<IReadOnlyList<StockAgingLineDto>> GetStockAgingReport(CancellationToken ct);
 }

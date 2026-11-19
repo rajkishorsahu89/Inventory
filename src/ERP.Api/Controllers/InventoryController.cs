@@ -584,6 +584,49 @@ public class InventoryController : ControllerBase
         await _service.AdjustVariantStock(id, request, ct);
         return NoContent();
     }
+
+    // Bin locations
+    [HttpGet("warehouses/{warehouseId:guid}/bin-locations")]
+    public async Task<IActionResult> GetBinLocations(Guid warehouseId, CancellationToken ct)
+        => Ok(await _service.GetBinLocations(warehouseId, ct));
+
+    [HttpPost("bin-locations")]
+    public async Task<IActionResult> CreateBinLocation([FromBody] CreateBinLocationRequest request, CancellationToken ct)
+        => Ok(new { id = await _service.CreateBinLocation(_tenant.TenantId, request, ct) });
+
+    [HttpPut("bin-locations/{id:guid}")]
+    public async Task<IActionResult> UpdateBinLocation(Guid id, [FromBody] UpdateBinLocationRequest request, CancellationToken ct)
+    {
+        await _service.UpdateBinLocation(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("bin-locations/{id:guid}")]
+    public async Task<IActionResult> DeleteBinLocation(Guid id, CancellationToken ct)
+    {
+        await _service.DeleteBinLocation(id, ct);
+        return NoContent();
+    }
+
+    // Product kitting
+    [HttpGet("products/{id:guid}/kit-lines")]
+    public async Task<IActionResult> GetKitLines(Guid id, CancellationToken ct)
+    {
+        var kit = await _service.GetKitLines(id, ct);
+        return kit is null ? NotFound() : Ok(kit);
+    }
+
+    [HttpPut("products/{id:guid}/kit-lines")]
+    public async Task<IActionResult> SetKitLines(Guid id, [FromBody] SetKitLinesRequest request, CancellationToken ct)
+    {
+        await _service.SetKitLines(_tenant.TenantId, id, request, ct);
+        return NoContent();
+    }
+
+    // Stock aging report
+    [HttpGet("reports/stock-aging")]
+    public async Task<IActionResult> GetStockAgingReport(CancellationToken ct)
+        => Ok(await _service.GetStockAgingReport(ct));
 }
 
 public record ConsumeStockLotRequest(int Qty);

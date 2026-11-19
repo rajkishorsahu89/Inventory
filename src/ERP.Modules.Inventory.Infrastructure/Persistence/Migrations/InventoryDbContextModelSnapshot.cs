@@ -23,6 +23,36 @@ namespace ERP.Modules.Inventory.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("ERP.Modules.Inventory.Application.BinLocation", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("WarehouseId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Code").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<string>("Description").HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<bool>("IsActive").HasColumnType("bit").HasDefaultValue(true);
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("TenantId", "WarehouseId", "Code").IsUnique();
+                    b.ToTable("BinLocations", "inventory");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Inventory.Application.ProductKitLine", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("KitProductId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("ComponentProductId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("ComponentProductName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("ComponentSku").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<int>("Qty").HasColumnType("int");
+                    b.HasKey("Id");
+                    b.HasIndex("KitProductId");
+                    b.HasIndex("KitProductId", "ComponentProductId").IsUnique();
+                    b.ToTable("ProductKitLines", "inventory");
+                });
+
             modelBuilder.Entity("ERP.Modules.Inventory.Application.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -79,6 +109,15 @@ namespace ERP.Modules.Inventory.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("decimal(5,2)")
                         .HasDefaultValue(0m);
+
+                    b.Property<string>("CostingMethod")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasDefaultValue("Average");
+
+                    b.Property<bool>("IsKit")
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");

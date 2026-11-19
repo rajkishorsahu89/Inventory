@@ -84,6 +84,51 @@ export interface Product {
   primaryImageUrl?: string;
   imageUrl?: string;
   taxRatePercent?: number;
+  costingMethod?: string;
+  isKit?: boolean;
+}
+
+// ── Bin location types ────────────────────────────────────────────────────────
+export interface BinLocation {
+  id: string;
+  warehouseId: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+export interface CreateBinLocationRequest { warehouseId: string; code: string; name: string; description?: string | null; }
+export interface UpdateBinLocationRequest { code: string; name: string; description?: string | null; }
+
+// ── Product kitting types ─────────────────────────────────────────────────────
+export interface ProductKitLine {
+  id: string;
+  componentProductId: string;
+  componentProductName: string;
+  componentSku: string;
+  qty: number;
+}
+export interface ProductKit {
+  kitProductId: string;
+  kitProductName: string;
+  lines: ProductKitLine[];
+}
+export interface KitLineItem { componentProductId: string; qty: number; }
+export interface SetKitLinesRequest { lines: KitLineItem[]; }
+
+// ── Stock aging types ─────────────────────────────────────────────────────────
+export interface StockAgingLine {
+  productId: string;
+  productName: string;
+  sku: string;
+  category?: string | null;
+  currentStock: number;
+  unitPrice: number;
+  totalValue: number;
+  lastMovementDate?: string | null;
+  daysSinceMovement: number;
+  agingBucket: string;
 }
 
 export interface ProductImage {
@@ -589,5 +634,39 @@ export class InventoryService {
 
   consumeStockLot(id: string, qty: number): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.base}/lots/${id}/consume`, { qty }));
+  }
+
+  // ── Bin locations ──────────────────────────────────────────────────────────
+
+  getBinLocations(warehouseId: string): Promise<BinLocation[]> {
+    return firstValueFrom(this.http.get<BinLocation[]>(`${this.base}/warehouses/${warehouseId}/bin-locations`));
+  }
+
+  createBinLocation(dto: CreateBinLocationRequest): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/bin-locations`, dto));
+  }
+
+  updateBinLocation(id: string, dto: UpdateBinLocationRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.base}/bin-locations/${id}`, dto));
+  }
+
+  deleteBinLocation(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.base}/bin-locations/${id}`));
+  }
+
+  // ── Product kitting ───────────────────────────────────────────────────────
+
+  getKitLines(productId: string): Promise<ProductKit | null> {
+    return firstValueFrom(this.http.get<ProductKit>(`${this.base}/products/${productId}/kit-lines`)).catch(() => null);
+  }
+
+  setKitLines(productId: string, dto: SetKitLinesRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.base}/products/${productId}/kit-lines`, dto));
+  }
+
+  // ── Stock aging report ────────────────────────────────────────────────────
+
+  getStockAgingReport(): Promise<StockAgingLine[]> {
+    return firstValueFrom(this.http.get<StockAgingLine[]>(`${this.base}/reports/stock-aging`));
   }
 }
