@@ -31,10 +31,21 @@ export interface JournalEntryDto {
   description: string;
   reference: string | null;
   status: string;
+  approvalStatus: string;
+  approvalRejectionReason: string | null;
   totalDebit: number;
   totalCredit: number;
   createdAt: string;
   lines: JournalEntryLineDto[];
+}
+
+export interface FinancialPeriodDto {
+  id: string;
+  year: number;
+  month: number;
+  isClosed: boolean;
+  closedAt: string | null;
+  closedBy: string | null;
 }
 
 export interface CreateAccountRequest {
@@ -166,6 +177,25 @@ export class FinanceService {
   updateRecurringTemplate(id: string, r: UpdateRecurringTemplateRequest): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/recurring-templates/${id}`, r)); }
   deleteRecurringTemplate(id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/recurring-templates/${id}`)); }
   toggleRecurringTemplate(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/recurring-templates/${id}/toggle`, {})); }
+
+  uploadExpenseAttachment(id: string, file: File): Promise<void> {
+    const fd = new FormData(); fd.append('file', file);
+    return firstValueFrom(this.http.post<void>(`${this.base}/expense-claims/${id}/attachment`, fd));
+  }
+  downloadExpenseAttachment(id: string): Promise<Blob> { return firstValueFrom(this.http.get(`${this.base}/expense-claims/${id}/attachment`, { responseType: 'blob' })); }
+
+  getFinancialPeriods(): Promise<FinancialPeriodDto[]> { return firstValueFrom(this.http.get<FinancialPeriodDto[]>(`${this.base}/periods`)); }
+  closeFinancialPeriod(year: number, month: number): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/periods/close`, { year, month })); }
+  reopenFinancialPeriod(year: number, month: number): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/periods/reopen`, { year, month })); }
+
+  approveJournalEntry(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/journal-entries/${id}/approve`, {})); }
+  rejectJournalEntry(id: string, reason: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/journal-entries/${id}/reject`, { reason })); }
+
+  autoMatchStatementLines(bankAccountId: string): Promise<{ matched: number }> { return firstValueFrom(this.http.post<{ matched: number }>(`${this.base}/bank-accounts/${bankAccountId}/auto-match`, {})); }
+
+  createRevaluationJournal(fromCurrency: string, newRate: number, description: string): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/journal-entries/revalue`, { fromCurrency, newRate, description })); }
+
+  postAssetDepreciationJournal(assetId: string, assetName: string, amount: number, periodDate: string): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/depreciation-journal`, { assetId, assetName, amount, periodDate })); }
 }
 
 export interface BankAccount { id: string; accountName: string; accountNumber: string; bankName: string; openingBalance: number; createdAt: string; }
@@ -174,7 +204,7 @@ export interface BankStatementLine { id: string; bankAccountId: string; transact
 export interface AddStatementLineRequest { transactionDate: string; description: string; amount: number; reference: string | null; }
 
 export interface ExpenseClaimLineDto { id: string; category: string; description: string; amount: number; expenseDate: string; }
-export interface ExpenseClaimDto { id: string; claimNumber: string; employeeName: string; department: string; submittedAt: string; totalAmount: number; status: string; notes: string | null; rejectionReason: string | null; createdAt: string; lines: ExpenseClaimLineDto[]; }
+export interface ExpenseClaimDto { id: string; claimNumber: string; employeeName: string; department: string; submittedAt: string; totalAmount: number; status: string; notes: string | null; rejectionReason: string | null; attachmentFileName: string | null; createdAt: string; lines: ExpenseClaimLineDto[]; }
 export interface CreateExpenseLineRequest { category: string; description: string; amount: number; expenseDate: string; }
 export interface CreateExpenseClaimRequest { employeeName: string; department: string; notes: string | null; lines: CreateExpenseLineRequest[]; }
 

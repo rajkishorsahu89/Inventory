@@ -6,7 +6,7 @@ public record AccountDto(Guid Id, string AccountCode, string Name, string Type, 
 
 public record JournalEntryLineDto(Guid Id, Guid AccountId, string AccountCode, string AccountName, string? Description, decimal Debit, decimal Credit);
 
-public record JournalEntryDto(Guid Id, string EntryNumber, DateTime EntryDate, string Description, string? Reference, string Status, decimal TotalDebit, decimal TotalCredit, DateTime CreatedAt, IReadOnlyList<JournalEntryLineDto> Lines);
+public record JournalEntryDto(Guid Id, string EntryNumber, DateTime EntryDate, string Description, string? Reference, string Status, decimal TotalDebit, decimal TotalCredit, DateTime CreatedAt, IReadOnlyList<JournalEntryLineDto> Lines, string ApprovalStatus = "None", string? ApprovalRejectionReason = null);
 
 // ── Requests ──────────────────────────────────────────────────────────────────
 
@@ -97,7 +97,30 @@ public interface IFinanceService
     Task ApproveExpenseClaim(Guid id, CancellationToken ct);
     Task RejectExpenseClaim(Guid id, string reason, CancellationToken ct);
     Task ReimburseExpenseClaim(Guid id, CancellationToken ct);
+    Task AttachExpenseReceipt(Guid id, Stream content, string fileName, string contentType, CancellationToken ct);
+    Task<(Stream Content, string FileName, string ContentType)> GetExpenseAttachment(Guid id, CancellationToken ct);
+
+    // Financial Periods
+    Task<IReadOnlyList<FinancialPeriodDto>> GetFinancialPeriods(CancellationToken ct);
+    Task CloseFinancialPeriod(Guid tenantId, int year, int month, string closedBy, CancellationToken ct);
+    Task ReopenFinancialPeriod(Guid tenantId, int year, int month, CancellationToken ct);
+
+    // Journal Approval
+    Task ApproveJournalEntry(Guid id, CancellationToken ct);
+    Task RejectJournalEntry(Guid id, string reason, CancellationToken ct);
+
+    // Bank Auto-Matching
+    Task<int> AutoMatchStatementLines(Guid bankAccountId, CancellationToken ct);
+
+    // FX Revaluation
+    Task<Guid> CreateRevaluationJournal(Guid tenantId, string fromCurrency, decimal newRate, string description, CancellationToken ct);
+
+    // Asset Depreciation (called from Assets module)
+    Task<Guid> PostAssetDepreciationJournal(Guid tenantId, Guid assetId, string assetName, decimal amount, DateTime periodDate, CancellationToken ct);
 }
+
+// Financial Periods
+public record FinancialPeriodDto(Guid Id, int Year, int Month, bool IsClosed, DateTime? ClosedAt, string? ClosedBy);
 
 public record BankAccountDto(Guid Id, string AccountName, string AccountNumber, string BankName, decimal OpeningBalance, DateTime CreatedAt);
 public record CreateBankAccountRequest(string AccountName, string AccountNumber, string BankName, decimal OpeningBalance);
@@ -109,7 +132,7 @@ public record GstReturnDto(Guid Id, string ReturnNumber, int Year, int Month, de
 public record DraftGstReturnRequest(int Year, int Month, decimal OutputTax, decimal InputTax, decimal NetTax);
 
 // Expense Claims
-public record ExpenseClaimDto(Guid Id, string ClaimNumber, string EmployeeName, string Department, DateTime SubmittedAt, decimal TotalAmount, string Status, string? Notes, string? RejectionReason, DateTime CreatedAt, IReadOnlyList<ExpenseClaimLineDto> Lines);
+public record ExpenseClaimDto(Guid Id, string ClaimNumber, string EmployeeName, string Department, DateTime SubmittedAt, decimal TotalAmount, string Status, string? Notes, string? RejectionReason, DateTime CreatedAt, IReadOnlyList<ExpenseClaimLineDto> Lines, string? AttachmentFileName = null);
 public record ExpenseClaimLineDto(Guid Id, string Category, string Description, decimal Amount, DateTime ExpenseDate);
 public record CreateExpenseClaimRequest(string EmployeeName, string Department, string? Notes, List<CreateExpenseLineRequest> Lines);
 public record CreateExpenseLineRequest(string Category, string Description, decimal Amount, DateTime ExpenseDate);

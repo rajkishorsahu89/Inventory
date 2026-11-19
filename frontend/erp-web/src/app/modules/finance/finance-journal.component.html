@@ -3,6 +3,7 @@
   <app-button variant="secondary" (click)="exportCsv()">
     <app-icon name="download" [size]="3.5" />Export
   </app-button>
+  <app-button variant="secondary" (click)="openFxModal()">FX Revalue</app-button>
   <app-button variant="primary" (click)="openCreate()">
     <app-icon name="plus" [size]="3.5" />New Entry
   </app-button>
@@ -12,7 +13,7 @@
   <app-stat-card label="Total Entries" [value]="totalEntries()" icon="file-text" tone="primary" />
   <app-stat-card label="Posted" [value]="postedEntries()" icon="check-circle" tone="success" />
   <app-stat-card label="Draft" [value]="draftEntries()" icon="pencil" tone="accent" />
-  <app-stat-card label="Posted Amount" [value]="orgCurrency.abbr(totalPostedAmount())" icon="banknote" tone="success" />
+  <app-stat-card label="Pending Approval" [value]="pendingApprovalCount()" icon="clock" tone="warning" />
 </div>
 
 <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search entries…" />
@@ -44,6 +45,10 @@
           <div class="flex gap-2 ml-2" (click)="$event.stopPropagation()">
             @if (e.status === 'Draft') {
               <app-button variant="primary" (click)="confirmPost.set(e)" [loading]="actingId() === e.id">Post</app-button>
+            }
+            @if (e.approvalStatus === 'PendingApproval') {
+              <app-button variant="primary" [loading]="actingId() === e.id" (click)="approve(e)">Approve</app-button>
+              <app-button [loading]="actingId() === e.id" (click)="startReject(e)">Reject</app-button>
             }
           </div>
         </div>
@@ -162,6 +167,33 @@
       <div class="flex gap-3 justify-end">
         <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
         <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create Entry</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (rejectEntry()) {
+  <app-modal title="Reject Journal Entry" (close)="rejectEntry.set(null)">
+    <div class="space-y-4">
+      <p class="text-[13px] text-fg-muted">Reject journal entry <span class="font-semibold">{{ rejectEntry()!.entryNumber }}</span>?</p>
+      <app-input label="Rejection Reason *" [multiline]="true" [rows]="3" [ngModel]="rejectReason()" (ngModelChange)="rejectReason.set($event)" />
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="rejectEntry.set(null)">Cancel</app-button>
+        <app-button variant="danger" [disabled]="!rejectReason().trim()" (click)="confirmReject()">Reject</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (showFxModal()) {
+  <app-modal title="FX Revaluation Journal" (close)="showFxModal.set(false)">
+    <div class="space-y-4">
+      <app-input label="From Currency *" [(ngModel)]="fxForm.fromCurrency" placeholder="e.g. USD" />
+      <app-input label="New Exchange Rate *" [(ngModel)]="fxForm.newRate" type="number" />
+      <app-input label="Description" [(ngModel)]="fxForm.description" />
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="showFxModal.set(false)">Cancel</app-button>
+        <app-button variant="primary" [loading]="fxSaving()" (click)="saveFxRevaluation()">Create</app-button>
       </div>
     </div>
   </app-modal>

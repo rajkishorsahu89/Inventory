@@ -17,6 +17,7 @@ public static class DependencyInjection
             options.ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning));
         });
 
+        services.AddScoped<IExpenseAttachmentStorage, LocalExpenseAttachmentStorage>();
         services.AddScoped<IFinanceService, FinanceService>();
 
         return services;

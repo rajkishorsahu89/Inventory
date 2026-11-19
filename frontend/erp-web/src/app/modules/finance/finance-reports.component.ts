@@ -14,6 +14,7 @@ import { CardComponent } from '../../shared/components/card.component';
 import { BadgeComponent, BadgeTone } from '../../shared/components/badge.component';
 import { AccountDto, FinanceService, JournalEntryDto } from './finance.service';
 import { SalesService, CustomerInvoice } from '../sales/sales.service';
+import { PurchasingService, SupplierInvoice } from '../purchasing/purchasing.service';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
@@ -37,6 +38,7 @@ import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 export class FinanceReportsComponent implements OnInit {
   private readonly financeService = inject(FinanceService);
   private readonly salesService = inject(SalesService);
+  private readonly purchasingService = inject(PurchasingService);
   readonly orgCurrency = inject(OrgCurrencyService);
 
   private readonly aiFeature = inject(AiFeatureService);
@@ -47,8 +49,9 @@ export class FinanceReportsComponent implements OnInit {
   accounts = signal<AccountDto[]>([]);
   journalEntries = signal<JournalEntryDto[]>([]);
   invoices = signal<CustomerInvoice[]>([]);
+  supplierInvoices = signal<SupplierInvoice[]>([]);
 
-  activeTab = signal<'pl' | 'bs' | 'tb' | 'ar' | 'cf'>('pl');
+  activeTab = signal<'pl' | 'bs' | 'tb' | 'ar' | 'ap' | 'cf'>('pl');
 
   // ── P&L period filter ─────────────────────────────────────────────────────
 
@@ -269,6 +272,46 @@ export class FinanceReportsComponent implements OnInit {
     return 'danger';
   }
 
+  // ── AP Aging ──────────────────────────────────────────────────────────────
+
+  apAging = computed(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const open = this.supplierInvoices().filter(i => i.status !== 'Paid');
+
+    const buckets = {
+      current: { label: 'Current', invoices: [] as SupplierInvoice[], total: 0 },
+      b1_30:   { label: '1–30 days', invoices: [] as SupplierInvoice[], total: 0 },
+      b31_60:  { label: '31–60 days', invoices: [] as SupplierInvoice[], total: 0 },
+      b61_90:  { label: '61–90 days', invoices: [] as SupplierInvoice[], total: 0 },
+      b90plus: { label: '90+ days', invoices: [] as SupplierInvoice[], total: 0 },
+    };
+
+    for (const inv of open) {
+      const outstanding = inv.totalAmount - inv.amountPaid;
+      if (!inv.dueDate) {
+        buckets.current.invoices.push(inv); buckets.current.total += outstanding; continue;
+      }
+      const due = new Date(inv.dueDate); due.setHours(0, 0, 0, 0);
+      const days = Math.floor((today.getTime() - due.getTime()) / 86400000);
+      if (days <= 0) { buckets.current.invoices.push(inv); buckets.current.total += outstanding; }
+      else if (days <= 30) { buckets.b1_30.invoices.push(inv); buckets.b1_30.total += outstanding; }
+      else if (days <= 60) { buckets.b31_60.invoices.push(inv); buckets.b31_60.total += outstanding; }
+      else if (days <= 90) { buckets.b61_90.invoices.push(inv); buckets.b61_90.total += outstanding; }
+      else { buckets.b90plus.invoices.push(inv); buckets.b90plus.total += outstanding; }
+    }
+
+    return Object.values(buckets);
+  });
+
+  apTotalOutstanding = computed(() => this.apAging().reduce((s, b) => s + b.total, 0));
+
+  apBucketTone(label: string): BadgeTone {
+    if (label === 'Current') return 'success';
+    if (label === '1–30 days') return 'warning';
+    return 'danger';
+  }
+
   // ── Cash Flow (indirect method approximation) ─────────────────────────────
 
   cfOperating = computed(() => {
@@ -328,6 +371,7 @@ export class FinanceReportsComponent implements OnInit {
     totalLiabilities: Math.round(this.totalLiabilities()),
     totalEquity: Math.round(this.totalEquity()),
     arOutstanding: Math.round(this.arTotalOutstanding()),
+    apOutstanding: Math.round(this.apTotalOutstanding()),
     cfOperating: Math.round(this.cfOperating()),
     cfInvesting: Math.round(this.cfInvesting()),
     cfFinancing: Math.round(this.cfFinancing()),
@@ -345,14 +389,16 @@ export class FinanceReportsComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    const [accounts, entries, invoices] = await Promise.allSettled([
+    const [accounts, entries, invoices, supplierInvoices] = await Promise.allSettled([
       this.financeService.getAccounts(),
       this.financeService.getJournalEntries(),
       this.salesService.getInvoices(),
+      this.purchasingService.getInvoices(),
     ]);
     if (accounts.status === 'fulfilled') this.accounts.set(accounts.value);
     if (entries.status === 'fulfilled') this.journalEntries.set(entries.value);
     if (invoices.status === 'fulfilled') this.invoices.set(invoices.value);
+    if (supplierInvoices.status === 'fulfilled') this.supplierInvoices.set(supplierInvoices.value);
     this.loading.set(false);
   }
 }

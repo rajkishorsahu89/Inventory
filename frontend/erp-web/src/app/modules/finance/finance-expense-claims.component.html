@@ -154,6 +154,24 @@
       </div>
     }
 
+    <div class="mb-4 flex items-center gap-3">
+      <p class="text-[11px] font-bold uppercase tracking-[.7px] text-fg-muted">Receipt</p>
+      @if (selected()!.attachmentFileName) {
+        <button class="text-[12px] text-primary hover:underline" (click)="downloadAttachment(selected()!)">
+          {{ selected()!.attachmentFileName }}
+        </button>
+      } @else {
+        <span class="text-[12px] text-fg-muted">No attachment</span>
+      }
+      <label class="cursor-pointer text-[12px] text-primary hover:underline">
+        {{ uploadingId() === selected()!.id ? 'Uploading…' : (selected()!.attachmentFileName ? 'Replace' : 'Upload') }}
+        <input type="file" class="hidden" accept=".pdf,.jpg,.jpeg,.png" (change)="uploadAttachment(selected()!, $event)" [disabled]="uploadingId() === selected()!.id" />
+      </label>
+      @if (uploadError()) {
+        <span class="text-[12px] text-danger">{{ uploadError() }}</span>
+      }
+    </div>
+
     <div class="overflow-x-auto">
       <table class="app-table">
         <thead>

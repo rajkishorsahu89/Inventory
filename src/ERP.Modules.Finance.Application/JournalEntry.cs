@@ -8,7 +8,9 @@ public class JournalEntry : Entity
     public DateTime EntryDate { get; private set; }
     public string Description { get; private set; } = null!;
     public string? Reference { get; private set; }
-    public string Status { get; private set; } = "Draft"; // Draft / Posted
+    public string Status { get; private set; } = "Draft"; // Draft / Posted / PendingApproval
+    public string ApprovalStatus { get; private set; } = "None"; // None / PendingApproval / Approved / Rejected
+    public string? ApprovalRejectionReason { get; private set; }
     public decimal TotalDebit { get; private set; }
     public decimal TotalCredit { get; private set; }
     public DateTime CreatedAt { get; private set; }
@@ -45,6 +47,28 @@ public class JournalEntry : Entity
     {
         if (Status == "Posted") throw new InvalidOperationException("Journal entry is already posted.");
         Status = "Posted";
+    }
+
+    public void SubmitForApproval()
+    {
+        if (Status != "Draft") throw new InvalidOperationException("Only draft entries can be submitted for approval.");
+        ApprovalStatus = "PendingApproval";
+        Status = "PendingApproval";
+    }
+
+    public void ApproveEntry()
+    {
+        if (ApprovalStatus != "PendingApproval") throw new InvalidOperationException("Entry is not pending approval.");
+        ApprovalStatus = "Approved";
+        Status = "Draft";
+    }
+
+    public void RejectEntry(string reason)
+    {
+        if (ApprovalStatus != "PendingApproval") throw new InvalidOperationException("Entry is not pending approval.");
+        ApprovalStatus = "Rejected";
+        ApprovalRejectionReason = reason;
+        Status = "Draft";
     }
 }
 

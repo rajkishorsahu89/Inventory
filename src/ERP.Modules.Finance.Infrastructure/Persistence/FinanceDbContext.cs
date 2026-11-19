@@ -26,6 +26,7 @@ public class FinanceDbContext : DbContext
     public DbSet<GstReturn> GstReturns => Set<GstReturn>();
     public DbSet<RecurringJournalTemplate> RecurringJournalTemplates => Set<RecurringJournalTemplate>();
     public DbSet<RecurringJournalLine> RecurringJournalLines => Set<RecurringJournalLine>();
+    public DbSet<FinancialPeriod> FinancialPeriods => Set<FinancialPeriod>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -49,7 +50,9 @@ public class FinanceDbContext : DbContext
             e.Property(j => j.EntryNumber).HasMaxLength(20).IsRequired();
             e.Property(j => j.Description).HasMaxLength(500).IsRequired();
             e.Property(j => j.Reference).HasMaxLength(100);
-            e.Property(j => j.Status).HasMaxLength(10).IsRequired();
+            e.Property(j => j.Status).HasMaxLength(20).IsRequired();
+            e.Property(j => j.ApprovalStatus).HasMaxLength(20).IsRequired().HasDefaultValue("None");
+            e.Property(j => j.ApprovalRejectionReason).HasMaxLength(500);
             e.Property(j => j.TotalDebit).HasColumnType("decimal(18,4)");
             e.Property(j => j.TotalCredit).HasColumnType("decimal(18,4)");
             e.HasMany(j => j.Lines).WithOne().HasForeignKey(l => l.JournalEntryId).OnDelete(DeleteBehavior.Cascade);
@@ -121,8 +124,19 @@ public class FinanceDbContext : DbContext
             e.Property(c => c.Status).HasMaxLength(30).IsRequired();
             e.Property(c => c.Notes).HasMaxLength(1000);
             e.Property(c => c.RejectionReason).HasMaxLength(500);
+            e.Property(c => c.AttachmentFileName).HasMaxLength(500);
+            e.Property(c => c.AttachmentStorageKey).HasMaxLength(1000);
+            e.Property(c => c.AttachmentContentType).HasMaxLength(100);
             e.HasMany(c => c.Lines).WithOne().HasForeignKey(l => l.ExpenseClaimId).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<FinancialPeriod>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.Property(p => p.ClosedBy).HasMaxLength(200);
+            e.HasIndex(p => new { p.TenantId, p.Year, p.Month }).IsUnique();
+            e.HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
         });
 
         modelBuilder.Entity<ExpenseClaimLine>(e =>

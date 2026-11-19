@@ -205,6 +205,86 @@ public class FinanceController : ControllerBase
         await _finance.ToggleRecurringTemplate(id, ct);
         return NoContent();
     }
+
+    // ── Expense Claim Attachments ─────────────────────────────────────────────
+
+    [HttpPost("expense-claims/{id:guid}/attachment")]
+    [RequestSizeLimit(10 * 1024 * 1024)]
+    public async Task<IActionResult> UploadExpenseAttachment(Guid id, IFormFile file, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0) return BadRequest("No file provided.");
+        await using var stream = file.OpenReadStream();
+        await _finance.AttachExpenseReceipt(id, stream, file.FileName, file.ContentType, ct);
+        return NoContent();
+    }
+
+    [HttpGet("expense-claims/{id:guid}/attachment")]
+    public async Task<IActionResult> DownloadExpenseAttachment(Guid id, CancellationToken ct)
+    {
+        var (stream, fileName, contentType) = await _finance.GetExpenseAttachment(id, ct);
+        return File(stream, contentType, fileName);
+    }
+
+    // ── Financial Periods ─────────────────────────────────────────────────────
+
+    [HttpGet("periods")]
+    public async Task<IActionResult> GetFinancialPeriods(CancellationToken ct) => Ok(await _finance.GetFinancialPeriods(ct));
+
+    [HttpPost("periods/close")]
+    public async Task<IActionResult> CloseFinancialPeriod([FromBody] ClosePeriodRequest request, CancellationToken ct)
+    {
+        var user = User.Identity?.Name ?? "System";
+        await _finance.CloseFinancialPeriod(_tenant.TenantId, request.Year, request.Month, user, ct);
+        return NoContent();
+    }
+
+    [HttpPost("periods/reopen")]
+    public async Task<IActionResult> ReopenFinancialPeriod([FromBody] ClosePeriodRequest request, CancellationToken ct)
+    {
+        await _finance.ReopenFinancialPeriod(_tenant.TenantId, request.Year, request.Month, ct);
+        return NoContent();
+    }
+
+    // ── Journal Approval ──────────────────────────────────────────────────────
+
+    [HttpPost("journal-entries/{id:guid}/approve")]
+    public async Task<IActionResult> ApproveJournalEntry(Guid id, CancellationToken ct)
+    {
+        await _finance.ApproveJournalEntry(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("journal-entries/{id:guid}/reject")]
+    public async Task<IActionResult> RejectJournalEntry(Guid id, [FromBody] RejectJournalRequest request, CancellationToken ct)
+    {
+        await _finance.RejectJournalEntry(id, request.Reason, ct);
+        return NoContent();
+    }
+
+    // ── Bank Auto-Matching ────────────────────────────────────────────────────
+
+    [HttpPost("bank-accounts/{id:guid}/auto-match")]
+    public async Task<IActionResult> AutoMatchStatementLines(Guid id, CancellationToken ct)
+    {
+        var count = await _finance.AutoMatchStatementLines(id, ct);
+        return Ok(new { matched = count });
+    }
+
+    // ── FX Revaluation ────────────────────────────────────────────────────────
+
+    [HttpPost("journal-entries/revalue")]
+    public async Task<IActionResult> CreateRevaluationJournal([FromBody] RevaluationRequest request, CancellationToken ct)
+        => Ok(new { id = await _finance.CreateRevaluationJournal(_tenant.TenantId, request.FromCurrency, request.NewRate, request.Description ?? "", ct) });
+
+    // ── Asset Depreciation ────────────────────────────────────────────────────
+
+    [HttpPost("depreciation-journal")]
+    public async Task<IActionResult> PostAssetDepreciationJournal([FromBody] AssetDepreciationRequest request, CancellationToken ct)
+        => Ok(new { id = await _finance.PostAssetDepreciationJournal(_tenant.TenantId, request.AssetId, request.AssetName, request.Amount, request.PeriodDate, ct) });
 }
 
 public record RejectExpenseRequest(string Reason);
+public record ClosePeriodRequest(int Year, int Month);
+public record RejectJournalRequest(string Reason);
+public record RevaluationRequest(string FromCurrency, decimal NewRate, string? Description);
+public record AssetDepreciationRequest(Guid AssetId, string AssetName, decimal Amount, DateTime PeriodDate);

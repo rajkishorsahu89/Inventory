@@ -1,0 +1,60 @@
+<div class="space-y-6">
+<app-page-header title="Financial Periods" subtitle="Lock closed periods to prevent backdated journal entries.">
+</app-page-header>
+
+@if (loading()) {
+  <app-skeleton [rows]="4" />
+} @else {
+  <div class="grid gap-4 sm:grid-cols-2">
+    <app-stat-card label="Open Periods" [value]="openCount()" icon="unlock" tone="success" />
+    <app-stat-card label="Closed Periods" [value]="closedCount()" icon="lock" tone="neutral" />
+  </div>
+
+  @if (error()) {
+    <div class="rounded-[5px] bg-danger/10 px-4 py-3 text-[13px] text-danger">{{ error() }}</div>
+  }
+
+  @if (periods().length === 0) {
+    <div class="rounded-[5px] border border-dashed border-border p-10 text-center">
+      <p class="text-[13px] text-fg-muted">No periods yet. Periods are created automatically when journal entries are posted.</p>
+    </div>
+  } @else {
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Month</th>
+              <th>Status</th>
+              <th>Closed By</th>
+              <th>Closed At</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of periods(); track p.id) {
+              <tr>
+                <td class="font-mono font-medium text-fg">{{ p.year }}</td>
+                <td class="text-fg">{{ monthLabel(p.month) }}</td>
+                <td><app-badge [tone]="tone(p)">{{ p.isClosed ? 'Closed' : 'Open' }}</app-badge></td>
+                <td class="text-fg-muted text-[12px]">{{ p.closedBy ?? '—' }}</td>
+                <td class="text-fg-muted text-[12px]">
+                  @if (p.closedAt) { {{ p.closedAt | date:'dd MMM yyyy, HH:mm' }} } @else { — }
+                </td>
+                <td class="text-right">
+                  @if (!p.isClosed) {
+                    <app-button size="md" [loading]="actingKey() === periodKey(p)" (click)="closePeriod(p)">Close</app-button>
+                  } @else {
+                    <app-button size="md" variant="secondary" [loading]="actingKey() === periodKey(p)" (click)="reopenPeriod(p)">Reopen</app-button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+}
+</div>

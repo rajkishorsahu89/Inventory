@@ -6,8 +6,22 @@ namespace ERP.Modules.Finance.Infrastructure.Persistence;
 public class FinanceService : IFinanceService
 {
     private readonly FinanceDbContext _db;
+    private readonly IExpenseAttachmentStorage _expenseStorage;
 
-    public FinanceService(FinanceDbContext db) => _db = db;
+    private static readonly HashSet<string> AllowedExtensions =
+        new(StringComparer.OrdinalIgnoreCase) { ".pdf", ".jpg", ".jpeg", ".png", ".webp" };
+
+    private static readonly Dictionary<string, string> MimeTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        { ".pdf", "application/pdf" }, { ".jpg", "image/jpeg" }, { ".jpeg", "image/jpeg" },
+        { ".png", "image/png" }, { ".webp", "image/webp" },
+    };
+
+    public FinanceService(FinanceDbContext db, IExpenseAttachmentStorage expenseStorage)
+    {
+        _db = db;
+        _expenseStorage = expenseStorage;
+    }
 
     // ── Cross-module auto-journal ─────────────────────────────────────────────
 
@@ -95,20 +109,50 @@ public class FinanceService : IFinanceService
         return entry.Id;
     }
 
+    private const decimal ApprovalThreshold = 100_000m;
+
     public async Task PostJournalEntry(Guid id, CancellationToken ct)
     {
         var entry = await _db.JournalEntries.Include(j => j.Lines)
             .SingleOrDefaultAsync(j => j.Id == id, ct)
             ?? throw new InvalidOperationException("Journal entry not found.");
-        entry.Post();
 
-        // Update account balances
+        if (entry.TotalDebit > ApprovalThreshold && entry.ApprovalStatus == "None")
+        {
+            entry.SubmitForApproval();
+            await _db.SaveChangesAsync(ct);
+            return;
+        }
+
+        entry.Post();
         foreach (var line in entry.Lines)
         {
             var account = await _db.Accounts.FindAsync([line.AccountId], ct);
             account?.AdjustBalance(line.Debit, line.Credit);
         }
+        await _db.SaveChangesAsync(ct);
+    }
 
+    public async Task ApproveJournalEntry(Guid id, CancellationToken ct)
+    {
+        var entry = await _db.JournalEntries.Include(j => j.Lines)
+            .SingleOrDefaultAsync(j => j.Id == id, ct)
+            ?? throw new InvalidOperationException("Journal entry not found.");
+        entry.ApproveEntry();
+        entry.Post();
+        foreach (var line in entry.Lines)
+        {
+            var account = await _db.Accounts.FindAsync([line.AccountId], ct);
+            account?.AdjustBalance(line.Debit, line.Credit);
+        }
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task RejectJournalEntry(Guid id, string reason, CancellationToken ct)
+    {
+        var entry = await _db.JournalEntries.SingleOrDefaultAsync(j => j.Id == id, ct)
+            ?? throw new InvalidOperationException("Journal entry not found.");
+        entry.RejectEntry(reason);
         await _db.SaveChangesAsync(ct);
     }
 
@@ -195,7 +239,8 @@ public class FinanceService : IFinanceService
     private static JournalEntryDto ToDto(JournalEntry j)
         => new(j.Id, j.EntryNumber, j.EntryDate, j.Description, j.Reference, j.Status,
             j.TotalDebit, j.TotalCredit, j.CreatedAt,
-            j.Lines.Select(l => new JournalEntryLineDto(l.Id, l.AccountId, l.AccountCode, l.AccountName, l.Description, l.Debit, l.Credit)).ToList());
+            j.Lines.Select(l => new JournalEntryLineDto(l.Id, l.AccountId, l.AccountCode, l.AccountName, l.Description, l.Debit, l.Credit)).ToList(),
+            j.ApprovalStatus, j.ApprovalRejectionReason);
 
     // ── Bank Reconciliation ───────────────────────────────────────────────────
 
@@ -295,7 +340,8 @@ public class FinanceService : IFinanceService
 
     private static ExpenseClaimDto ToExpenseDto(ExpenseClaim c)
         => new(c.Id, c.ClaimNumber, c.EmployeeName, c.Department, c.SubmittedAt, c.TotalAmount, c.Status, c.Notes, c.RejectionReason, c.CreatedAt,
-            c.Lines.Select(l => new ExpenseClaimLineDto(l.Id, l.Category, l.Description, l.Amount, l.ExpenseDate)).ToList());
+            c.Lines.Select(l => new ExpenseClaimLineDto(l.Id, l.Category, l.Description, l.Amount, l.ExpenseDate)).ToList(),
+            c.AttachmentFileName);
 
     // ── GST Returns ───────────────────────────────────────────────────────────
 
@@ -383,4 +429,137 @@ public class FinanceService : IFinanceService
     private static RecurringTemplateDetailDto ToTemplateDetail(RecurringJournalTemplate t)
         => new(t.Id, t.Name, t.Description, t.Frequency, t.DayOfPeriod, t.IsActive, t.LastPostedAt, t.NextRunDate, t.CreatedAt,
             t.Lines.Select(l => new RecurringTemplateLineDto(l.Id, l.AccountId, l.AccountCode, l.AccountName, l.Description, l.Debit, l.Credit)).ToList());
+
+    // ── Expense Receipt Attachment ─────────────────────────────────────────────
+
+    public async Task AttachExpenseReceipt(Guid id, Stream content, string fileName, string contentType, CancellationToken ct)
+    {
+        var ext = Path.GetExtension(fileName);
+        if (!AllowedExtensions.Contains(ext))
+            throw new InvalidOperationException($"File type '{ext}' is not allowed.");
+        var claim = await _db.ExpenseClaims.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Expense claim not found.");
+        var storageKey = await _expenseStorage.Save(claim.TenantId, id, ext, content, ct);
+        claim.SetAttachment(Path.GetFileName(fileName), storageKey, MimeTypes.GetValueOrDefault(ext, "application/octet-stream"));
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<(Stream Content, string FileName, string ContentType)> GetExpenseAttachment(Guid id, CancellationToken ct)
+    {
+        var claim = await _db.ExpenseClaims.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, ct)
+            ?? throw new InvalidOperationException("Expense claim not found.");
+        if (claim.AttachmentStorageKey is null) throw new InvalidOperationException("No attachment on this claim.");
+        var stream = await _expenseStorage.Open(claim.AttachmentStorageKey, ct);
+        return (stream, claim.AttachmentFileName ?? "receipt", claim.AttachmentContentType ?? "application/octet-stream");
+    }
+
+    // ── Financial Periods ──────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<FinancialPeriodDto>> GetFinancialPeriods(CancellationToken ct)
+    {
+        var rows = await _db.FinancialPeriods.AsNoTracking()
+            .OrderByDescending(p => p.Year).ThenByDescending(p => p.Month)
+            .ToListAsync(ct);
+        return rows.Select(p => new FinancialPeriodDto(p.Id, p.Year, p.Month, p.IsClosed, p.ClosedAt, p.ClosedBy)).ToList();
+    }
+
+    public async Task CloseFinancialPeriod(Guid tenantId, int year, int month, string closedBy, CancellationToken ct)
+    {
+        var period = await _db.FinancialPeriods.SingleOrDefaultAsync(p => p.Year == year && p.Month == month, ct);
+        if (period is null)
+        {
+            period = FinancialPeriod.Create(tenantId, year, month);
+            _db.FinancialPeriods.Add(period);
+        }
+        period.Close(closedBy);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task ReopenFinancialPeriod(Guid tenantId, int year, int month, CancellationToken ct)
+    {
+        var period = await _db.FinancialPeriods.SingleOrDefaultAsync(p => p.Year == year && p.Month == month, ct);
+        if (period is null) return;
+        period.Reopen();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // ── Bank Auto-Matching ─────────────────────────────────────────────────────
+
+    public async Task<int> AutoMatchStatementLines(Guid bankAccountId, CancellationToken ct)
+    {
+        var unmatched = await _db.BankStatementLines
+            .Where(l => l.BankAccountId == bankAccountId && !l.IsReconciled)
+            .ToListAsync(ct);
+
+        var postedJournalLines = await _db.JournalEntryLines.AsNoTracking()
+            .Join(_db.JournalEntries.Where(j => j.Status == "Posted"),
+                l => l.JournalEntryId, j => j.Id,
+                (l, j) => new { l.Id, l.Debit, l.Credit, j.EntryDate })
+            .ToListAsync(ct);
+
+        int matched = 0;
+        foreach (var stmtLine in unmatched)
+        {
+            var candidate = postedJournalLines.FirstOrDefault(jl =>
+                Math.Abs(Math.Abs(jl.Debit - jl.Credit) - Math.Abs(stmtLine.Amount)) <= 1m &&
+                Math.Abs((jl.EntryDate - stmtLine.TransactionDate).TotalDays) <= 3);
+            if (candidate is null) continue;
+            stmtLine.Reconcile();
+            matched++;
+        }
+
+        if (matched > 0) await _db.SaveChangesAsync(ct);
+        return matched;
+    }
+
+    // ── FX Revaluation Journal ─────────────────────────────────────────────────
+
+    public async Task<Guid> CreateRevaluationJournal(Guid tenantId, string fromCurrency, decimal newRate, string description, CancellationToken ct)
+    {
+        var accounts = await _db.Accounts.Where(a => a.IsActive).ToListAsync(ct);
+        var fxGains = accounts.FirstOrDefault(a => a.Type == "Revenue" || a.Name.Contains("FX") || a.Name.Contains("Exchange"));
+        var cashAccount = accounts.FirstOrDefault(a => a.Type == "Asset");
+        if (fxGains is null || cashAccount is null)
+            throw new InvalidOperationException("Required accounts (Asset, Revenue) not found in chart of accounts.");
+
+        var seq = (await _db.JournalEntries.CountAsync(ct)) + 1;
+        var entryNumber = $"JE-{seq:D6}";
+        var entry = JournalEntry.Create(tenantId, entryNumber, DateTime.UtcNow,
+            description.Length > 0 ? description : $"FX Revaluation: {fromCurrency} @ {newRate}", $"REVAL-{fromCurrency}");
+        entry.AddLine(tenantId, cashAccount.Id, cashAccount.AccountCode, cashAccount.Name, $"FX Revaluation {fromCurrency}", 0m, 0m);
+        entry.AddLine(tenantId, fxGains.Id, fxGains.AccountCode, fxGains.Name, $"FX Gain/Loss {fromCurrency}@{newRate}", 0m, 0m);
+        _db.JournalEntries.Add(entry);
+        await _db.SaveChangesAsync(ct);
+        return entry.Id;
+    }
+
+    // ── Asset Depreciation Auto-Post ───────────────────────────────────────────
+
+    public async Task<Guid> PostAssetDepreciationJournal(Guid tenantId, Guid assetId, string assetName, decimal amount, DateTime periodDate, CancellationToken ct)
+    {
+        var accounts = await _db.Accounts.Where(a => a.IsActive).ToListAsync(ct);
+        var deprExpense = accounts.FirstOrDefault(a => a.Type == "Expense" && (a.Name.Contains("Depreciation") || a.Name.Contains("Depr")))
+            ?? accounts.FirstOrDefault(a => a.Type == "Expense");
+        var accumDepr = accounts.FirstOrDefault(a => a.Type == "Asset" && (a.Name.Contains("Accumulated") || a.Name.Contains("Depr")))
+            ?? accounts.FirstOrDefault(a => a.Type == "Asset");
+
+        if (deprExpense is null || accumDepr is null)
+            throw new InvalidOperationException("Required accounts (Expense, Asset) not found in chart of accounts.");
+
+        var seq = (await _db.JournalEntries.CountAsync(ct)) + 1;
+        var entryNumber = $"JE-{seq:D6}";
+        var entry = JournalEntry.Create(tenantId, entryNumber, periodDate,
+            $"Depreciation: {assetName}", $"ASSET-{assetId:N}");
+        entry.AddLine(tenantId, deprExpense.Id, deprExpense.AccountCode, deprExpense.Name, "Depreciation charge", amount, 0m);
+        entry.AddLine(tenantId, accumDepr.Id, accumDepr.AccountCode, accumDepr.Name, "Accumulated depreciation", 0m, amount);
+        _db.JournalEntries.Add(entry);
+        entry.Post();
+        foreach (var line in entry.Lines)
+        {
+            var account = await _db.Accounts.FindAsync([line.AccountId], ct);
+            account?.AdjustBalance(line.Debit, line.Credit);
+        }
+        await _db.SaveChangesAsync(ct);
+        return entry.Id;
+    }
 }

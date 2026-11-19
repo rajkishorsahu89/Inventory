@@ -12,6 +12,9 @@ public class ExpenseClaim : Entity
     public string Status { get; private set; } = "Draft";
     public string? Notes { get; private set; }
     public string? RejectionReason { get; private set; }
+    public string? AttachmentFileName { get; private set; }
+    public string? AttachmentStorageKey { get; private set; }
+    public string? AttachmentContentType { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
     private readonly List<ExpenseClaimLine> _lines = new();
@@ -32,6 +35,13 @@ public class ExpenseClaim : Entity
     public void Approve() { if (Status == "Submitted") Status = "Approved"; }
     public void Reject(string reason) { if (Status == "Submitted") { Status = "Rejected"; RejectionReason = reason; } }
     public void Reimburse() { if (Status == "Approved") Status = "Reimbursed"; }
+
+    public void SetAttachment(string fileName, string storageKey, string contentType)
+    {
+        AttachmentFileName = fileName;
+        AttachmentStorageKey = storageKey;
+        AttachmentContentType = contentType;
+    }
 }
 
 public class ExpenseClaimLine : Entity

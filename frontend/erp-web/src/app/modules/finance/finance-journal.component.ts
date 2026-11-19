@@ -150,9 +150,66 @@ export class FinanceJournalComponent implements OnInit {
     this.expandedId.set(this.expandedId() === id ? null : id);
   }
 
+  // ── Approval ──────────────────────────────────────────────────────────────
+
+  rejectEntry = signal<JournalEntryDto | null>(null);
+  rejectReason = signal('');
+
+  pendingApprovalCount = computed(() => this.entries().filter(e => e.approvalStatus === 'PendingApproval').length);
+
+  async approve(entry: JournalEntryDto) {
+    this.actingId.set(entry.id);
+    try {
+      await this.service.approveJournalEntry(entry.id);
+      this.entries.set(await this.service.getJournalEntries());
+      this.accounts.set(await this.service.getAccounts());
+      this.toast.success('Journal entry approved and posted.');
+    } catch { this.toast.error('Failed to approve journal entry.'); }
+    this.actingId.set(null);
+  }
+
+  startReject(entry: JournalEntryDto) { this.rejectEntry.set(entry); this.rejectReason.set(''); }
+
+  async confirmReject() {
+    const entry = this.rejectEntry();
+    if (!entry || !this.rejectReason().trim()) return;
+    this.actingId.set(entry.id);
+    try {
+      await this.service.rejectJournalEntry(entry.id, this.rejectReason());
+      this.entries.set(await this.service.getJournalEntries());
+      this.rejectEntry.set(null);
+      this.toast.success('Journal entry rejected.');
+    } catch { this.toast.error('Failed to reject journal entry.'); }
+    this.actingId.set(null);
+  }
+
+  // ── FX Revaluation ────────────────────────────────────────────────────────
+
+  showFxModal = signal(false);
+  fxForm = { fromCurrency: '', newRate: 1, description: '' };
+  fxSaving = signal(false);
+
+  openFxModal() { this.fxForm = { fromCurrency: '', newRate: 1, description: 'FX Revaluation' }; this.showFxModal.set(true); }
+
+  async saveFxRevaluation() {
+    if (!this.fxForm.fromCurrency || this.fxForm.newRate <= 0) {
+      this.toast.error('Currency and rate are required.');
+      return;
+    }
+    this.fxSaving.set(true);
+    try {
+      await this.service.createRevaluationJournal(this.fxForm.fromCurrency, this.fxForm.newRate, this.fxForm.description);
+      this.entries.set(await this.service.getJournalEntries());
+      this.showFxModal.set(false);
+      this.toast.success('FX revaluation journal created.');
+    } catch { this.toast.error('Failed to create revaluation journal.'); }
+    this.fxSaving.set(false);
+  }
+
   tone(status: string): BadgeTone {
     if (status === 'Posted') return 'success';
     if (status === 'Draft') return 'neutral';
+    if (status === 'PendingApproval') return 'warning';
     return 'neutral';
   }
 

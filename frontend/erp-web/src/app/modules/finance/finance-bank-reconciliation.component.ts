@@ -94,6 +94,22 @@ export class FinanceBankReconciliationComponent implements OnInit {
     finally { this.saving.set(false); }
   }
 
+  autoMatching = signal(false);
+  autoMatchResult = signal<string | null>(null);
+
+  async autoMatch() {
+    const acc = this.selectedAccount();
+    if (!acc) return;
+    this.autoMatching.set(true);
+    this.autoMatchResult.set(null);
+    try {
+      const result = await this.svc.autoMatchStatementLines(acc.id);
+      this.autoMatchResult.set(`Auto-matched ${result.matched} line(s).`);
+      this.lines.set(await this.svc.getStatementLines(acc.id));
+    } catch { this.autoMatchResult.set('Auto-match failed.'); }
+    finally { this.autoMatching.set(false); }
+  }
+
   async toggleReconcile(line: BankStatementLine) {
     this.actingId.set(line.id);
     try {

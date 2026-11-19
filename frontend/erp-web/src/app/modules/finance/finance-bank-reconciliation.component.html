@@ -39,7 +39,13 @@
             <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">{{ selectedAccount()!.accountName }}</h2>
             <p class="text-[11px] text-fg-muted">{{ selectedAccount()!.bankName }} · {{ selectedAccount()!.accountNumber }}</p>
           </div>
-          <app-button variant="primary" (click)="openLineModal()">Add Transaction</app-button>
+          <div class="flex items-center gap-2">
+            @if (autoMatchResult()) {
+              <span class="text-[12px] text-fg-muted">{{ autoMatchResult() }}</span>
+            }
+            <app-button variant="secondary" [loading]="autoMatching()" (click)="autoMatch()">Auto-Match</app-button>
+            <app-button variant="primary" (click)="openLineModal()">Add Transaction</app-button>
+          </div>
         </div>
 
         <div class="grid grid-cols-3 gap-4 mb-5">

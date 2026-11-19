@@ -93,6 +93,33 @@ export class FinanceExpenseClaimsComponent implements OnInit {
     finally { this.actingId.set(null); }
   }
 
+  uploadingId = signal<string | null>(null);
+  uploadError = signal<string | null>(null);
+
+  async uploadAttachment(claim: ExpenseClaimDto, event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.uploadingId.set(claim.id);
+    this.uploadError.set(null);
+    try {
+      await this.svc.uploadExpenseAttachment(claim.id, file);
+      await this.load();
+      if (this.selected()?.id === claim.id) this.selected.set(this.claims().find(c => c.id === claim.id) ?? null);
+    } catch { this.uploadError.set('Failed to upload attachment.'); }
+    finally { this.uploadingId.set(null); input.value = ''; }
+  }
+
+  async downloadAttachment(claim: ExpenseClaimDto) {
+    try {
+      const blob = await this.svc.downloadExpenseAttachment(claim.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = claim.attachmentFileName ?? 'attachment';
+      a.click(); URL.revokeObjectURL(url);
+    } catch { this.uploadError.set('Failed to download attachment.'); }
+  }
+
   tone(status: string): BadgeTone {
     const map: Record<string, BadgeTone> = { Draft: 'neutral', Submitted: 'primary', Approved: 'success', Rejected: 'danger', Reimbursed: 'warning' };
     return map[status] ?? 'neutral';
