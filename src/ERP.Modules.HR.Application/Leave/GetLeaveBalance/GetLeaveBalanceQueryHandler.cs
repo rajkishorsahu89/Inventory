@@ -16,18 +16,21 @@ public class GetLeaveBalanceQueryHandler : IRequestHandler<GetLeaveBalanceQuery,
     private readonly ILeavePolicyReadService _leavePolicyReadService;
     private readonly IEmployeeReadService _employeeReadService;
     private readonly IOrganisationWorkScheduleService _workScheduleService;
+    private readonly ILeaveCarryForwardRecordRepository _carryForwardRepo;
     private readonly ITenantContext _tenantContext;
 
     public GetLeaveBalanceQueryHandler(
         ILeaveRequestReadService leaveRequestReadService, IHolidayReadService holidayReadService,
         ILeavePolicyReadService leavePolicyReadService, IEmployeeReadService employeeReadService,
-        IOrganisationWorkScheduleService workScheduleService, ITenantContext tenantContext)
+        IOrganisationWorkScheduleService workScheduleService,
+        ILeaveCarryForwardRecordRepository carryForwardRepo, ITenantContext tenantContext)
     {
         _leaveRequestReadService = leaveRequestReadService;
         _holidayReadService = holidayReadService;
         _leavePolicyReadService = leavePolicyReadService;
         _employeeReadService = employeeReadService;
         _workScheduleService = workScheduleService;
+        _carryForwardRepo = carryForwardRepo;
         _tenantContext = tenantContext;
     }
 
@@ -64,6 +67,11 @@ public class GetLeaveBalanceQueryHandler : IRequestHandler<GetLeaveBalanceQuery,
         var approvedThisYear = allRequests.Where(r => r.Status == "Approved" && r.StartDate.Year == request.Year);
         var approvedPriorYear = allRequests.Where(r => r.Status == "Approved" && r.StartDate.Year == request.Year - 1);
 
+        // Prefer materialised carry-forward (locked in by year-end worker) over dynamic computation.
+        // If the worker has not yet run for this year, fall back to live calculation.
+        var storedRecords = await _carryForwardRepo.GetForEmployeeAsync(request.EmployeeId, request.Year, cancellationToken);
+        var storedByType = storedRecords.ToDictionary(r => r.LeaveType, r => r.CarriedForwardDays);
+
         return policies
             .Where(p => p.IsActive)
             .Select(policy =>
@@ -75,14 +83,23 @@ public class GetLeaveBalanceQueryHandler : IRequestHandler<GetLeaveBalanceQuery,
                     .Where(r => r.LeaveType == policy.Code)
                     .Sum(r => LeaveDayCalculator.CountChargeableDays(r.StartDate, r.EndDate, holidays, workingDays));
 
-                var carriedForward = 0;
-                if (eligibleForCarryForward && policy.CarryForwardLimit > 0)
+                int carriedForward;
+                if (storedByType.TryGetValue(policy.Code, out var stored))
+                {
+                    // Use locked-in carry-forward from the year-end worker run.
+                    carriedForward = stored;
+                }
+                else if (eligibleForCarryForward && policy.CarryForwardLimit > 0)
                 {
                     var usedPriorYear = approvedPriorYear
                         .Where(r => r.LeaveType == policy.Code)
                         .Sum(r => LeaveDayCalculator.CountChargeableDays(r.StartDate, r.EndDate, holidays, workingDays));
                     var priorYearRemaining = Math.Max(0, policy.AnnualDays - usedPriorYear);
                     carriedForward = Math.Min(policy.CarryForwardLimit, priorYearRemaining);
+                }
+                else
+                {
+                    carriedForward = 0;
                 }
 
                 return new LeaveBalanceDto(policy.Code, entitlement, carriedForward, usedDays, entitlement + carriedForward - usedDays);

@@ -1,10 +1,5 @@
 ﻿<div class="space-y-6">
-  <app-page-header title="My Payslips" subtitle="Your current payslip and full pay history, grouped by year.">
-    <app-button variant="secondary" (click)="openRevisionModal()">
-      <app-icon name="trending-up" [size]="3.5" />
-      Request salary revision
-    </app-button>
-  </app-page-header>
+  <app-page-header title="My Payslips" subtitle="Your current payslip and full pay history, grouped by year." />
 
   @if (loading()) {
     <app-card><app-skeleton [rows]="4" /></app-card>
@@ -274,64 +269,6 @@
     </div>
   }
 
-  @if (showRevisionModal()) {
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-sm" (click)="closeRevisionModal()">
-      <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
-        <div class="flex items-center gap-3 border-b border-border px-6 py-4">
-          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
-            <app-icon name="trending-up" [size]="4" />
-          </span>
-          <div>
-            <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Request salary revision</h2>
-            <p class="text-[11px] text-fg-muted">Propose new compensation — HR/Payroll will review your request.</p>
-          </div>
-        </div>
-
-        <div class="space-y-5 p-6">
-          @if (salaryStructure(); as s) {
-            <div class="rounded-lg border border-border bg-surface-hover/40 px-4 py-3 text-[13px]">
-              <p class="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">Current structure</p>
-              <div class="grid grid-cols-2 gap-x-4 gap-y-1">
-                <span class="text-fg-muted">Basic</span><span class="text-right text-fg">{{ s.basic | orgCurrency }}</span>
-                <span class="text-fg-muted">HRA</span><span class="text-right text-fg">{{ s.hra | orgCurrency }}</span>
-                <span class="text-fg-muted">Special allowance</span><span class="text-right text-fg">{{ s.specialAllowance | orgCurrency }}</span>
-                <span class="font-medium text-fg">Monthly gross</span><span class="text-right font-medium text-fg">{{ s.gross | orgCurrency }}</span>
-              </div>
-            </div>
-          }
-
-          <div class="grid gap-4 sm:grid-cols-3">
-            <app-input label="Proposed basic" type="number" [(ngModel)]="revisionForm.proposedBasic" name="revBasic" />
-            <app-input label="Proposed HRA" type="number" [(ngModel)]="revisionForm.proposedHra" name="revHra" />
-            <app-input label="Proposed special allow." type="number" [(ngModel)]="revisionForm.proposedSpecialAllowance" name="revSpecial" />
-          </div>
-
-          <div class="rounded-lg bg-surface-hover/40 px-4 py-2.5 text-[13px]">
-            <div class="flex justify-between font-medium">
-              <span class="text-fg-muted">Proposed monthly gross</span>
-              <span class="text-fg">{{ revisionProposedGross | orgCurrency }}</span>
-            </div>
-            <div class="mt-0.5 flex justify-between text-[11px]">
-              <span class="text-fg-muted">Annual</span>
-              <span class="text-fg">{{ revisionProposedGross * 12 | orgCurrency }}</span>
-            </div>
-          </div>
-
-          <app-input label="Effective from" type="date" [(ngModel)]="revisionForm.effectiveFrom" name="revEffectiveFrom" />
-          <app-input label="Reason" [(ngModel)]="revisionForm.reason" name="revReason" placeholder="e.g. Market correction, promotion, role change" />
-
-          @if (revisionError()) {
-            <p class="text-[13px] text-danger">{{ revisionError() }}</p>
-          }
-        </div>
-
-        <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
-          <app-button variant="secondary" (click)="closeRevisionModal()">Cancel</app-button>
-          <app-button [loading]="revisionSubmitting()" [disabled]="!revisionForm.reason.trim() || !revisionForm.effectiveFrom" (click)="submitRevision()">Submit request</app-button>
-        </div>
-      </div>
-    </div>
-  }
 
   @if (expandedPayslipId(); as payslipId) {
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="closePayslipDetail()">

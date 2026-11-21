@@ -21,6 +21,20 @@ public class PayrollRunRepository : IPayrollRunRepository
                 && r.Status != PayrollRunStatus.Reversed && r.Status != PayrollRunStatus.Discarded,
             cancellationToken);
 
+    public Task<bool> IsLockedForPeriod(int payPeriodMonth, int payPeriodYear, CancellationToken cancellationToken)
+        => _db.PayrollRuns.AnyAsync(
+            r => r.PayPeriodMonth == payPeriodMonth && r.PayPeriodYear == payPeriodYear
+                && r.Status == PayrollRunStatus.Completed && r.IsLocked,
+            cancellationToken);
+
+    public Task<PayrollRun?> GetCompletedForPeriod(int payPeriodMonth, int payPeriodYear, CancellationToken cancellationToken)
+        => _db.PayrollRuns
+            .Include(r => r.Items)
+            .FirstOrDefaultAsync(
+                r => r.PayPeriodMonth == payPeriodMonth && r.PayPeriodYear == payPeriodYear
+                    && r.Status == PayrollRunStatus.Completed,
+                cancellationToken);
+
     public Task Add(PayrollRun payrollRun, CancellationToken cancellationToken)
     {
         _db.PayrollRuns.Add(payrollRun);

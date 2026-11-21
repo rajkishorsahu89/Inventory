@@ -13,10 +13,11 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { ToastService } from '../../core/toast/toast.service';
-import { SalesService, SalesQuotation, CreateQuotationLineRequest } from './sales.service';
+import { SalesService, SalesQuotation, Customer, CreateQuotationLineRequest } from './sales.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
+import { AccountService } from '../../core/auth/account.service';
 
 @Component({
   selector: 'app-sales-quotations',
@@ -30,13 +31,18 @@ export class SalesQuotationsComponent implements OnInit {
   readonly orgCurrency = inject(OrgCurrencyService);
   private readonly inventoryService = inject(InventoryService);
   private readonly toast = inject(ToastService);
+  private readonly accountSvc = inject(AccountService);
+
+  currentUserName = signal('');
 
   quotations = signal<SalesQuotation[]>([]);
   products = signal<Product[]>([]);
+  customers = signal<Customer[]>([]);
   loading = signal(true);
   actingId = signal<string | null>(null);
   expandedId = signal<string | null>(null);
   search = signal('');
+  selectedQuotation = signal<SalesQuotation | null>(null);
 
   confirmReject = signal<SalesQuotation | null>(null);
   confirmConvert = signal<SalesQuotation | null>(null);
@@ -53,8 +59,13 @@ export class SalesQuotationsComponent implements OnInit {
     { value: '28', label: 'GST 28%' },
   ];
 
-  form = { customerName: '', customerEmail: '', customerPhone: '', expiryDate: '', notes: '' };
+  form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', expiryDate: '', notes: '', salesPerson: '' };
   formLines: { productId: string; productName: string; qty: number; unitPrice: number; taxRate: string }[] = [];
+
+  customerOptions = computed<SelectOption[]>(() => [
+    { value: '', label: '— Type manually or pick a customer —' },
+    ...this.customers().filter(c => c.isActive).map(c => ({ value: c.id, label: c.name })),
+  ]);
 
   productOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'Select product' },
@@ -77,17 +88,33 @@ export class SalesQuotationsComponent implements OnInit {
   );
 
   async ngOnInit() {
-    const [quotations, products] = await Promise.all([
+    const [quotations, products, customers] = await Promise.all([
       this.service.getQuotations(),
       this.inventoryService.getAll(),
+      this.service.getCustomers(),
     ]);
     this.quotations.set(quotations);
     this.products.set(products);
+    this.customers.set(customers);
     this.loading.set(false);
+    this.accountSvc.getProfile().then(p => this.currentUserName.set(`${p.firstName} ${p.lastName}`.trim())).catch(() => {});
+  }
+
+  pickCustomer(id: string) {
+    const c = this.customers().find(c => c.id === id);
+    if (c) {
+      this.form.customerName = c.name;
+      this.form.customerEmail = c.email ?? '';
+      this.form.customerPhone = c.phone ?? '';
+    } else {
+      this.form.customerName = '';
+      this.form.customerEmail = '';
+      this.form.customerPhone = '';
+    }
   }
 
   openCreate() {
-    this.form = { customerName: '', customerEmail: '', customerPhone: '', expiryDate: '', notes: '' };
+    this.form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', expiryDate: '', notes: '', salesPerson: this.currentUserName() };
     this.formLines = [{ productId: '', productName: '', qty: 1, unitPrice: 0, taxRate: '0' }];
     this.modalError.set('');
     this.showModal.set(true);
@@ -138,6 +165,7 @@ export class SalesQuotationsComponent implements OnInit {
         expiryDate: this.form.expiryDate || null,
         notes: this.form.notes || null,
         lines,
+        salesPerson: this.form.salesPerson.trim() || null,
       });
       this.quotations.set(await this.service.getQuotations());
       this.showModal.set(false);
@@ -145,16 +173,23 @@ export class SalesQuotationsComponent implements OnInit {
     this.saving.set(false);
   }
 
+  openDetail(q: SalesQuotation) { this.selectedQuotation.set(q); }
+  closeDetail() { this.selectedQuotation.set(null); }
+  refreshDetail(id: string) {
+    const updated = this.quotations().find(q => q.id === id);
+    if (updated) this.selectedQuotation.set(updated);
+  }
+
   async send(q: SalesQuotation) {
     this.actingId.set(q.id);
-    try { await this.service.sendQuotation(q.id); this.quotations.set(await this.service.getQuotations()); }
+    try { await this.service.sendQuotation(q.id); this.quotations.set(await this.service.getQuotations()); this.refreshDetail(q.id); }
     catch { this.toast.error('Failed to send quotation.'); }
     this.actingId.set(null);
   }
 
   async accept(q: SalesQuotation) {
     this.actingId.set(q.id);
-    try { await this.service.acceptQuotation(q.id); this.quotations.set(await this.service.getQuotations()); }
+    try { await this.service.acceptQuotation(q.id); this.quotations.set(await this.service.getQuotations()); this.refreshDetail(q.id); }
     catch { this.toast.error('Failed to accept quotation.'); }
     this.actingId.set(null);
   }
@@ -164,7 +199,7 @@ export class SalesQuotationsComponent implements OnInit {
     if (!q) return;
     this.confirmReject.set(null);
     this.actingId.set(q.id);
-    try { await this.service.rejectQuotation(q.id); this.quotations.set(await this.service.getQuotations()); }
+    try { await this.service.rejectQuotation(q.id); this.quotations.set(await this.service.getQuotations()); this.refreshDetail(q.id); }
     catch { this.toast.error('Failed to reject quotation.'); }
     this.actingId.set(null);
   }
@@ -174,7 +209,7 @@ export class SalesQuotationsComponent implements OnInit {
     if (!q) return;
     this.confirmConvert.set(null);
     this.actingId.set(q.id);
-    try { await this.service.convertQuotationToOrder(q.id); this.quotations.set(await this.service.getQuotations()); }
+    try { await this.service.convertQuotationToOrder(q.id); this.quotations.set(await this.service.getQuotations()); this.closeDetail(); }
     catch { this.toast.error('Failed to convert quotation.'); }
     this.actingId.set(null);
   }

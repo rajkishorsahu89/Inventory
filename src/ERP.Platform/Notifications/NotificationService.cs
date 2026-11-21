@@ -33,11 +33,12 @@ public class NotificationService : INotificationService
         }
     }
 
-    public async Task<IReadOnlyList<NotificationDto>> GetRecent(Guid userId, int take, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<NotificationDto>> GetRecent(Guid userId, int take, CancellationToken cancellationToken, IReadOnlySet<NotificationCategory>? excludedCategories = null)
     {
-        var rows = await _db.Notifications
-            .AsNoTracking()
-            .Where(n => n.UserId == userId)
+        var query = _db.Notifications.AsNoTracking().Where(n => n.UserId == userId);
+        if (excludedCategories?.Count > 0)
+            query = query.Where(n => !excludedCategories.Contains(n.Category));
+        var rows = await query
             .OrderByDescending(n => n.CreatedAt)
             .Take(take)
             .ToListAsync(cancellationToken);

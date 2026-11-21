@@ -12,18 +12,19 @@ public class SalesQuotation : Entity
     public DateTime? ExpiryDate { get; private set; }
     public string Status { get; private set; } = "Draft"; // Draft / Sent / Accepted / Rejected / Converted
     public string? Notes { get; private set; }
+    public string? SalesPerson { get; private set; }
     public List<SalesQuotationLine> Lines { get; private set; } = [];
 
     private SalesQuotation() { }
 
     public static SalesQuotation Create(Guid tenantId, string quoteNumber, string customerName,
-        string? customerEmail, string? customerPhone, DateTime? expiryDate, string? notes)
+        string? customerEmail, string? customerPhone, DateTime? expiryDate, string? notes, string? salesPerson = null)
         => new()
         {
             Id = Guid.NewGuid(), TenantId = tenantId, QuoteNumber = quoteNumber,
             CustomerName = customerName.Trim(), CustomerEmail = customerEmail?.Trim(),
             CustomerPhone = customerPhone?.Trim(), QuoteDate = DateTime.UtcNow,
-            ExpiryDate = expiryDate, Notes = notes?.Trim(),
+            ExpiryDate = expiryDate, Notes = notes?.Trim(), SalesPerson = salesPerson?.Trim(),
         };
 
     public void AddLine(Guid productId, string productName, int qty, decimal unitPrice, decimal taxRatePercent = 0m)

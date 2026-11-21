@@ -237,6 +237,43 @@
   </app-modal>
 }
 
+<!-- Supplier rating modal (after GRN confirm) -->
+@if (ratingGrn(); as rg) {
+  <app-modal title="Rate Supplier" (close)="skipRating()">
+    <p class="text-[13px] text-fg-muted mb-4">
+      How would you rate <strong>{{ rg.supplierName }}</strong> for this delivery?
+    </p>
+    <div class="flex flex-col gap-4">
+      <div>
+        <p class="mb-2 text-[11px] font-semibold uppercase tracking-[.06em] text-fg-muted">Score (1 = Poor · 5 = Excellent)</p>
+        <div class="flex gap-2">
+          @for (star of [1,2,3,4,5]; track star) {
+            <button
+              type="button"
+              class="w-10 h-10 rounded-lg border text-[18px] transition-colors"
+              [class.border-warning]="ratingForm.score >= star"
+              [class.bg-warning]="ratingForm.score >= star"
+              [class.text-white]="ratingForm.score >= star"
+              [class.border-border]="ratingForm.score < star"
+              [class.bg-surface-hover]="ratingForm.score < star"
+              [class.text-fg-muted]="ratingForm.score < star"
+              (click)="ratingForm.score = star"
+            >★</button>
+          }
+        </div>
+        @if (ratingForm.score > 0) {
+          <p class="mt-1 text-[11px] text-fg-muted">{{ ['','Poor','Fair','Good','Very Good','Excellent'][ratingForm.score] }}</p>
+        }
+      </div>
+      <app-input label="Comment (optional)" [(ngModel)]="ratingForm.comment" name="ratingComment" [multiline]="true" [rows]="2" placeholder="Notes on delivery quality, timing, etc." />
+    </div>
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="ratingSaving()" [disabled]="ratingForm.score < 1" (click)="submitRating()">Submit Rating</app-button>
+      <app-button variant="ghost" (click)="skipRating()">Skip</app-button>
+    </div>
+  </app-modal>
+}
+
 @if (autoInvoiceGrn()) {
   <app-modal title="Create Supplier Invoice?" (close)="autoInvoiceGrn.set(null)">
     <p class="text-[13px] text-fg-muted mb-4">

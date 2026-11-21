@@ -24,7 +24,8 @@ export type IconName =
   | 'save'
   | 'megaphone' | 'paper-airplane' | 'exclamation-circle'
   | 'chart-bar'
-  | 'align-left' | 'align-center' | 'align-right';
+  | 'align-left' | 'align-center' | 'align-right'
+  | 'lock' | 'lock-open';
 
 const PATHS: Record<IconName, string> = {
   home: 'M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25',
@@ -137,6 +138,8 @@ const PATHS: Record<IconName, string> = {
   'align-left':   'M3.75 6.75h16.5M3.75 12H12m-8.25 5.25h16.5',
   'align-center': 'M3.75 6.75h16.5M7.5 12h9m-12.75 5.25h16.5',
   'align-right':  'M3.75 6.75h16.5M12 12h8.25M3.75 17.25h16.5',
+  lock: 'M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z',
+  'lock-open': 'M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z',
 };
 
 @Component({

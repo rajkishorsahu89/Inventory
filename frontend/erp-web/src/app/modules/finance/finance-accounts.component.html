@@ -12,12 +12,9 @@
   <app-stat-card label="Total Liabilities" [value]="orgCurrency.abbr(totalLiabilities())" icon="banknote" tone="warning" />
 </div>
 
-<div class="flex gap-3">
-  <div class="flex-1">
-    <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search accounts…" />
-  </div>
+<app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search accounts…" [resultCount]="filtered().length">
   <app-select [(ngModel)]="typeFilter" [options]="typeFilterOptions" />
-</div>
+</app-table-toolbar>
 
 @if (loading()) {
   <app-skeleton [rows]="5" />
@@ -46,10 +43,15 @@
             <td class="px-4 py-3 text-fg-muted text-[11px] max-w-xs truncate">{{ a.description ?? '—' }}</td>
             <td class="px-4 py-3 text-right font-mono text-fg">{{ a.balance | orgCurrency:'1.0-0' }}</td>
             <td class="px-4 py-3 text-center">
-              <app-button variant="ghost"
-                (click)="toggle(a)" [loading]="actingId() === a.id">
-                {{ a.isActive ? 'Yes' : 'No' }}
-              </app-button>
+              @if (a.isActive) {
+                <app-button variant="ghost" size="sm" (click)="toggle(a)" [loading]="actingId() === a.id">
+                  <app-icon name="check-circle" [size]="3.5" class="text-success" /> Active
+                </app-button>
+              } @else {
+                <app-button variant="ghost" size="sm" (click)="toggle(a)" [loading]="actingId() === a.id">
+                  <app-icon name="x-circle" [size]="3.5" class="text-fg-muted" /> Inactive
+                </app-button>
+              }
             </td>
             <td class="px-4 py-3">
               <div class="flex gap-2 justify-end">

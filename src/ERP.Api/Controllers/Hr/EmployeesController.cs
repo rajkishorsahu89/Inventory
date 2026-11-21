@@ -25,6 +25,7 @@ using ERP.Modules.HR.Application.Employees.LinkEmployeeUser;
 using ERP.Modules.HR.Application.Employees.OffboardEmployee;
 using ERP.Modules.HR.Application.Employees.Dependents;
 using ERP.Modules.HR.Application.Employees.Nominations;
+using ERP.Modules.HR.Application.Employees.NoticePeriod;
 using ERP.Modules.HR.Application.Employees.PriorEmployment;
 using ERP.Modules.HR.Application.Employees.SetEmployeeProbation;
 using ERP.Modules.HR.Application.Employees.UpdateEmployee;
@@ -134,6 +135,28 @@ public class EmployeesController : ControllerBase
         await _mediator.Send(new ConfirmEmployeeCommand(id), cancellationToken);
         await _activityLogger.Record(
             _tenantContext.TenantId, _currentUserContext.UserId, "employee.confirmed", $"Confirmed employee {id} after probation.", cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("{id:guid}/notice-period")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> StartNoticePeriod(Guid id, StartNoticePeriodRequest body, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new StartNoticePeriodCommand(id, body.ResignationDate, body.NoticePeriodDays), cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "employee.notice_period_started",
+            $"Notice period started for employee {id}. LWD: {body.ResignationDate.AddDays(body.NoticePeriodDays)}.", cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}/notice-period")]
+    [RequirePermission("Employee.Update")]
+    public async Task<IActionResult> CancelNoticePeriod(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new CancelNoticePeriodCommand(id), cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "employee.notice_period_cancelled",
+            $"Notice period cancelled for employee {id}.", cancellationToken);
         return NoContent();
     }
 
@@ -492,6 +515,8 @@ public record AddDependentRequest(string Name, string Relationship, DateOnly? Da
 public record AddNominationRequest(string Name, string Relationship, decimal SharePercentage, string NominationType, DateOnly? DateOfBirth);
 
 public record SetProbationRequest(DateOnly? ProbationEndDate);
+
+public record StartNoticePeriodRequest(DateOnly ResignationDate, int NoticePeriodDays);
 
 public record CreateOnboardingTaskRequest(string Title, string Category, DateOnly? DueDate);
 

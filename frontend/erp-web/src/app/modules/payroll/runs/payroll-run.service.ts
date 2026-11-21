@@ -12,6 +12,7 @@ export interface PayrollRunSummary {
   runDate: string;
   employeeCount: number;
   totalNetPay: number;
+  isLocked: boolean;
 }
 
 export interface PayrollItem {
@@ -47,6 +48,8 @@ export interface PayrollRunDetail {
   runByUserId: string;
   approvedByUserId: string | null;
   approvedAt: string | null;
+  isLocked: boolean;
+  lockedAt: string | null;
   items: PayrollItem[];
 }
 
@@ -57,6 +60,24 @@ export interface RunPayrollRequest {
   reason?: string | null;
   employeeIds?: string[] | null;
   asOfDate?: string | null;
+}
+
+export interface PayrollSimulationItem {
+  employeeId: string;
+  employeeName: string;
+  gross: number;
+  pfEmployee: number;
+  esiEmployee: number;
+  taxDeducted: number;
+  professionalTax: number;
+  loanDeduction: number;
+  reimbursementAmount: number;
+  bonusAmount: number;
+  lopDeduction: number;
+  lopDays: number;
+  gratuityAmount: number;
+  leaveEncashmentAmount: number;
+  netPay: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -86,6 +107,18 @@ export class PayrollRunService {
 
   discard(id: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/discard`, {}));
+  }
+
+  simulate(payPeriodMonth: number, payPeriodYear: number, runType = 'Regular', employeeIds?: string[]): Promise<PayrollSimulationItem[]> {
+    return firstValueFrom(this.http.post<PayrollSimulationItem[]>(`${this.baseUrl}/simulate`, { payPeriodMonth, payPeriodYear, runType, employeeIds }));
+  }
+
+  lock(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/lock`, {}));
+  }
+
+  unlock(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/${id}/unlock`, {}));
   }
 
   async downloadRegisterCsv(id: string, fileName: string): Promise<void> {

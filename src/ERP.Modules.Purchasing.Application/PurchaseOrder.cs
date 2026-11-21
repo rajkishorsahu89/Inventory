@@ -11,6 +11,8 @@ public class PurchaseOrder : Entity
     public DateTime OrderDate { get; private set; }
     public DateTime? ExpectedDate { get; private set; }
     public string? Notes { get; private set; }
+    public DateTime? AcknowledgedAt { get; private set; }
+    public string? AcknowledgementNote { get; private set; }
     // ISO 4217 code (e.g. "USD"). Amounts on lines are in this currency.
     public string Currency { get; private set; } = "INR";
     // Units of org base-currency per 1 unit of Currency. 1.0 when same currency.
@@ -36,6 +38,15 @@ public class PurchaseOrder : Entity
     public void PartiallyReceive() { if (Status == "Approved") Status = "PartiallyReceived"; }
     public void Receive() { if (Status is "Approved" or "PartiallyReceived") Status = "Received"; }
     public void Cancel() { if (Status is "Draft" or "Submitted") Status = "Cancelled"; }
+
+    public void Acknowledge(string? note)
+    {
+        if (Status is "Submitted" or "Approved")
+        {
+            AcknowledgedAt = DateTime.UtcNow;
+            AcknowledgementNote = note?.Trim();
+        }
+    }
 }
 
 public class PurchaseOrderLine : Entity

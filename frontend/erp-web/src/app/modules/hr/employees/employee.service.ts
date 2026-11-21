@@ -48,6 +48,9 @@ export interface Employee {
   bankIfscCode: string | null;
   bankAccountHolderName: string | null;
   hasPhoto: boolean;
+  resignationDate: string | null;
+  noticePeriodDays: number | null;
+  lastWorkingDay: string | null;
 }
 
 export interface UpdatePersonalDetailsRequest {
@@ -443,5 +446,13 @@ export class EmployeeService {
 
   deleteCertification(id: string, certificationId: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${id}/certifications/${certificationId}`));
+  }
+
+  startNoticePeriod(employeeId: string, resignationDate: string, noticePeriodDays: number): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${employeeId}/notice-period`, { resignationDate, noticePeriodDays }));
+  }
+
+  cancelNoticePeriod(employeeId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${employeeId}/notice-period`));
   }
 }

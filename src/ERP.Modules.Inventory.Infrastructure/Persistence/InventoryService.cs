@@ -709,8 +709,8 @@ public class InventoryService : IInventoryService
 
         return products.Select(p =>
         {
-            lastMovementMap.TryGetValue(p.Id, out var lastDate);
-            var days = lastDate.HasValue ? (int)(now - lastDate.Value).TotalDays : 999;
+            var hasMovement = lastMovementMap.TryGetValue(p.Id, out var lastDate);
+            var days = hasMovement ? (int)(now - lastDate).TotalDays : 999;
             var bucket = days <= 30 ? "0-30 days"
                 : days <= 60 ? "31-60 days"
                 : days <= 90 ? "61-90 days"

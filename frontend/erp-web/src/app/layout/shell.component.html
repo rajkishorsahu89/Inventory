@@ -165,7 +165,7 @@
   <div class="flex min-h-0 min-w-0 flex-1 flex-col print:overflow-visible">
 
     <!-- Topbar -->
-    <header class="relative z-10 grid h-[68px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border bg-surface/90 px-4 shadow-[var(--shadow-xs)] backdrop-blur-sm print:hidden lg:px-6">
+    <header class="relative z-30 grid h-[68px] shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-border bg-surface/90 px-4 shadow-[var(--shadow-xs)] backdrop-blur-sm print:hidden lg:px-6">
       <div class="relative flex items-center gap-2">
         <!-- Mobile menu toggle -->
         <button
@@ -248,7 +248,7 @@
 
           @if (switcherOpen()) {
             <div class="fixed inset-0 z-40" (click)="closeSwitcher()"></div>
-            <div class="absolute left-0 top-full z-50 mt-2 w-[228px] rounded-2xl border border-border bg-surface-raised p-2 shadow-[var(--shadow-raised)]">
+            <div class="fixed left-4 top-[72px] z-[300] w-[228px] rounded-2xl border border-border bg-surface-raised p-2 shadow-[var(--shadow-raised)] lg:left-6">
               <!-- 3-col module grid -->
               <div class="grid grid-cols-3 gap-1">
                 @for (m of visibleModules(); track m.code) {

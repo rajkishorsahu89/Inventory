@@ -41,4 +41,7 @@ public record EmployeeDto(
     string? BankAccountNumber,
     string? BankIfscCode,
     string? BankAccountHolderName,
-    bool HasPhoto);
+    bool HasPhoto,
+    DateOnly? ResignationDate = null,
+    int? NoticePeriodDays = null,
+    DateOnly? LastWorkingDay = null);

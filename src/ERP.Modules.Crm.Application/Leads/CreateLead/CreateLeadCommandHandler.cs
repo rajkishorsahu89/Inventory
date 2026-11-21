@@ -27,7 +27,7 @@ public class CreateLeadCommandHandler : IRequestHandler<CreateLeadCommand, Guid>
         // adding their own lead), and still reassignable afterward via Reassign.
         var lead = Lead.Create(
             _tenantContext.TenantId, request.FirstName, request.LastName, request.Company, request.Email, request.Phone, request.Source,
-            _currentUserContext.UserId);
+            _currentUserContext.UserId, request.CampaignName);
 
         await _leadRepository.Add(lead, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

@@ -25,6 +25,10 @@ public static class EmailTemplateCatalog
     public const string PurchaseOrderSent        = "purchase-order-sent";
     public const string ContractSent             = "contract-sent";
     public const string ContractSigningLink      = "contract-signing-link";
+    public const string DunningNotice            = "dunning-notice";
+    public const string TicketAssigned          = "ticket-assigned";
+    public const string TicketUpdated           = "ticket-updated";
+    public const string NoticePeriodStarted     = "notice-period-started";
 
     // ── Template loading ──────────────────────────────────────────────────
     // Loads an embedded HTML file from Email/Templates/ by its code name.
@@ -112,7 +116,31 @@ public static class EmailTemplateCatalog
             "Contract signature request",
             "Action Required: Please sign contract {{ ContractNumber }} — {{ CompanyName }}",
             LoadAndWrap(ContractSigningLink),
-            ["ContractNumber", "ContractTitle", "PartyName", "SigningUrl", "CompanyName", "SenderName"])
+            ["ContractNumber", "ContractTitle", "PartyName", "SigningUrl", "CompanyName", "SenderName"]),
+
+        new(DunningNotice,
+            "Dunning notice (payment reminder)",
+            "Payment Reminder: {{ InvoiceNumber }} — {{ LevelLabel }} — {{ CompanyName }}",
+            LoadAndWrap(DunningNotice),
+            ["CustomerName", "InvoiceNumber", "DueDate", "DaysOverdue", "OutstandingAmount", "LevelLabel", "CompanyName", "SenderName"]),
+
+        new(TicketAssigned,
+            "Support ticket assigned",
+            "Ticket {{ TicketNumber }} assigned to you — {{ CompanyName }}",
+            LoadAndWrap(TicketAssigned),
+            ["AssigneeName", "AssignedBy", "TicketNumber", "CustomerName", "Subject", "Priority", "TicketUrl", "CompanyName", "SenderName"]),
+
+        new(TicketUpdated,
+            "Support ticket updated",
+            "Update on ticket {{ TicketNumber }}: {{ UpdateType }} — {{ CompanyName }}",
+            LoadAndWrap(TicketUpdated),
+            ["RecipientName", "TicketNumber", "CustomerName", "Subject", "Status", "UpdateType", "UpdatedBy", "Comment", "TicketUrl", "CompanyName", "SenderName"]),
+
+        new(NoticePeriodStarted,
+            "Notice period recorded",
+            "Your notice period has been recorded – LWD {{ LastWorkingDay }}",
+            LoadAndWrap(NoticePeriodStarted),
+            ["FirstName", "ResignationDate", "NoticePeriodDays", "LastWorkingDay", "SenderName"])
     ];
 
     public static EmailTemplateDefinition Get(string code)

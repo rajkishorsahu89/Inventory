@@ -66,6 +66,98 @@
       @if (error()) {
         <p class="mt-5 text-[13px] text-danger">{{ error() }}</p>
       }
+
+      <div class="mt-6 flex items-center gap-3 border-t border-border pt-5">
+        <app-button type="button" variant="secondary" [loading]="previewing()" (click)="preview()">Preview</app-button>
+        <span class="text-[12px] text-fg-muted">See estimated pay slips before committing.</span>
+      </div>
     </form>
   </app-card>
+
+  @if (previewing()) {
+    <app-card class="mt-6">
+      <div class="p-6">
+        <p class="mb-4 text-[13px] font-medium text-fg">Generating preview…</p>
+        <div class="space-y-2">
+          @for (i of [1,2,3,4,5]; track i) {
+            <app-skeleton class="h-9 w-full rounded" />
+          }
+        </div>
+      </div>
+    </app-card>
+  }
+
+  @if (simulation(); as rows) {
+    <app-card class="mt-6">
+      <div class="p-6">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h3 class="text-[13px] font-semibold text-fg">Payroll Preview — {{ monthName(form.month) }} {{ form.year }}</h3>
+            <p class="mt-0.5 text-[12px] text-fg-muted">{{ rows.length }} employee{{ rows.length !== 1 ? 's' : '' }} · no changes saved</p>
+          </div>
+          <div class="text-right">
+            <p class="text-[11px] uppercase tracking-wider text-fg-muted">Total net pay</p>
+            <p class="text-[15px] font-semibold text-fg">{{ simulationTotalNet | orgCurrency }}</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border text-left text-[11px] uppercase tracking-wider text-fg-muted">
+                <th class="pb-2 pr-4 font-medium">Employee</th>
+                <th class="pb-2 pr-4 text-right font-medium">Gross</th>
+                <th class="pb-2 pr-4 text-right font-medium">PF</th>
+                <th class="pb-2 pr-4 text-right font-medium">ESI</th>
+                <th class="pb-2 pr-4 text-right font-medium">TDS</th>
+                <th class="pb-2 pr-4 text-right font-medium">PT</th>
+                @if (simulationHasLop) {
+                  <th class="pb-2 pr-4 text-right font-medium">LOP</th>
+                }
+                @if (simulationHasBonus) {
+                  <th class="pb-2 pr-4 text-right font-medium">Bonus</th>
+                }
+                <th class="pb-2 text-right font-medium">Net Pay</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (row of rows; track row.employeeId) {
+                <tr class="text-fg">
+                  <td class="py-2.5 pr-4">{{ row.employeeName }}</td>
+                  <td class="py-2.5 pr-4 text-right">{{ row.gross | orgCurrency }}</td>
+                  <td class="py-2.5 pr-4 text-right text-fg-muted">{{ row.pfEmployee | orgCurrency }}</td>
+                  <td class="py-2.5 pr-4 text-right text-fg-muted">{{ row.esiEmployee | orgCurrency }}</td>
+                  <td class="py-2.5 pr-4 text-right text-fg-muted">{{ row.taxDeducted | orgCurrency }}</td>
+                  <td class="py-2.5 pr-4 text-right text-fg-muted">{{ row.professionalTax | orgCurrency }}</td>
+                  @if (simulationHasLop) {
+                    <td class="py-2.5 pr-4 text-right text-fg-muted">
+                      @if (row.lopDays > 0) { {{ row.lopDeduction | orgCurrency }} <span class="text-[11px]">({{ row.lopDays }}d)</span> }
+                      @else { — }
+                    </td>
+                  }
+                  @if (simulationHasBonus) {
+                    <td class="py-2.5 pr-4 text-right">
+                      @if (row.bonusAmount > 0) { {{ row.bonusAmount | orgCurrency }} }
+                      @else { — }
+                    </td>
+                  }
+                  <td class="py-2.5 text-right font-medium">{{ row.netPay | orgCurrency }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="border-t-2 border-border text-fg">
+                <td class="pt-3 pr-4 text-[12px] font-semibold">Total</td>
+                <td class="pt-3 pr-4 text-right text-[12px] font-semibold">{{ simulationTotalGross | orgCurrency }}</td>
+                <td colspan="4" class="pt-3 pr-4"></td>
+                @if (simulationHasLop) { <td class="pt-3 pr-4"></td> }
+                @if (simulationHasBonus) { <td class="pt-3 pr-4"></td> }
+                <td class="pt-3 text-right text-[13px] font-semibold text-primary">{{ simulationTotalNet | orgCurrency }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </app-card>
+  }
 </div>

@@ -117,6 +117,12 @@ public class FinanceService : IFinanceService
             .SingleOrDefaultAsync(j => j.Id == id, ct)
             ?? throw new InvalidOperationException("Journal entry not found.");
 
+        var period = await _db.FinancialPeriods.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Year == entry.EntryDate.Year && p.Month == entry.EntryDate.Month, ct);
+        if (period is { IsClosed: true })
+            throw new InvalidOperationException(
+                $"Financial period {entry.EntryDate:MMM yyyy} is closed. Reopen it before posting journal entries.");
+
         if (entry.TotalDebit > ApprovalThreshold && entry.ApprovalStatus == "None")
         {
             entry.SubmitForApproval();
@@ -461,6 +467,21 @@ public class FinanceService : IFinanceService
             .OrderByDescending(p => p.Year).ThenByDescending(p => p.Month)
             .ToListAsync(ct);
         return rows.Select(p => new FinancialPeriodDto(p.Id, p.Year, p.Month, p.IsClosed, p.ClosedAt, p.ClosedBy)).ToList();
+    }
+
+    public async Task GeneratePeriods(Guid tenantId, int year, CancellationToken ct)
+    {
+        var existing = await _db.FinancialPeriods
+            .Where(p => p.Year == year)
+            .Select(p => p.Month)
+            .ToListAsync(ct);
+        var existingSet = new HashSet<int>(existing);
+        for (int m = 1; m <= 12; m++)
+        {
+            if (!existingSet.Contains(m))
+                _db.FinancialPeriods.Add(FinancialPeriod.Create(tenantId, year, m));
+        }
+        await _db.SaveChangesAsync(ct);
     }
 
     public async Task CloseFinancialPeriod(Guid tenantId, int year, int month, string closedBy, CancellationToken ct)

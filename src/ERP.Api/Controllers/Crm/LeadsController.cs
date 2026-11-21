@@ -127,9 +127,25 @@ public class LeadsController : ControllerBase
     public async Task<IActionResult> Update(Guid id, UpdateLeadRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(
-            new UpdateLeadCommand(id, body.FirstName, body.LastName, body.Company, body.Email, body.Phone, body.Source),
+            new UpdateLeadCommand(id, body.FirstName, body.LastName, body.Company, body.Email, body.Phone, body.Source, body.CampaignName),
             cancellationToken);
         return NoContent();
+    }
+
+    // Returns up to 5 leads that share the same email or phone so the caller can
+    // warn the user before creating a duplicate. Email match is exact (case-insensitive);
+    // phone match is exact. Either param may be omitted — both empty returns nothing.
+    [HttpGet("check-duplicate")]
+    [RequirePermission("Lead.View")]
+    public async Task<ActionResult<IReadOnlyList<LeadDto>>> CheckDuplicate(
+        [FromQuery] string? email, [FromQuery] string? phone, CancellationToken cancellationToken)
+    {
+        var all = await _mediator.Send(new GetLeadsQuery(), cancellationToken);
+        var matches = all.Where(l =>
+            (!string.IsNullOrWhiteSpace(email) && string.Equals(l.Email, email.Trim(), StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrWhiteSpace(phone) && l.Phone != null && l.Phone == phone.Trim()))
+            .Take(5).ToList();
+        return Ok(matches);
     }
 
     [HttpPost("{id:guid}/contact")]
@@ -216,7 +232,7 @@ public class LeadsController : ControllerBase
 
 public record ConvertLeadRequest(string OpportunityTitle, decimal EstimatedValue, DateOnly? ExpectedCloseDate);
 
-public record UpdateLeadRequest(string FirstName, string LastName, string Company, string Email, string? Phone, LeadSource Source);
+public record UpdateLeadRequest(string FirstName, string LastName, string Company, string Email, string? Phone, LeadSource Source, string? CampaignName = null);
 
 public record LogLeadActivityRequest(ActivityType Type, string Notes, DateTime OccurredAt);
 

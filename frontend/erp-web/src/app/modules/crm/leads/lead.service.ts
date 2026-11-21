@@ -17,6 +17,7 @@ export interface Lead {
   createdAt: string;
   ownerId: string | null;
   followUpAt: string | null;
+  campaignName: string | null;
 }
 
 export interface LeadBroadcast {
@@ -48,6 +49,7 @@ export interface CreateLeadRequest {
   email: string;
   phone: string | null;
   source: LeadSource;
+  campaignName?: string | null;
 }
 
 export interface ConvertLeadRequest {
@@ -124,6 +126,13 @@ export class LeadService {
 
   update(id: string, request: CreateLeadRequest): Promise<void> {
     return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}`, request));
+  }
+
+  checkDuplicate(email: string, phone?: string | null): Promise<Lead[]> {
+    const params: Record<string, string> = {};
+    if (email) params['email'] = email;
+    if (phone) params['phone'] = phone;
+    return firstValueFrom(this.http.get<Lead[]>(`${this.baseUrl}/check-duplicate`, { params }));
   }
 
   markContacted(id: string): Promise<void> {

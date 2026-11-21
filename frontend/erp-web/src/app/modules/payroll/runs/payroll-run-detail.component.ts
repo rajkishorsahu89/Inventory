@@ -140,6 +140,7 @@ export class PayrollRunDetailComponent implements OnInit {
   approving = signal(false);
   reversing = signal(false);
   discarding = signal(false);
+  locking = signal(false);
   showReverseForm = signal(false);
   showDiscardConfirm = signal(false);
   reverseReason = '';
@@ -274,6 +275,26 @@ export class PayrollRunDetailComponent implements OnInit {
       this.toast.error('Could not discard this payroll run.');
     } finally {
       this.discarding.set(false);
+    }
+  }
+
+  async toggleLock(): Promise<void> {
+    const run = this.run();
+    if (!run) return;
+    this.locking.set(true);
+    try {
+      if (run.isLocked) {
+        await this.payrollRunService.unlock(run.id);
+        this.toast.success('Pay period unlocked.');
+      } else {
+        await this.payrollRunService.lock(run.id);
+        this.toast.success('Pay period locked. No new runs can be started for this period.');
+      }
+      await this.load(run.id);
+    } catch {
+      this.toast.error(run.isLocked ? 'Could not unlock this pay period.' : 'Could not lock this pay period.');
+    } finally {
+      this.locking.set(false);
     }
   }
 

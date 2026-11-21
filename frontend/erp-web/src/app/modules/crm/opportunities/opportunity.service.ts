@@ -52,10 +52,19 @@ export interface PipelineStageSummary {
   totalValue: number;
 }
 
+export interface StageExitCriteriaItem {
+  id: string;
+  stage: string;
+  itemText: string;
+  isRequired: boolean;
+  sortOrder: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class OpportunityService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${API_BASE_URL}/api/crm/opportunities`;
+  private readonly pipelineUrl = `${API_BASE_URL}/api/crm/pipeline`;
 
   getAll(): Promise<Opportunity[]> {
     return firstValueFrom(this.http.get<Opportunity[]>(this.baseUrl));
@@ -103,5 +112,9 @@ export class OpportunityService {
 
   reassign(id: string, newOwnerId: string | null): Promise<void> {
     return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${id}/owner`, { newOwnerId }));
+  }
+
+  getStageExitCriteria(stage: string): Promise<StageExitCriteriaItem[]> {
+    return firstValueFrom(this.http.get<StageExitCriteriaItem[]>(`${this.pipelineUrl}/stage-exit-criteria`, { params: { stage } }));
   }
 }

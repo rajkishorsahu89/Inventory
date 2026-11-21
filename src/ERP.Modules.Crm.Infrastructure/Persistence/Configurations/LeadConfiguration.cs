@@ -17,6 +17,7 @@ public class LeadConfiguration : IEntityTypeConfiguration<Lead>
         builder.Property(l => l.Phone).HasMaxLength(30);
         builder.Property(l => l.Source).HasConversion<string>().HasMaxLength(20);
         builder.Property(l => l.Status).HasConversion<string>().HasMaxLength(20);
+        builder.Property(l => l.CampaignName).HasMaxLength(200);
 
         builder.HasIndex(l => l.TenantId);
     }

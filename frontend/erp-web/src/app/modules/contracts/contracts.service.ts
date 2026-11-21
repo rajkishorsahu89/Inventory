@@ -5,6 +5,7 @@ import { API_BASE_URL } from '../../core/api/api.config';
 
 export interface SignRequest { signatureType: string | null; signatureName: string | null; signatureData: string | null; }
 export interface PartyItem { id: string; name: string; }
+export interface SalesOrderItem { id: string; name: string; }
 
 export interface ContractLine { id: string; description: string; qty: number; unitPrice: number; amount: number; }
 export interface PublicContract {
@@ -58,6 +59,26 @@ export interface CreateContractTemplateRequest {
   lines: ContractLineRequest[];
 }
 
+export interface ContractAmendment {
+  id: string; versionNumber: number; description: string;
+  changeType: string; amendedBy: string | null; amendedAt: string;
+}
+export interface AmendContractRequest {
+  description: string; changeType: string; amendedBy: string | null;
+  title: string | null; notes: string | null; value: number | null; endDate: string | null;
+}
+export interface ContractClause {
+  id: string; title: string; content: string; category: string; createdAt: string;
+}
+export interface SaveClauseRequest { title: string; content: string; category: string; }
+export interface BulkPartyRequest { partyId: string | null; partyName: string; }
+export interface BulkCreateContractsRequest {
+  templateId: string | null; contractType: string; startDate: string;
+  endDate: string | null; value: number; renewalAlertDays: number;
+  notes: string | null; partyType: string;
+  parties: BulkPartyRequest[]; lines: ContractLineRequest[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class ContractsService {
   private http = inject(HttpClient);
@@ -73,6 +94,11 @@ export class ContractsService {
   renew(id: string) { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/api/contracts/${id}/renew`, {})); }
   getHistory(id: string) { return firstValueFrom(this.http.get<ContractHistoryEntry[]>(`${this.base}/api/contracts/${id}/history`)); }
   getRenewalDue(days = 30) { return firstValueFrom(this.http.get<ContractSummary[]>(`${this.base}/api/contracts/renewal-due?withinDays=${days}`)); }
+
+  async getSalesOrders(): Promise<SalesOrderItem[]> {
+    const list = await firstValueFrom(this.http.get<{ id: string; soNumber: string; customerName: string }[]>(`${this.base}/api/sales/orders`));
+    return list.map(o => ({ id: o.id, name: `${o.soNumber} — ${o.customerName}` }));
+  }
 
   getCustomers() { return firstValueFrom(this.http.get<PartyItem[]>(`${this.base}/api/sales/customers`)); }
   getSuppliers() { return firstValueFrom(this.http.get<PartyItem[]>(`${this.base}/api/purchasing/suppliers`)); }
@@ -135,4 +161,21 @@ export class ContractsService {
   createTemplate(r: CreateContractTemplateRequest) { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/api/contract-templates`, r)); }
   updateTemplate(id: string, r: CreateContractTemplateRequest) { return firstValueFrom(this.http.put(`${this.base}/api/contract-templates/${id}`, r)); }
   deleteTemplate(id: string) { return firstValueFrom(this.http.delete(`${this.base}/api/contract-templates/${id}`)); }
+
+  // Amendments
+  getAmendments(id: string) { return firstValueFrom(this.http.get<ContractAmendment[]>(`${this.base}/api/contracts/${id}/amendments`)); }
+  amendContract(id: string, r: AmendContractRequest) { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/api/contracts/${id}/amend`, r)); }
+
+  // Clause library
+  getClauses() { return firstValueFrom(this.http.get<ContractClause[]>(`${this.base}/api/contracts/clauses`)); }
+  createClause(r: SaveClauseRequest) { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/api/contracts/clauses`, r)); }
+  updateClause(id: string, r: SaveClauseRequest) { return firstValueFrom(this.http.put(`${this.base}/api/contracts/clauses/${id}`, r)); }
+  deleteClause(id: string) { return firstValueFrom(this.http.delete(`${this.base}/api/contracts/clauses/${id}`)); }
+
+  // Bulk generation
+  bulkCreate(r: BulkCreateContractsRequest) { return firstValueFrom(this.http.post<{ count: number; ids: string[] }>(`${this.base}/api/contracts/bulk`, r)); }
+
+  // Integration
+  createFromSalesOrder(orderId: string) { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/api/contracts/from-sales-order/${orderId}`, {})); }
+  createFromEmployee(employeeId: string) { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/api/contracts/from-employee/${employeeId}`, {})); }
 }

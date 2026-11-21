@@ -27,6 +27,12 @@ public class Lead : Entity
     public Guid? OwnerId { get; private set; }
     public DateTime? FollowUpAt { get; private set; }
 
+    // Optional free-text campaign / UTM source that brought in this lead —
+    // e.g. "Google Ads - Q4 2026", "Trade Show Mumbai", "Partner: Infosys".
+    // Carried forward when the lead converts to a Contact/Opportunity so
+    // sales reports can attribute won revenue back to the originating campaign.
+    public string? CampaignName { get; private set; }
+
     private Lead()
     {
         // EF Core
@@ -34,7 +40,7 @@ public class Lead : Entity
 
     public static Lead Create(
         Guid tenantId, string firstName, string lastName, string company, string email, string? phone, LeadSource source,
-        Guid? ownerId = null)
+        Guid? ownerId = null, string? campaignName = null)
     {
         if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName))
             throw new DomainException("First and last name are required.");
@@ -53,7 +59,8 @@ public class Lead : Entity
             Source = source,
             Status = LeadStatus.New,
             CreatedAt = DateTime.UtcNow,
-            OwnerId = ownerId
+            OwnerId = ownerId,
+            CampaignName = string.IsNullOrWhiteSpace(campaignName) ? null : campaignName.Trim()
         };
     }
 
@@ -64,7 +71,7 @@ public class Lead : Entity
     // Converted: per the class comment, a converted lead is a historical record
     // from that point on (the real, current data now lives on the Contact it
     // produced).
-    public void Update(string firstName, string lastName, string company, string email, string? phone, LeadSource source)
+    public void Update(string firstName, string lastName, string company, string email, string? phone, LeadSource source, string? campaignName = null)
     {
         if (Status == LeadStatus.Converted)
             throw new DomainException("Cannot edit a lead that has already been converted.");
@@ -79,6 +86,7 @@ public class Lead : Entity
         Email = email;
         Phone = phone;
         Source = source;
+        CampaignName = string.IsNullOrWhiteSpace(campaignName) ? null : campaignName.Trim();
     }
 
     public void MarkContacted()

@@ -1,0 +1,104 @@
+<div class="space-y-6">
+  <app-page-header title="Purchase Budget vs Actual" subtitle="Track planned spend against actual supplier invoices.">
+    <app-select [options]="yearOptions()" [ngModel]="String(year())" name="yr" (ngModelChange)="changeYear($event)" style="min-width:90px" />
+  </app-page-header>
+
+  @if (loading()) {
+    <app-skeleton [rows]="12" />
+  } @else if (!summary()) {
+    <app-empty-state icon="bar-chart" title="No budget data" description="Set monthly budgets to track purchasing spend." />
+  } @else {
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <app-stat-card label="Annual Budget" [value]="summary()!.totalBudget | orgCurrency:'1.0-0'" icon="target" tone="primary" />
+      <app-stat-card label="YTD Actual" [value]="summary()!.totalActual | orgCurrency:'1.0-0'" icon="trending-up" tone="accent" />
+      <app-stat-card label="Over Budget" [value]="overBudgetCount()" icon="alert-triangle" tone="warning" />
+    </div>
+
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface">
+      <table class="w-full text-[13px]">
+        <thead>
+          <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+            <th class="px-4 py-3 text-left">Month</th>
+            <th class="px-4 py-3 text-right">Budget</th>
+            <th class="px-4 py-3 text-right">Actual</th>
+            <th class="px-4 py-3 text-right">Variance</th>
+            <th class="px-4 py-3 text-left min-w-[120px]">Usage</th>
+            <th class="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @for (row of summary()!.months; track row.month) {
+            <tr class="hover:bg-surface-hover">
+              <td class="px-4 py-3 font-medium text-fg">{{ monthNames[row.month] }}</td>
+              <td class="px-4 py-3 text-right text-fg-muted">
+                @if (row.budgetAmount > 0) { {{ row.budgetAmount | orgCurrency:'1.0-0' }} }
+                @else { <span class="text-fg-subtle text-[11px]">—</span> }
+              </td>
+              <td class="px-4 py-3 text-right font-semibold text-fg">
+                @if (row.actualAmount > 0) { {{ row.actualAmount | orgCurrency:'1.0-0' }} }
+                @else { <span class="text-fg-subtle text-[11px]">—</span> }
+              </td>
+              <td class="px-4 py-3 text-right text-[12px]">
+                @if (row.budgetAmount > 0) {
+                  <span [class.text-success]="row.variance >= 0"
+                        [class.text-danger]="row.variance < 0">
+                    {{ row.variance >= 0 ? '+' : '' }}{{ row.variance | orgCurrency:'1.0-0' }}
+                  </span>
+                } @else {
+                  <span class="text-fg-subtle">—</span>
+                }
+              </td>
+              <td class="px-4 py-3">
+                @if (row.budgetAmount > 0) {
+                  <div class="flex items-center gap-2">
+                    <div class="flex-1 h-1.5 bg-border rounded-full overflow-hidden">
+                      <div class="h-full rounded-full transition-all"
+                           [style.width.%]="Math.min(pct(row.actualAmount, row.budgetAmount), 100)"
+                           [class.bg-success]="pct(row.actualAmount, row.budgetAmount) <= 90"
+                           [class.bg-warning]="pct(row.actualAmount, row.budgetAmount) > 90 && pct(row.actualAmount, row.budgetAmount) <= 100"
+                           [class.bg-danger]="pct(row.actualAmount, row.budgetAmount) > 100">
+                      </div>
+                    </div>
+                    <span class="text-[11px] text-fg-muted w-8 text-right">{{ pct(row.actualAmount, row.budgetAmount) }}%</span>
+                  </div>
+                }
+              </td>
+              <td class="px-4 py-3 text-right">
+                <app-button variant="ghost" size="md" (click)="openEdit(row.month, row.budgetAmount)">
+                  <app-icon name="edit" [size]="3.5" />
+                  Set
+                </app-button>
+              </td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr class="border-t-2 border-border bg-surface-hover">
+            <td class="px-4 py-3 font-bold text-fg">Total</td>
+            <td class="px-4 py-3 text-right font-bold text-fg">{{ summary()!.totalBudget | orgCurrency:'1.0-0' }}</td>
+            <td class="px-4 py-3 text-right font-bold text-fg">{{ summary()!.totalActual | orgCurrency:'1.0-0' }}</td>
+            <td class="px-4 py-3 text-right font-bold"
+                [class.text-success]="summary()!.totalBudget - summary()!.totalActual >= 0"
+                [class.text-danger]="summary()!.totalBudget - summary()!.totalActual < 0">
+              {{ summary()!.totalBudget - summary()!.totalActual >= 0 ? '+' : '' }}{{ (summary()!.totalBudget - summary()!.totalActual) | orgCurrency:'1.0-0' }}
+            </td>
+            <td colspan="2"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  }
+</div>
+
+@if (showModal()) {
+  <app-modal [title]="'Budget — ' + monthNames[editingMonth()!] + ' ' + year()" (close)="showModal.set(false)">
+    <div class="grid gap-3">
+      <app-input label="Budget Amount" type="number" [(ngModel)]="form.amount" name="amount" />
+      <app-input label="Notes" [(ngModel)]="form.notes" name="notes" />
+    </div>
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="saving()" (click)="save()">Save Budget</app-button>
+      <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
+    </div>
+  </app-modal>
+}

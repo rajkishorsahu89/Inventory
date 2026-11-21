@@ -8,4 +8,5 @@ public record PayrollRunSummaryDto(
     string RunType,
     DateTime RunDate,
     int EmployeeCount,
-    decimal TotalNetPay);
+    decimal TotalNetPay,
+    bool IsLocked = false);

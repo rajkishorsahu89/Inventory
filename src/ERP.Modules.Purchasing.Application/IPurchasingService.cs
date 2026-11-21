@@ -1,6 +1,17 @@
 namespace ERP.Modules.Purchasing.Application;
 
-public record SupplierDto(Guid Id, string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
+public record SupplierDto(Guid Id, string Name, string? Email, string? Phone, string? ContactPerson, string? Address, double? AverageRating = null, int RatingCount = 0);
+
+public record SupplierRatingDto(Guid Id, Guid SupplierId, string SupplierName, Guid? GrnId, string GrnNumber, int Score, string? Comment, DateTime RatedAt);
+public record CreateSupplierRatingRequest(Guid SupplierId, string SupplierName, Guid? GrnId, string GrnNumber, int Score, string? Comment);
+
+public record PaymentScheduleDto(Guid Id, Guid? InvoiceId, string InvoiceNumber, Guid SupplierId, string SupplierName, DateTime ScheduledDate, decimal Amount, string Status, string? Notes, DateTime CreatedAt);
+public record CreatePaymentScheduleRequest(Guid? InvoiceId, string InvoiceNumber, Guid SupplierId, string SupplierName, DateTime ScheduledDate, decimal Amount, string? Notes);
+
+public record PurchaseBudgetDto(Guid Id, int Year, int Month, decimal BudgetAmount, string? Notes);
+public record PurchaseBudgetActualDto(int Month, string MonthName, decimal BudgetAmount, decimal ActualAmount, decimal Variance);
+public record PurchaseBudgetSummaryDto(int Year, IReadOnlyList<PurchaseBudgetActualDto> Months, decimal TotalBudget, decimal TotalActual);
+public record CreatePurchaseBudgetRequest(int Year, int Month, decimal BudgetAmount, string? Notes);
 
 public record SupplierInvoiceDto(Guid Id, Guid PoId, string PoNumber, Guid SupplierId, string SupplierName,
     string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, decimal AmountPaid, string Status, string? Notes,
@@ -84,6 +95,26 @@ public interface IPurchasingService
     Task ApproveRequisition(Guid id, CancellationToken ct);
     Task RejectRequisition(Guid id, string reason, CancellationToken ct);
     Task<Guid> ConvertRequisitionToPo(Guid id, CancellationToken ct);
+
+    // Supplier Ratings
+    Task<IReadOnlyList<SupplierRatingDto>> GetSupplierRatings(Guid supplierId, CancellationToken ct);
+    Task RateSupplier(Guid tenantId, CreateSupplierRatingRequest request, CancellationToken ct);
+
+    // Payment Schedules
+    Task<IReadOnlyList<PaymentScheduleDto>> GetPaymentSchedules(CancellationToken ct);
+    Task<Guid> CreatePaymentSchedule(Guid tenantId, CreatePaymentScheduleRequest request, CancellationToken ct);
+    Task MarkSchedulePaid(Guid id, CancellationToken ct);
+    Task CancelPaymentSchedule(Guid id, CancellationToken ct);
+
+    // Purchase Budgets
+    Task<IReadOnlyList<PurchaseBudgetDto>> GetBudgets(int year, CancellationToken ct);
+    Task<PurchaseBudgetSummaryDto> GetBudgetSummary(int year, CancellationToken ct);
+    Task<Guid> CreateBudget(Guid tenantId, CreatePurchaseBudgetRequest request, CancellationToken ct);
+    Task UpdateBudget(Guid id, decimal amount, string? notes, CancellationToken ct);
+    Task DeleteBudget(Guid id, CancellationToken ct);
+
+    // PO Acknowledgement
+    Task AcknowledgePo(Guid id, string? note, CancellationToken ct);
 
     // Landed Costs
     Task<IReadOnlyList<LandedCostDto>> GetLandedCosts(Guid poId, CancellationToken ct);

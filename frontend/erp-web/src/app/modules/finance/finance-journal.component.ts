@@ -87,6 +87,7 @@ export class FinanceJournalComponent implements OnInit {
       { accountId: '', accountCode: '', accountName: '', description: '', debit: 0, credit: 0 },
     ];
     this.modalError.set('');
+    this.service.getAccounts().then(a => this.accounts.set(a)).catch(() => {});
     this.showModal.set(true);
   }
 
@@ -129,7 +130,10 @@ export class FinanceJournalComponent implements OnInit {
       });
       this.entries.set(await this.service.getJournalEntries());
       this.showModal.set(false);
-    } catch { this.modalError.set('Failed to create journal entry.'); }
+    } catch (err: unknown) {
+      const msg = (err as { error?: { message?: string } })?.error?.message;
+      this.modalError.set(msg ?? 'Failed to create journal entry.');
+    }
     this.saving.set(false);
   }
 
@@ -142,7 +146,10 @@ export class FinanceJournalComponent implements OnInit {
       await this.service.postJournalEntry(entry.id);
       this.entries.set(await this.service.getJournalEntries());
       this.accounts.set(await this.service.getAccounts());
-    } catch { this.toast.error('Failed to post journal entry.'); }
+    } catch (err: unknown) {
+      const msg = (err as { error?: { message?: string } })?.error?.message;
+      this.toast.error(msg ?? 'Failed to post journal entry.');
+    }
     this.actingId.set(null);
   }
 

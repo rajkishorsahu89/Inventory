@@ -10,4 +10,5 @@ public record UpdateLeadCommand(
     string Company,
     string Email,
     string? Phone,
-    LeadSource Source) : IRequest;
+    LeadSource Source,
+    string? CampaignName = null) : IRequest;

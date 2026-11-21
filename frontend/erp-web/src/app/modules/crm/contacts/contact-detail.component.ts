@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, NgClass } from '@angular/common';
+import { CurrencyPipe, DatePipe, NgClass, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -14,7 +14,7 @@ import { SkeletonComponent } from '../../../shared/components/skeleton.component
 import { ToastService } from '../../../core/toast/toast.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { EditContactModalComponent } from './edit-contact-modal.component';
-import { Contact, ContactActivity, ContactBroadcast, ContactService } from './contact.service';
+import { Contact, ContactActivity, ContactBroadcast, ContactSalesHistory, ContactService } from './contact.service';
 import { Opportunity, OpportunityService } from '../opportunities/opportunity.service';
 import { EmailSequence, EmailSequenceService, SequenceEnrollment } from '../sequences/email-sequence.service';
 import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
@@ -44,7 +44,7 @@ function toLocalDateTimeInputValue(date: Date): string {
   selector: 'app-contact-detail',
   standalone: true,
   imports: [
-    CurrencyPipe, DatePipe, FormsModule, NgClass, RouterLink, EditContactModalComponent,
+    CurrencyPipe, DatePipe, DecimalPipe, FormsModule, NgClass, RouterLink, EditContactModalComponent,
     BadgeComponent, ButtonComponent, CardComponent,
     EmptyStateComponent, IconComponent, ModalComponent, PageHeaderComponent, SelectComponent, SkeletonComponent,
     OrgCurrencyPipe],
@@ -81,7 +81,9 @@ export class ContactDetailComponent implements OnInit {
 
   readonly linkedOpportunities = computed(() => this.opportunities().filter((o) => o.contactId === this.id));
 
-  activeTab = signal<'activities' | 'notes'>('activities');
+  activeTab = signal<'activities' | 'notes' | 'sales'>('activities');
+  salesHistory = signal<ContactSalesHistory | null>(null);
+  loadingSalesHistory = signal(false);
   activityTypeTab = signal('All');
   readonly ACTIVITY_TYPES = ['All', 'Call', 'Email', 'Meeting'];
 
@@ -199,6 +201,19 @@ export class ContactDetailComponent implements OnInit {
       this.toast.error('Could not save follow-up reminder.');
     } finally {
       this.savingFollowUp.set(false);
+    }
+  }
+
+  async openSalesTab(): Promise<void> {
+    this.activeTab.set('sales');
+    if (this.salesHistory() !== null) return;
+    this.loadingSalesHistory.set(true);
+    try {
+      this.salesHistory.set(await this.contactService.getSalesHistory(this.id));
+    } catch {
+      this.salesHistory.set({ orders: [], invoices: [] });
+    } finally {
+      this.loadingSalesHistory.set(false);
     }
   }
 

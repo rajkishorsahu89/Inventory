@@ -58,6 +58,7 @@ using ERP.Modules.HR.Domain.Certifications;
 using ERP.Modules.HR.Domain.Recruitment;
 using ERP.Modules.HR.Domain.GeoFencing;
 using ERP.Modules.HR.Domain.ShiftRota;
+using ERP.Modules.HR.Domain.ShiftSwap;
 using ERP.Modules.HR.Domain.Shifts;
 using ERP.Modules.HR.Domain.Skills;
 using ERP.Modules.HR.Domain.Surveys;
@@ -126,6 +127,9 @@ public static class DependencyInjection
         services.AddScoped<IPeerReviewRepository, PeerReviewRepository>();
         services.AddScoped<IReviewTemplateRepository, ReviewTemplateRepository>();
         services.AddScoped<ILeaveEncashmentRequestRepository, LeaveEncashmentRequestRepository>();
+        services.AddScoped<ILeaveCarryForwardRecordRepository, LeaveCarryForwardRecordRepository>();
+        services.AddScoped<IShiftSwapRequestRepository, ShiftSwapRequestRepository>();
+        services.AddScoped<ICalibrationSessionRepository, CalibrationSessionRepository>();
         services.AddScoped<IOnboardingTaskRepository, OnboardingTaskRepository>();
         services.AddScoped<IOnboardingTaskReadService, OnboardingTaskReadService>();
         services.AddScoped<IOffboardingTaskRepository, OffboardingTaskRepository>();

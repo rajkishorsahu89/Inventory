@@ -1,3 +1,136 @@
+@if (selectedQuotation(); as q) {
+  <!-- ── Detail view ─────────────────────────────────────────────── -->
+  <div class="space-y-6">
+    <!-- Back + header -->
+    <div class="flex items-center gap-3 flex-wrap">
+      <app-button variant="ghost" size="md" (click)="closeDetail()">
+        <app-icon name="arrow-left" [size]="4" /> Back
+      </app-button>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-[18px] font-bold text-fg font-mono">{{ q.quoteNumber }}</h1>
+          <app-badge [tone]="tone(q.status)">{{ q.status }}</app-badge>
+        </div>
+        <p class="text-[12px] text-fg-muted mt-0.5">{{ q.quoteDate | date:'dd MMM yyyy' }}</p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap shrink-0">
+        <app-button variant="ghost" size="md" (click)="downloadPdf(q)">
+          <app-icon name="download" [size]="4" /> PDF
+        </app-button>
+        @if (q.status === 'Draft') {
+          <app-button size="md" [loading]="actingId() === q.id" (click)="send(q)">
+            <app-icon name="arrow-right" [size]="4" /> Send
+          </app-button>
+        }
+        @if (q.status === 'Sent') {
+          <app-button size="md" [loading]="actingId() === q.id" (click)="accept(q)">
+            <app-icon name="check" [size]="4" /> Accept
+          </app-button>
+          <app-button variant="danger" size="md" (click)="confirmReject.set(q)">Reject</app-button>
+        }
+        @if (q.status === 'Accepted') {
+          <app-button size="md" [loading]="actingId() === q.id" (click)="confirmConvert.set(q)">
+            <app-icon name="arrow-right" [size]="4" /> Convert to Order
+          </app-button>
+        }
+      </div>
+    </div>
+
+    <!-- Info grid -->
+    <div class="rounded-[5px] border border-border bg-surface divide-y divide-border">
+      <div class="grid grid-cols-2 gap-0 sm:grid-cols-4">
+        <div class="px-4 py-3 border-r border-border">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Customer</p>
+          <p class="text-[13px] font-semibold text-fg">{{ q.customerName }}</p>
+        </div>
+        <div class="px-4 py-3 sm:border-r border-border">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Email</p>
+          <p class="text-[13px] text-fg">{{ q.customerEmail || '—' }}</p>
+        </div>
+        <div class="px-4 py-3 border-r border-border">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Phone</p>
+          <p class="text-[13px] text-fg">{{ q.customerPhone || '—' }}</p>
+        </div>
+        <div class="px-4 py-3">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Sales Person</p>
+          <p class="text-[13px] text-fg">{{ q.salesPerson || '—' }}</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-0 sm:grid-cols-4">
+        <div class="px-4 py-3 border-r border-border">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Quote Date</p>
+          <p class="text-[13px] text-fg">{{ q.quoteDate | date:'dd MMM yyyy' }}</p>
+        </div>
+        <div class="px-4 py-3 sm:border-r border-border">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Expiry Date</p>
+          <p class="text-[13px] text-fg">{{ q.expiryDate ? (q.expiryDate | date:'dd MMM yyyy') : '—' }}</p>
+        </div>
+        <div class="px-4 py-3 border-r border-border">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Lines</p>
+          <p class="text-[13px] text-fg">{{ q.lines.length }}</p>
+        </div>
+        <div class="px-4 py-3">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Total Value</p>
+          <p class="text-[15px] font-bold text-fg">{{ quoteTotal(q) | orgCurrency }}</p>
+        </div>
+      </div>
+      @if (q.notes) {
+        <div class="px-4 py-3">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Notes</p>
+          <p class="text-[13px] text-fg">{{ q.notes }}</p>
+        </div>
+      }
+    </div>
+
+    <!-- Line items -->
+    <div class="rounded-[5px] border border-border bg-surface overflow-hidden">
+      <div class="px-4 py-3 border-b border-border">
+        <p class="text-[11px] font-bold uppercase tracking-[.08em] text-fg-muted">Line Items</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-[13px]">
+          <thead>
+            <tr class="text-left text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted border-b border-border">
+              <th class="px-4 py-2.5">Product</th>
+              <th class="px-4 py-2.5 text-right">Qty</th>
+              <th class="px-4 py-2.5 text-right">Unit Price</th>
+              <th class="px-4 py-2.5 text-right">Tax</th>
+              <th class="px-4 py-2.5 text-right">Line Total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            @for (l of q.lines; track l.id) {
+              <tr class="hover:bg-surface-hover">
+                <td class="px-4 py-3 font-medium text-fg">{{ l.productName }}</td>
+                <td class="px-4 py-3 text-right text-fg-muted">{{ l.qty }}</td>
+                <td class="px-4 py-3 text-right text-fg-muted">{{ l.unitPrice | orgCurrency }}</td>
+                <td class="px-4 py-3 text-right text-fg-muted">
+                  @if (l.taxRatePercent > 0) { {{ l.taxRatePercent }}% } @else { — }
+                </td>
+                <td class="px-4 py-3 text-right font-semibold text-fg">
+                  {{ l.qty * l.unitPrice * (1 + l.taxRatePercent / 100) | orgCurrency }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="border-t border-border px-4 py-3 space-y-1.5">
+        <div class="flex justify-between text-[13px] text-fg-muted">
+          <span>Subtotal</span><span>{{ quoteSubtotal(q) | orgCurrency }}</span>
+        </div>
+        @if (quoteTax(q) > 0) {
+          <div class="flex justify-between text-[13px] text-fg-muted">
+            <span>Tax</span><span>{{ quoteTax(q) | orgCurrency }}</span>
+          </div>
+        }
+        <div class="flex justify-between text-[15px] font-bold text-fg border-t border-border pt-2">
+          <span>Total</span><span>{{ quoteTotal(q) | orgCurrency }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+} @else {
 <div class="space-y-6">
 <app-page-header title="Sales Quotations" subtitle="Manage quotes and convert to orders">
   <app-button variant="primary" (click)="openCreate()">
@@ -22,8 +155,7 @@
   <div class="flex flex-col gap-3">
     @for (q of filtered(); track q.id) {
       <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
-        <div class="flex items-center gap-3 cursor-pointer" (click)="toggleExpand(q.id)">
-          <app-icon [name]="expandedId() === q.id ? 'chevron-down' : 'chevron-right'" [size]="3.5" class="text-fg-muted" />
+        <div class="flex items-center gap-3">
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-mono text-[13px] font-medium text-fg">{{ q.quoteNumber }}</span>
@@ -32,13 +164,15 @@
             <div class="text-[13px] text-fg-muted mt-0.5">
               {{ q.customerName }}
               @if (q.customerEmail) { · {{ q.customerEmail }} }
+              @if (q.salesPerson) { · <span class="text-fg font-medium">{{ q.salesPerson }}</span> }
             </div>
           </div>
           <div class="text-right text-[13px] shrink-0">
             <div class="font-semibold text-fg">{{ quoteTotal(q) | orgCurrency }}</div>
             <div class="text-[11px] text-fg-muted">{{ q.quoteDate | date:'mediumDate' }}</div>
           </div>
-          <div class="flex gap-2 ml-2" (click)="$event.stopPropagation()">
+          <div class="flex gap-2 ml-2">
+            <app-button variant="ghost" size="md" (click)="openDetail(q)">View</app-button>
             <app-button variant="ghost" (click)="downloadPdf(q)">PDF</app-button>
             @if (q.status === 'Draft') {
               <app-button variant="ghost" (click)="send(q)" [loading]="actingId() === q.id">Send</app-button>
@@ -52,60 +186,12 @@
             }
           </div>
         </div>
-
-        @if (expandedId() === q.id) {
-          <div class="mt-4 pt-4 border-t border-border">
-            <table class="w-full text-[13px]">
-              <thead>
-                <tr class="text-left text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
-                  <th class="py-1 pr-4">Product</th>
-                  <th class="py-1 pr-4 text-right">Qty</th>
-                  <th class="py-1 pr-4 text-right">Unit Price</th>
-                  <th class="py-1 pr-4 text-right">Tax</th>
-                  <th class="py-1 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (l of q.lines; track l.id) {
-                  <tr class="border-t border-border">
-                    <td class="py-2 pr-4 text-fg">{{ l.productName }}</td>
-                    <td class="py-2 pr-4 text-right text-fg">{{ l.qty }}</td>
-                    <td class="py-2 pr-4 text-right text-fg">{{ l.unitPrice | orgCurrency }}</td>
-                    <td class="py-2 pr-4 text-right text-fg-muted">
-                      @if (l.taxRatePercent > 0) { {{ l.taxRatePercent }}% }
-                      @else { — }
-                    </td>
-                    <td class="py-2 text-right font-medium text-fg">{{ l.qty * l.unitPrice * (1 + l.taxRatePercent / 100) | orgCurrency }}</td>
-                  </tr>
-                }
-              </tbody>
-              <tfoot>
-                @if (quoteTax(q) > 0) {
-                  <tr class="border-t border-border">
-                    <td colspan="4" class="py-1.5 text-right text-fg-muted text-[12px]">Subtotal</td>
-                    <td class="py-1.5 text-right text-fg-muted">{{ quoteSubtotal(q) | orgCurrency }}</td>
-                  </tr>
-                  <tr>
-                    <td colspan="4" class="py-1 text-right text-fg-muted text-[12px]">Tax</td>
-                    <td class="py-1 text-right text-fg-muted">{{ quoteTax(q) | orgCurrency }}</td>
-                  </tr>
-                }
-                <tr class="border-t border-border">
-                  <td colspan="4" class="py-2 text-right font-semibold text-fg">Total</td>
-                  <td class="py-2 text-right font-bold text-fg">{{ quoteTotal(q) | orgCurrency }}</td>
-                </tr>
-              </tfoot>
-            </table>
-            @if (q.notes) {
-              <p class="text-[11px] text-fg-muted mt-3">{{ q.notes }}</p>
-            }
-          </div>
-        }
       </div>
     }
   </div>
 }
 </div>
+} <!-- end @else list view -->
 
 @if (confirmReject()) {
   <app-modal title="Reject Quotation" icon="x-circle" (close)="confirmReject.set(null)">
@@ -139,41 +225,50 @@
   <app-modal title="New Quotation" (close)="showModal.set(false)">
     <div class="flex flex-col gap-4">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="md:col-span-2">
+          <app-select label="Customer" [options]="customerOptions()" [(ngModel)]="form.customerId" name="qtCustomerId" (ngModelChange)="pickCustomer($event)" />
+        </div>
         <app-input label="Customer Name *" [(ngModel)]="form.customerName" />
         <app-input label="Customer Email" [(ngModel)]="form.customerEmail" type="email" />
         <app-input label="Customer Phone" [(ngModel)]="form.customerPhone" />
         <app-input label="Expiry Date" [(ngModel)]="form.expiryDate" type="date" />
       </div>
-      <app-input label="Notes" [(ngModel)]="form.notes" />
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <app-input label="Notes" [(ngModel)]="form.notes" />
+        <app-input label="Sales Person" [(ngModel)]="form.salesPerson" placeholder="e.g. Ravi Kumar" />
+      </div>
 
       <div class="border-t border-border pt-4">
         <div class="flex items-center justify-between mb-3">
           <span class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Line Items</span>
           <app-button variant="ghost" (click)="addLine()">
-            <app-icon name="plus" [size]="3.5" />Add Line
+            <app-icon name="plus" [size]="3.5" /> Add line
           </app-button>
         </div>
-        @for (line of formLines; track $index) {
-          <div class="flex gap-2 items-end mb-2">
-            <div class="flex-1 min-w-0">
-              <app-select label="Product" [(ngModel)]="line.productId" [options]="productOptions()" (ngModelChange)="onProductSelect($index)" />
+        <div class="space-y-2">
+          @for (line of formLines; track $index; let i = $index) {
+            <div class="rounded-[5px] border border-border p-3 space-y-2">
+              <app-select label="Product" [options]="productOptions()" [(ngModel)]="line.productId" [name]="'qtpid-' + i" (ngModelChange)="onProductSelect(i)" />
+              <div class="grid grid-cols-3 gap-2">
+                <app-input label="Product name" [(ngModel)]="line.productName" [name]="'qtn-' + i" class="col-span-2" />
+                <app-input label="Qty" type="number" [(ngModel)]="line.qty" [name]="'qtq-' + i" />
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <app-input label="Unit price" type="number" [(ngModel)]="line.unitPrice" [name]="'qtp-' + i" />
+                <app-select label="Tax Rate" [options]="taxRateOptions" [(ngModel)]="line.taxRate" [name]="'qttr-' + i" />
+                <div class="flex items-end gap-2 pb-0.5">
+                  <div class="flex-1">
+                    <p class="text-[11px] text-fg-muted mb-0.5">Line total</p>
+                    <p class="text-[13px] font-semibold text-fg">{{ formLineTotal(line) | orgCurrency }}</p>
+                  </div>
+                  <app-button variant="ghost" size="md" (click)="removeLine(i)"><app-icon name="trash" [size]="3.5" /></app-button>
+                </div>
+              </div>
             </div>
-            <div class="w-20 shrink-0">
-              <app-input label="Qty" [(ngModel)]="line.qty" type="number" />
-            </div>
-            <div class="w-28 shrink-0">
-              <app-input label="Unit Price" [(ngModel)]="line.unitPrice" type="number" />
-            </div>
-            <div class="w-32 shrink-0">
-              <app-select label="Tax Rate" [(ngModel)]="line.taxRate" [options]="taxRateOptions" />
-            </div>
-            <app-button variant="ghost" (click)="removeLine($index)">
-              <app-icon name="x" [size]="3.5" />
-            </app-button>
-          </div>
-        }
+          }
+        </div>
         @if (formLines.length > 0) {
-          <div class="border-t border-border pt-2 mt-2 space-y-1 text-[13px] text-right">
+          <div class="mt-3 border-t border-border pt-2 space-y-1 text-[13px] text-right">
             <div class="text-fg-muted">Subtotal: <span class="font-medium text-fg">{{ formSubtotal() | orgCurrency }}</span></div>
             @if (formTax() > 0) {
               <div class="text-fg-muted">Tax: <span class="font-medium text-fg">{{ formTax() | orgCurrency }}</span></div>
@@ -183,10 +278,10 @@
         }
       </div>
 
-      @if (modalError()) { <p class="text-[13px] text-danger">{{ modalError() }}</p> }
-      <div class="flex gap-3 justify-end">
+      @if (modalError()) { <p class="mt-2 text-[13px] text-danger">{{ modalError() }}</p> }
+      <div class="mt-2 flex gap-2">
+        <app-button [loading]="saving()" (click)="saveCreate()">Create Quotation</app-button>
         <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
-        <app-button variant="primary" [loading]="saving()" (click)="saveCreate()">Create Quotation</app-button>
       </div>
     </div>
   </app-modal>

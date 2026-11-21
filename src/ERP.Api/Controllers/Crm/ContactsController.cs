@@ -15,12 +15,14 @@ using ERP.Modules.Crm.Domain.Activities;
 using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Sales.Infrastructure.Persistence;
 using ERP.Platform.Audit;
 using ERP.Platform.Authorization;
 using ERP.Platform.Email;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Api.Controllers.Crm;
 
@@ -35,16 +37,18 @@ public class ContactsController : ControllerBase
     private readonly ICurrentUserContext _currentUserContext;
     private readonly ITenantActivityLogger _activityLogger;
     private readonly IEmailSender _emailSender;
+    private readonly SalesDbContext _salesDb;
 
     public ContactsController(
         IMediator mediator, ITenantContext tenantContext, ICurrentUserContext currentUserContext, ITenantActivityLogger activityLogger,
-        IEmailSender emailSender)
+        IEmailSender emailSender, SalesDbContext salesDb)
     {
         _mediator = mediator;
         _tenantContext = tenantContext;
         _currentUserContext = currentUserContext;
         _activityLogger = activityLogger;
         _emailSender = emailSender;
+        _salesDb = salesDb;
     }
 
     [HttpGet]
@@ -161,6 +165,57 @@ public class ContactsController : ControllerBase
             $"Bulk-deactivated {count} contact(s).", cancellationToken);
         return Ok(count);
     }
+
+    // Returns up to 5 contacts that share the same email or phone so the caller
+    // can warn the user before creating a duplicate.
+    [HttpGet("check-duplicate")]
+    [RequirePermission("Contact.View")]
+    public async Task<ActionResult<IReadOnlyList<ContactDto>>> CheckDuplicate(
+        [FromQuery] string? email, [FromQuery] string? phone, CancellationToken cancellationToken)
+    {
+        var all = await _mediator.Send(new GetContactsQuery(), cancellationToken);
+        var matches = all.Where(c =>
+            (!string.IsNullOrWhiteSpace(email) && string.Equals(c.Email, email.Trim(), StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrWhiteSpace(phone) && c.Phone != null && c.Phone == phone.Trim()))
+            .Take(5).ToList();
+        return Ok(matches);
+    }
+
+    // Customer 360: pulls the contact's sales order and invoice history from the
+    // Sales module by matching on email address. This is a cross-module read — the
+    // CRM contacts controller queries SalesDbContext directly (same pattern used by
+    // CustomerPortalController) rather than adding an application-layer boundary
+    // that would just be pass-through.
+    [HttpGet("{id:guid}/sales-history")]
+    [RequirePermission("Contact.View")]
+    public async Task<ActionResult<ContactSalesHistoryDto>> GetSalesHistory(Guid id, CancellationToken cancellationToken)
+    {
+        var contact = await _mediator.Send(new GetContactQuery(id), cancellationToken);
+        if (contact is null) return NotFound();
+
+        var tenantId = _tenantContext.TenantId;
+        var email = contact.Email.ToLowerInvariant();
+
+        var orders = await _salesDb.SalesOrders
+            .AsNoTracking()
+            .Where(o => o.TenantId == tenantId && o.CustomerEmail != null && o.CustomerEmail.ToLower() == email)
+            .OrderByDescending(o => o.OrderDate)
+            .Select(o => new SalesOrderSummaryDto(
+                o.Id, o.SoNumber, o.CustomerName, o.Status, o.OrderDate,
+                o.Lines.Sum(l => l.Qty * l.UnitPrice + l.Qty * l.UnitPrice * l.TaxRatePercent / 100m),
+                o.Currency))
+            .ToListAsync(cancellationToken);
+
+        var invoices = await _salesDb.CustomerInvoices
+            .AsNoTracking()
+            .Where(i => i.TenantId == tenantId && i.CustomerEmail != null && i.CustomerEmail.ToLower() == email)
+            .OrderByDescending(i => i.InvoiceDate)
+            .Select(i => new InvoiceSummaryDto(
+                i.Id, i.InvoiceNumber, i.InvoiceDate, i.DueDate, i.TotalAmount, i.AmountPaid, i.Status))
+            .ToListAsync(cancellationToken);
+
+        return Ok(new ContactSalesHistoryDto(orders, invoices));
+    }
 }
 
 public record BulkDeactivateRequest(IReadOnlyList<Guid> Ids);
@@ -171,3 +226,7 @@ public record LogContactActivityRequest(ActivityType Type, string Notes, DateTim
 
 public record SendContactEmailRequest(string Subject, string Body);
 public record SetFollowUpContactRequest(DateTime? FollowUpAt);
+
+public record SalesOrderSummaryDto(Guid Id, string SoNumber, string CustomerName, string Status, DateTime OrderDate, decimal Total, string Currency);
+public record InvoiceSummaryDto(Guid Id, string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, decimal AmountPaid, string Status);
+public record ContactSalesHistoryDto(IReadOnlyList<SalesOrderSummaryDto> Orders, IReadOnlyList<InvoiceSummaryDto> Invoices);

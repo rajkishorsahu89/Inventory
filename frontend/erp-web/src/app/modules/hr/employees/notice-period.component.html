@@ -1,0 +1,202 @@
+<div class="space-y-6">
+  <app-page-header title="Notice Period" subtitle="Track employees who have resigned and are serving their notice period.">
+    <app-button (click)="selectedEmployeeId.set(''); form.resignationDate = ''; form.noticePeriodDays = 30; showEmpPicker.set(false); editingId.set('__new__')">
+      <app-icon name="plus" [size]="4" />
+      Record resignation
+    </app-button>
+  </app-page-header>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <app-stat-card label="On notice" [value]="onNotice().length" icon="logout" tone="warning" />
+    <app-stat-card label="Ending in 14 days" [value]="endingSoon().length" icon="alert-circle" tone="warning"
+      [hint]="endingSoon().length > 0 ? 'action needed' : ''" />
+    <app-stat-card label="Showing" [value]="filtered().length" icon="users" tone="accent" />
+  </div>
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="5" /></app-card>
+  } @else if (onNotice().length === 0) {
+    <app-card>
+      <app-empty-state icon="logout" title="No employees on notice" description="When an employee resigns, record their notice period here to track their last working day." />
+    </app-card>
+  } @else {
+    <app-table-toolbar searchPlaceholder="Search by name, department…" [(searchValue)]="search" [resultCount]="filtered().length">
+      <app-select [options]="FILTER_OPTIONS" [(ngModel)]="filter" name="noticeFilter" />
+    </app-table-toolbar>
+
+    <app-card>
+      @if (filtered().length === 0) {
+        <div class="p-6">
+          <app-empty-state icon="check-circle" title="Nothing here" description="No employees match the current filter." />
+        </div>
+      } @else {
+        <div class="divide-y divide-border">
+          @for (emp of filtered(); track emp.id) {
+            <div class="flex flex-wrap items-center gap-3 px-5 py-3.5">
+              <div class="flex min-w-0 flex-1 items-center gap-3">
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-hover text-[13px] font-semibold text-fg-muted">
+                  {{ emp.firstName[0] }}{{ emp.lastName[0] }}
+                </span>
+                <div class="min-w-0">
+                  <a [routerLink]="['/hr/employees', emp.id]" class="text-[13px] font-medium text-fg hover:text-primary">
+                    {{ emp.firstName }} {{ emp.lastName }}
+                  </a>
+                  <p class="truncate text-[11px] text-fg-muted">
+                    {{ emp.designationName ?? 'No designation' }}
+                    @if (emp.departmentName) { · {{ emp.departmentName }} }
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex shrink-0 flex-col items-end gap-1 text-right">
+                <p class="text-[11px] text-fg-muted">
+                  Resigned {{ emp.resignationDate | date: 'mediumDate' }}
+                </p>
+                <p class="text-[11px] text-fg-muted">
+                  LWD {{ emp.lastWorkingDay | date: 'mediumDate' }}
+                  @if (emp.noticePeriodDays !== null) {
+                    · {{ emp.noticePeriodDays }}d notice
+                  }
+                </p>
+              </div>
+
+              <app-badge [tone]="statusTone(emp)">{{ statusLabel(emp) }}</app-badge>
+
+              <div class="flex shrink-0 items-center gap-2">
+                <app-button variant="secondary" (click)="openEdit(emp)">Edit</app-button>
+                <app-button variant="ghost" (click)="cancelConfirmEmp.set(emp)">Cancel</app-button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </app-card>
+  }
+</div>
+
+@if (editingId()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="editingId.set(null); showEmpPicker.set(false)">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning">
+          <app-icon name="logout" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Record resignation</h2>
+          <p class="text-[11px] text-fg-muted">Set the resignation date and notice period length.</p>
+        </div>
+      </div>
+      <div class="space-y-4 p-6">
+        @if (editingId() === '__new__') {
+          <div>
+            <p class="mb-1.5 text-[12px] font-medium text-fg-muted">Employee</p>
+
+            @if (selectedEmployee()) {
+              <div class="flex items-center gap-2.5 rounded-[4px] border border-border bg-surface px-3 py-2">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary">
+                  {{ selectedEmployee()!.firstName[0] }}{{ selectedEmployee()!.lastName[0] }}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-[13px] font-medium text-fg">{{ selectedEmployee()!.firstName }} {{ selectedEmployee()!.lastName }}</p>
+                  <p class="truncate text-[11px] text-fg-muted">
+                    {{ selectedEmployee()!.employeeCode }}
+                    @if (selectedEmployee()!.designationName) { · {{ selectedEmployee()!.designationName }} }
+                  </p>
+                </div>
+                <button type="button" class="shrink-0 text-fg-muted hover:text-fg" (click)="clearEmployee()">
+                  <app-icon name="x" [size]="4" />
+                </button>
+              </div>
+            } @else {
+              <button
+                type="button"
+                class="flex w-full items-center gap-2 rounded-[4px] border border-border bg-surface px-3 py-2 text-left hover:border-primary focus:outline-none"
+                (click)="showEmpPicker.set(true); empSearch.set('')">
+                <app-icon name="search" [size]="4" class="shrink-0 text-fg-muted" />
+                <span class="text-[13px] text-fg-muted">Select employee…</span>
+              </button>
+            }
+
+            @if (showEmpPicker()) {
+              <div class="fixed inset-0 z-[60]" (click)="showEmpPicker.set(false)"></div>
+              <div class="relative z-[61] mt-1 max-h-56 overflow-y-auto rounded-[4px] border border-border bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+                <div class="sticky top-0 border-b border-border bg-surface px-3 py-2">
+                  <div class="flex items-center gap-2">
+                    <app-icon name="search" [size]="3" class="shrink-0 text-fg-muted" />
+                    <input
+                      class="w-full bg-transparent text-[13px] text-fg placeholder:text-fg-muted focus:outline-none"
+                      placeholder="Search people…"
+                      [ngModel]="empSearch()"
+                      (ngModelChange)="empSearch.set($event)"
+                      name="empSearchField"
+                      autofocus />
+                  </div>
+                </div>
+                @if (filteredAvailable().length === 0) {
+                  <p class="px-4 py-5 text-center text-[12px] text-fg-muted">No employees found</p>
+                }
+                @for (emp of filteredAvailable(); track emp.id) {
+                  <button
+                    type="button"
+                    class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-hover"
+                    (click)="selectEmployee(emp)">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-hover text-[11px] font-semibold text-fg-muted">
+                      {{ emp.firstName[0] }}{{ emp.lastName[0] }}
+                    </span>
+                    <div class="min-w-0">
+                      <p class="text-[13px] font-medium text-fg">{{ emp.firstName }} {{ emp.lastName }}</p>
+                      <p class="truncate text-[11px] text-fg-muted">
+                        {{ emp.employeeCode }}
+                        @if (emp.designationName) { · {{ emp.designationName }} }
+                      </p>
+                    </div>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+        <app-input label="Resignation date" type="date" [required]="true" [(ngModel)]="form.resignationDate" name="resignationDate" />
+        <app-input label="Notice period (days)" type="number" [required]="true" [(ngModel)]="form.noticePeriodDays" name="noticePeriodDays" />
+        @if (form.resignationDate && form.noticePeriodDays >= 0) {
+          <p class="text-[12px] text-fg-muted">
+            Last working day: <strong class="text-fg">{{ form.resignationDate | date: 'mediumDate' }}</strong> + {{ form.noticePeriodDays }} days
+          </p>
+        }
+      </div>
+      <div class="flex justify-end gap-3 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="editingId.set(null); showEmpPicker.set(false)">Cancel</app-button>
+        <app-button [disabled]="!form.resignationDate || (editingId() === '__new__' && !selectedEmployeeId())" (click)="saveNotice()">Save</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (cancelConfirmEmp()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="cancelConfirmEmp.set(null)">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-start gap-3 px-6 py-5">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-danger-bg text-danger">
+          <app-icon name="alert-triangle" [size]="4" />
+        </span>
+        <div>
+          <h2 class="text-[14px] font-semibold text-fg">Cancel notice period?</h2>
+          <p class="mt-1 text-[13px] text-fg-muted">
+            This will remove the resignation record for
+            <strong class="text-fg">{{ cancelConfirmEmp()!.firstName }} {{ cancelConfirmEmp()!.lastName }}</strong>
+            and revert their status to Active.
+          </p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="cancelConfirmEmp.set(null)">Keep notice</app-button>
+        <app-button
+          variant="danger"
+          [loading]="cancellingId() === cancelConfirmEmp()!.id"
+          (click)="cancelNotice(cancelConfirmEmp()!); cancelConfirmEmp.set(null)">
+          Yes, cancel it
+        </app-button>
+      </div>
+    </div>
+  </div>
+}

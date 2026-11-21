@@ -62,6 +62,7 @@
                   @if (c.contactPerson) { {{ c.contactPerson }} · }
                   @if (c.email) { {{ c.email }} · }
                   @if (c.phone) { {{ c.phone }} }
+                  @if (c.creditLimit != null) { · <span class="font-medium text-fg">Credit Limit: {{ c.creditLimit | number:'1.0-0' }}</span> }
                 </p>
                 @if (c.address) {
                   <p class="mt-0.5 text-[11px] text-fg-muted">{{ c.address }}</p>
@@ -118,6 +119,7 @@
       <app-input label="Email" [(ngModel)]="form.email" name="custEmail" />
       <app-input label="Phone" [(ngModel)]="form.phone" name="custPhone" />
       <app-input label="Contact person" [(ngModel)]="form.contactPerson" name="custContact" />
+      <app-input label="Credit Limit (optional)" type="number" [(ngModel)]="form.creditLimit" name="custCreditLimit" placeholder="e.g. 100000" />
       <app-input label="Address" [(ngModel)]="form.address" name="custAddr" [multiline]="true" [rows]="3" class="sm:col-span-2" />
     </div>
     @if (modalError()) {

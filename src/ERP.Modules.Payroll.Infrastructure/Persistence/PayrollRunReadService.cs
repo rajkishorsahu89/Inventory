@@ -33,7 +33,7 @@ public class PayrollRunReadService : IPayrollRunReadService
 
         return new PayrollRunDto(
             run.Id, run.PayPeriodMonth, run.PayPeriodYear, run.Status.ToString(), run.RunType.ToString(), run.Reason, run.RunDate,
-            run.RunByUserId, run.ApprovedByUserId, run.ApprovedAt, items);
+            run.RunByUserId, run.ApprovedByUserId, run.ApprovedAt, run.IsLocked, run.LockedAt, items);
     }
 
     public async Task<IReadOnlyList<PayrollRunSummaryDto>> GetAll(CancellationToken cancellationToken)
@@ -42,6 +42,6 @@ public class PayrollRunReadService : IPayrollRunReadService
             .OrderByDescending(r => r.RunDate)
             .Select(r => new PayrollRunSummaryDto(
                 r.Id, r.PayPeriodMonth, r.PayPeriodYear, r.Status.ToString(), r.RunType.ToString(), r.RunDate,
-                r.Items.Count, r.Items.Sum(i => i.NetPay)))
+                r.Items.Count, r.Items.Sum(i => i.NetPay), r.IsLocked))
             .ToListAsync(cancellationToken);
 }

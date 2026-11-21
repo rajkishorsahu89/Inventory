@@ -230,6 +230,13 @@ public class FinanceController : ControllerBase
     [HttpGet("periods")]
     public async Task<IActionResult> GetFinancialPeriods(CancellationToken ct) => Ok(await _finance.GetFinancialPeriods(ct));
 
+    [HttpPost("periods/generate")]
+    public async Task<IActionResult> GeneratePeriods([FromBody] GeneratePeriodsRequest request, CancellationToken ct)
+    {
+        await _finance.GeneratePeriods(_tenant.TenantId, request.Year, ct);
+        return NoContent();
+    }
+
     [HttpPost("periods/close")]
     public async Task<IActionResult> CloseFinancialPeriod([FromBody] ClosePeriodRequest request, CancellationToken ct)
     {
@@ -284,6 +291,7 @@ public class FinanceController : ControllerBase
 }
 
 public record RejectExpenseRequest(string Reason);
+public record GeneratePeriodsRequest(int Year);
 public record ClosePeriodRequest(int Year, int Month);
 public record RejectJournalRequest(string Reason);
 public record RevaluationRequest(string FromCurrency, decimal NewRate, string? Description);

@@ -102,6 +102,15 @@ public class Employee : Entity
     public DateOnly? ProbationEndDate { get; private set; }
     public DateTimeOffset? ConfirmedAt { get; private set; }
 
+    // Notice period fields — set when an employee submits their resignation.
+    // ResignationDate records when the resignation was received; NoticePeriodDays
+    // is the contractual/configured length; LastWorkingDay is derived and stored
+    // so dashboards can query it without recomputing on every row.
+    // CancelNoticePeriod() clears all three (employee withdraws resignation).
+    public DateOnly? ResignationDate { get; private set; }
+    public int? NoticePeriodDays { get; private set; }
+    public DateOnly? LastWorkingDay { get; private set; }
+
     private Employee()
     {
         // EF Core
@@ -241,6 +250,38 @@ public class Employee : Entity
     public void SetPhoto(string? photoKey)
     {
         PhotoKey = photoKey;
+    }
+
+    public void StartNoticePeriod(DateOnly resignationDate, int noticePeriodDays)
+    {
+        if (Status == EmployeeStatus.Offboarded || Status == EmployeeStatus.Terminated)
+            throw new DomainException("Employee has already left the organisation.");
+        if (noticePeriodDays < 0)
+            throw new DomainException("Notice period days cannot be negative.");
+
+        ResignationDate = resignationDate;
+        NoticePeriodDays = noticePeriodDays;
+        LastWorkingDay = resignationDate.AddDays(noticePeriodDays);
+        Status = EmployeeStatus.OnNoticePeriod;
+    }
+
+    public void CancelNoticePeriod()
+    {
+        if (ResignationDate is null)
+            throw new DomainException("No active notice period to cancel.");
+
+        ResignationDate = null;
+        NoticePeriodDays = null;
+        LastWorkingDay = null;
+        Status = EmployeeStatus.Active;
+    }
+
+    public void MarkTerminated()
+    {
+        if (Status != EmployeeStatus.OnNoticePeriod)
+            throw new DomainException("Only an employee on notice can be marked terminated.");
+
+        Status = EmployeeStatus.Terminated;
     }
 
     public void SetProbation(DateOnly? probationEndDate)

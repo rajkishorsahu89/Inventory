@@ -1,0 +1,78 @@
+<div class="space-y-6">
+  <app-page-header title="Payment Schedules" subtitle="Schedule and batch supplier payments.">
+    <app-button (click)="openCreate()">
+      <app-icon name="plus" [size]="3.5" />
+      Schedule Payment
+    </app-button>
+  </app-page-header>
+
+  <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+    <app-stat-card label="Due This Week" [value]="dueThisWeek()" icon="clock" tone="warning" />
+    <app-stat-card label="Scheduled Total" [value]="totalScheduled() | orgCurrency:'1.0-0'" icon="trending-up" tone="accent" />
+    <app-stat-card label="Total Schedules" [value]="schedules().length" icon="clipboard-list" tone="primary" />
+  </div>
+
+  @if (!loading() && schedules().length > 0) {
+    <app-table-toolbar searchPlaceholder="Search by invoice, supplier, status…" [(searchValue)]="search" />
+  }
+
+  @if (loading()) {
+    <app-skeleton [rows]="5" />
+  } @else if (schedules().length === 0) {
+    <app-empty-state icon="calendar" title="No payment schedules" description="Schedule upcoming payments to suppliers." />
+  } @else if (filtered().length === 0) {
+    <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+  } @else {
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface divide-y divide-border">
+      @for (s of filtered(); track s.id) {
+        <div class="flex items-center justify-between gap-4 px-4 py-3"
+             [class.bg-warning/5]="s.status === 'Scheduled' && isDue(s.scheduledDate)">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-[13px] font-semibold text-fg">{{ s.supplierName }}</span>
+              <app-badge [tone]="statusTone(s.status)">{{ s.status }}</app-badge>
+              @if (s.status === 'Scheduled' && isDue(s.scheduledDate)) {
+                <span class="text-[10px] font-bold text-warning uppercase tracking-wide">Due</span>
+              }
+            </div>
+            <p class="text-[11px] text-fg-muted mt-0.5">
+              {{ s.invoiceNumber }}
+              · Scheduled {{ s.scheduledDate | date:'dd MMM yyyy' }}
+              @if (s.notes) { · {{ s.notes }} }
+            </p>
+          </div>
+          <div class="shrink-0 flex items-center gap-3">
+            <span class="text-[15px] font-bold text-fg">{{ s.amount | orgCurrency:'1.0-2' }}</span>
+            @if (s.status === 'Scheduled') {
+              <app-button size="md" (click)="markPaid(s.id)">
+                <app-icon name="check" [size]="3.5" /> Mark Paid
+              </app-button>
+              <app-button variant="ghost" size="md" (click)="cancel(s.id)">Cancel</app-button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (showModal()) {
+  <app-modal title="Schedule Payment" (close)="showModal.set(false)">
+    <div class="grid gap-3">
+      <app-select label="Link to Invoice (optional)" [options]="invoiceOptions()" [(ngModel)]="form.invoiceId" name="inv" (ngModelChange)="onInvoiceSelect($event)" />
+      <div class="grid grid-cols-2 gap-3">
+        <app-input label="Invoice # *" [(ngModel)]="form.invoiceNumber" name="invNum" />
+        <app-input label="Supplier Name *" [(ngModel)]="form.supplierName" name="supplier" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <app-input label="Scheduled Date *" type="date" [(ngModel)]="form.scheduledDate" name="date" />
+        <app-input label="Amount *" type="number" [(ngModel)]="form.amount" name="amount" />
+      </div>
+      <app-input label="Notes" [(ngModel)]="form.notes" name="notes" />
+    </div>
+    <div class="mt-4 flex gap-2">
+      <app-button [loading]="saving()" (click)="save()">Save</app-button>
+      <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
+    </div>
+  </app-modal>
+}

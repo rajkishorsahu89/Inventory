@@ -125,6 +125,28 @@ public class ContractApproval
     public string? SignatureData { get; set; }
 }
 
+public class ContractAmendment
+{
+    public Guid Id { get; set; }
+    public Guid TenantId { get; set; }
+    public Guid ContractId { get; set; }
+    public int VersionNumber { get; set; }
+    public string Description { get; set; } = null!;
+    public string ChangeType { get; set; } = "Minor";
+    public string? AmendedBy { get; set; }
+    public DateTime AmendedAt { get; set; }
+}
+
+public class ContractClause
+{
+    public Guid Id { get; set; }
+    public Guid TenantId { get; set; }
+    public string Title { get; set; } = null!;
+    public string Content { get; set; } = null!;
+    public string Category { get; set; } = "General";
+    public DateTime CreatedAt { get; set; }
+}
+
 public class ContractsDbContext : DbContext
 {
     private readonly ITenantContext _tenantContext;
@@ -144,6 +166,8 @@ public class ContractsDbContext : DbContext
     public DbSet<ContractApprovalStep> ContractApprovalSteps => Set<ContractApprovalStep>();
     public DbSet<ContractApproval> ContractApprovals => Set<ContractApproval>();
     public DbSet<ContractHistory> ContractHistory => Set<ContractHistory>();
+    public DbSet<ContractAmendment> ContractAmendments => Set<ContractAmendment>();
+    public DbSet<ContractClause> ContractClauses => Set<ContractClause>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -253,6 +277,28 @@ public class ContractsDbContext : DbContext
             e.Property(a => a.SignatureData).HasColumnType("text");
             e.HasIndex(a => a.ContractId);
             e.HasIndex(a => new { a.TenantId, a.Status });
+        });
+
+        modelBuilder.Entity<ContractAmendment>(e =>
+        {
+            e.HasKey(a => a.Id);
+            e.Property(a => a.Description).HasMaxLength(1000).IsRequired();
+            e.Property(a => a.ChangeType).HasMaxLength(10).IsRequired();
+            e.Property(a => a.AmendedBy).HasMaxLength(200);
+            e.HasIndex(a => a.ContractId);
+            e.HasIndex(a => new { a.TenantId, a.ContractId });
+            e.ToTable("ContractAmendments");
+        });
+
+        modelBuilder.Entity<ContractClause>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Title).HasMaxLength(300).IsRequired();
+            e.Property(c => c.Content).HasColumnType("nvarchar(max)").IsRequired();
+            e.Property(c => c.Category).HasMaxLength(100).IsRequired();
+            e.HasIndex(c => c.TenantId);
+            e.HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+            e.ToTable("ContractClauses");
         });
     }
 }

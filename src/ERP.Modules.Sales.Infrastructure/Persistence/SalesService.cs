@@ -26,7 +26,7 @@ public class SalesService : ISalesService
     {
         var seq = (await _db.SalesOrders.CountAsync(ct)) + 1;
         var soNumber = $"SO-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
-        var order = SalesOrder.Create(tenantId, soNumber, request.CustomerName, request.CustomerEmail, request.CustomerPhone, request.Notes, request.Currency, request.ExchangeRate);
+        var order = SalesOrder.Create(tenantId, soNumber, request.CustomerName, request.CustomerEmail, request.CustomerPhone, request.Notes, request.Currency, request.ExchangeRate, request.SalesPerson);
         foreach (var l in request.Lines)
             order.AddLine(l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent);
         _db.SalesOrders.Add(order);
@@ -34,9 +34,27 @@ public class SalesService : ISalesService
         return order.Id;
     }
 
-    public async Task SubmitOrder(Guid id, CancellationToken ct)
+    public async Task SubmitOrder(Guid id, bool overrideCreditLimit, CancellationToken ct)
     {
-        var o = await _db.SalesOrders.FindAsync([id], ct) ?? throw new InvalidOperationException("Order not found.");
+        var o = await _db.SalesOrders.Include(x => x.Lines).SingleOrDefaultAsync(x => x.Id == id, ct)
+            ?? throw new InvalidOperationException("Order not found.");
+
+        if (!overrideCreditLimit)
+        {
+            var customer = await _db.Customers.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Name == o.CustomerName && c.TenantId == o.TenantId, ct);
+            if (customer?.CreditLimit is > 0)
+            {
+                var outstanding = await _db.CustomerInvoices.AsNoTracking()
+                    .Where(i => i.CustomerName == o.CustomerName && i.Status != "Paid")
+                    .SumAsync(i => i.TotalAmount - i.AmountPaid, ct);
+                var orderTotal = o.Lines.Sum(l => l.Qty * l.UnitPrice * (1 + l.TaxRatePercent / 100));
+                if (outstanding + orderTotal > customer.CreditLimit.Value)
+                    throw new InvalidOperationException(
+                        $"CREDIT_LIMIT_EXCEEDED|{customer.CreditLimit.Value:F2}|{outstanding:F2}|{orderTotal:F2}");
+            }
+        }
+
         o.Submit();
         await _db.SaveChangesAsync(ct);
     }
@@ -76,6 +94,56 @@ public class SalesService : ISalesService
         await _db.SaveChangesAsync(ct);
     }
 
+    public async Task PartialFulfillOrder(Guid id, PartialFulfillOrderRequest request, CancellationToken ct)
+    {
+        var o = await _db.SalesOrders.Include(x => x.Lines).SingleOrDefaultAsync(x => x.Id == id, ct)
+            ?? throw new InvalidOperationException("Order not found.");
+
+        foreach (var req in request.Lines)
+        {
+            var line = o.Lines.FirstOrDefault(l => l.Id == req.LineId);
+            if (line is not null) line.SetFulfilledQty(Math.Min(req.FulfilledQty, line.Qty));
+        }
+
+        bool allFulfilled = o.Lines.All(l => l.FulfilledQty >= l.Qty);
+        if (allFulfilled)
+            o.Fulfill();
+        else
+            o.PartialFulfill();
+
+        // Create backorder for unfulfilled quantities
+        var backorderLines = o.Lines.Where(l => l.FulfilledQty < l.Qty).ToList();
+        if (!allFulfilled && backorderLines.Count > 0)
+        {
+            var seq = (await _db.SalesOrders.CountAsync(ct)) + 1;
+            var boNumber = $"BO-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+            var backorder = SalesOrder.Create(o.TenantId, boNumber, o.CustomerName, o.CustomerEmail, o.CustomerPhone,
+                $"Backorder of {o.SoNumber}", o.Currency, o.ExchangeRate, o.SalesPerson);
+            foreach (var l in backorderLines)
+                backorder.AddLine(l.ProductId, l.ProductName, l.Qty - l.FulfilledQty, l.UnitPrice, l.TaxRatePercent);
+            backorder.Confirm(); // auto-confirm backorder
+            _db.SalesOrders.Add(backorder);
+        }
+
+        // Auto-create invoice for fulfilled portion
+        var invoiceExists = await _db.CustomerInvoices.AnyAsync(i => i.SoId == id, ct);
+        if (!invoiceExists)
+        {
+            var invoicedLines = o.Lines.Where(l => l.FulfilledQty > 0).ToList();
+            if (invoicedLines.Count > 0)
+            {
+                var total = invoicedLines.Sum(l => l.FulfilledQty * l.UnitPrice);
+                var invSeq = (await _db.CustomerInvoices.CountAsync(ct)) + 1;
+                var invoiceNumber = $"INV-{DateTime.UtcNow:yyyyMMdd}-{invSeq:D4}";
+                var inv = CustomerInvoice.Create(o.TenantId, o.Id, o.SoNumber, o.CustomerName, o.CustomerEmail,
+                    invoiceNumber, DateTime.UtcNow, DateTime.UtcNow.AddDays(30), total, null);
+                _db.CustomerInvoices.Add(inv);
+            }
+        }
+
+        await _db.SaveChangesAsync(ct);
+    }
+
     public async Task CancelOrder(Guid id, CancellationToken ct)
     {
         var o = await _db.SalesOrders.FindAsync([id], ct) ?? throw new InvalidOperationException("Order not found.");
@@ -85,19 +153,19 @@ public class SalesService : ISalesService
 
     private static SalesOrderDto ToDto(SalesOrder o)
         => new(o.Id, o.SoNumber, o.CustomerName, o.CustomerEmail, o.CustomerPhone, o.Status, o.OrderDate, o.Notes,
-            o.Lines.Select(l => new SalesOrderLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent)).ToList(),
-            o.Currency, o.ExchangeRate, o.RejectionReason);
+            o.Lines.Select(l => new SalesOrderLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent, l.FulfilledQty)).ToList(),
+            o.Currency, o.ExchangeRate, o.RejectionReason, o.SalesPerson);
 
     // Customer master
     public async Task<IReadOnlyList<CustomerDto>> GetCustomers(CancellationToken ct)
     {
         var rows = await _db.Customers.AsNoTracking().OrderBy(c => c.Name).ToListAsync(ct);
-        return rows.Select(c => new CustomerDto(c.Id, c.Name, c.Email, c.Phone, c.ContactPerson, c.Address, c.IsActive, c.CreatedAt)).ToList();
+        return rows.Select(c => new CustomerDto(c.Id, c.Name, c.Email, c.Phone, c.ContactPerson, c.Address, c.IsActive, c.CreatedAt, c.CreditLimit)).ToList();
     }
 
     public async Task<Guid> CreateCustomer(Guid tenantId, CreateCustomerRequest request, CancellationToken ct)
     {
-        var customer = Customer.Create(tenantId, request.Name, request.Email, request.Phone, request.ContactPerson, request.Address);
+        var customer = Customer.Create(tenantId, request.Name, request.Email, request.Phone, request.ContactPerson, request.Address, request.CreditLimit);
         _db.Customers.Add(customer);
         await _db.SaveChangesAsync(ct);
         return customer.Id;
@@ -107,7 +175,7 @@ public class SalesService : ISalesService
     {
         var customer = await _db.Customers.FindAsync([id], ct)
             ?? throw new InvalidOperationException("Customer not found.");
-        customer.Update(request.Name, request.Email, request.Phone, request.ContactPerson, request.Address);
+        customer.Update(request.Name, request.Email, request.Phone, request.ContactPerson, request.Address, request.CreditLimit);
         await _db.SaveChangesAsync(ct);
     }
 
@@ -137,7 +205,7 @@ public class SalesService : ISalesService
     {
         var seq = (await _db.SalesQuotations.CountAsync(ct)) + 1;
         var qn = $"QT-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
-        var q = SalesQuotation.Create(tenantId, qn, request.CustomerName, request.CustomerEmail, request.CustomerPhone, request.ExpiryDate, request.Notes);
+        var q = SalesQuotation.Create(tenantId, qn, request.CustomerName, request.CustomerEmail, request.CustomerPhone, request.ExpiryDate, request.Notes, request.SalesPerson);
         foreach (var l in request.Lines) q.AddLine(l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent);
         _db.SalesQuotations.Add(q);
         await _db.SaveChangesAsync(ct);
@@ -178,7 +246,7 @@ public class SalesService : ISalesService
 
     private static SalesQuotationDto ToQuotationDto(SalesQuotation q)
         => new(q.Id, q.QuoteNumber, q.CustomerName, q.CustomerEmail, q.CustomerPhone, q.QuoteDate, q.ExpiryDate, q.Status, q.Notes,
-            q.Lines.Select(l => new SalesQuotationLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent)).ToList());
+            q.Lines.Select(l => new SalesQuotationLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice, l.TaxRatePercent)).ToList(), q.SalesPerson);
 
     // Customer invoices (AR)
     public async Task<IReadOnlyList<CustomerInvoiceDto>> GetInvoices(CancellationToken ct)
@@ -432,7 +500,8 @@ public class SalesService : ISalesService
             .Where(c => c.TicketId == id).OrderBy(c => c.CreatedAt).ToListAsync(ct);
         return new SupportTicketDetailDto(t.Id, t.TicketNumber, t.CustomerName, t.Subject,
             t.Description, t.Status, t.Priority, t.AssignedTo, t.CreatedAt, t.ResolvedAt,
-            comments.Select(c => new TicketCommentDto(c.Id, c.Author, c.Content, c.CreatedAt)).ToList());
+            comments.Select(c => new TicketCommentDto(c.Id, c.Author, c.Content, c.CreatedAt)).ToList(),
+            t.SlaResponseDue, t.SlaResolutionDue, t.SlaBreached, t.EscalationLevel);
     }
 
     public async Task<Guid> CreateTicket(Guid tenantId, CreateTicketRequest request, CancellationToken ct)
@@ -484,6 +553,115 @@ public class SalesService : ISalesService
         await _db.SaveChangesAsync(ct);
     }
 
+    public async Task EscalateTicket(Guid id, CancellationToken ct)
+    {
+        var t = await _db.SupportTickets.SingleOrDefaultAsync(x => x.Id == id, ct)
+            ?? throw new InvalidOperationException("Ticket not found.");
+        t.CheckSlaBreach();
+        t.Escalate();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // ── Sales Returns ─────────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<SalesReturnDto>> GetReturns(CancellationToken ct)
+    {
+        var rows = await _db.SalesReturns.AsNoTracking().Include(r => r.Lines)
+            .OrderByDescending(r => r.ReturnDate).ToListAsync(ct);
+        return rows.Select(r => new SalesReturnDto(r.Id, r.ReturnNumber, r.SalesOrderId, r.SoNumber,
+            r.CustomerName, r.ReturnDate, r.Reason, r.Status, r.Notes,
+            r.Lines.Select(l => new SalesReturnLineDto(l.Id, l.ProductId, l.ProductName, l.Qty, l.UnitPrice)).ToList())).ToList();
+    }
+
+    public async Task<Guid> CreateReturn(Guid tenantId, CreateSalesReturnRequest request, CancellationToken ct)
+    {
+        var seq = (await _db.SalesReturns.CountAsync(ct)) + 1;
+        var number = $"RET-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+        SalesOrder? so = null;
+        if (request.SalesOrderId.HasValue)
+            so = await _db.SalesOrders.AsNoTracking().SingleOrDefaultAsync(o => o.Id == request.SalesOrderId.Value, ct);
+        var ret = SalesReturn.Create(tenantId, number, request.SalesOrderId, so?.SoNumber, request.CustomerName, request.Reason, request.Notes);
+        foreach (var l in request.Lines)
+            ret.AddLine(l.ProductId, l.ProductName, l.Qty, l.UnitPrice);
+        _db.SalesReturns.Add(ret);
+        await _db.SaveChangesAsync(ct);
+        return ret.Id;
+    }
+
+    public async Task ApproveReturn(Guid id, CancellationToken ct)
+    {
+        var r = await _db.SalesReturns.FindAsync([id], ct) ?? throw new InvalidOperationException("Return not found.");
+        r.Approve();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task ReceiveReturn(Guid id, CancellationToken ct)
+    {
+        var r = await _db.SalesReturns.Include(x => x.Lines).SingleOrDefaultAsync(x => x.Id == id, ct)
+            ?? throw new InvalidOperationException("Return not found.");
+        r.Receive();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task CancelReturn(Guid id, CancellationToken ct)
+    {
+        var r = await _db.SalesReturns.FindAsync([id], ct) ?? throw new InvalidOperationException("Return not found.");
+        r.Cancel();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // ── Dunning ───────────────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<OverdueInvoiceDto>> GetOverdueInvoices(CancellationToken ct)
+    {
+        var today = DateTime.UtcNow.Date;
+        var invoices = await _db.CustomerInvoices.AsNoTracking()
+            .Where(i => i.Status != "Paid" && (i.DueDate ?? i.InvoiceDate.AddDays(30)) < today)
+            .OrderBy(i => i.DueDate ?? i.InvoiceDate.AddDays(30))
+            .ToListAsync(ct);
+
+        var result = new List<OverdueInvoiceDto>();
+        foreach (var inv in invoices)
+        {
+            var balance = inv.TotalAmount - inv.AmountPaid;
+            if (balance <= 0) continue;
+            var due = inv.DueDate ?? inv.InvoiceDate.AddDays(30);
+            var daysOverdue = (today - due.Date).Days;
+            var maxLevel = await _db.DunningNotices.AsNoTracking()
+                .Where(d => d.InvoiceId == inv.Id)
+                .MaxAsync(d => (int?)d.Level, ct) ?? 0;
+            result.Add(new OverdueInvoiceDto(inv.Id, inv.InvoiceNumber, inv.CustomerName, balance, due, daysOverdue, maxLevel));
+        }
+        return result;
+    }
+
+    public async Task<IReadOnlyList<DunningNoticeDto>> GetDunningNotices(CancellationToken ct)
+    {
+        var rows = await _db.DunningNotices.AsNoTracking().OrderByDescending(d => d.SentDate).ToListAsync(ct);
+        return rows.Select(d => new DunningNoticeDto(d.Id, d.NoticeNumber, d.InvoiceId, d.InvoiceNumber,
+            d.CustomerName, d.OutstandingAmount, d.DueDate, d.DaysOverdue, d.Level, d.SentDate, d.Status, d.Notes)).ToList();
+    }
+
+    public async Task<Guid> CreateDunningNotice(Guid tenantId, Guid invoiceId, CancellationToken ct)
+    {
+        var inv = await _db.CustomerInvoices.AsNoTracking().SingleOrDefaultAsync(i => i.Id == invoiceId, ct)
+            ?? throw new InvalidOperationException("Invoice not found.");
+        var balance = inv.TotalAmount - inv.AmountPaid;
+        var due = inv.DueDate ?? inv.InvoiceDate.AddDays(30);
+        var daysOverdue = (DateTime.UtcNow.Date - due.Date).Days;
+        var maxLevel = await _db.DunningNotices.AsNoTracking()
+            .Where(d => d.InvoiceId == invoiceId)
+            .MaxAsync(d => (int?)d.Level, ct) ?? 0;
+        var nextLevel = Math.Min(maxLevel + 1, 3);
+        var seq = (await _db.DunningNotices.CountAsync(ct)) + 1;
+        var number = $"DUN-{DateTime.UtcNow:yyyyMMdd}-{seq:D4}";
+        var notice = DunningNotice.Create(tenantId, number, invoiceId, inv.InvoiceNumber,
+            inv.CustomerName, balance, due, daysOverdue, nextLevel);
+        _db.DunningNotices.Add(notice);
+        await _db.SaveChangesAsync(ct);
+        return notice.Id;
+    }
+
     // ── GST Summary ───────────────────────────────────────────────────────────
 
     public async Task<GstSummaryDto> GetGstSummary(int year, int month, CancellationToken ct)
@@ -517,7 +695,8 @@ public class SalesService : ISalesService
     }
 
     private static SupportTicketDto ToTicketDto(SupportTicket t)
-        => new(t.Id, t.TicketNumber, t.CustomerName, t.Subject, t.Status, t.Priority, t.AssignedTo, t.CreatedAt, t.ResolvedAt);
+        => new(t.Id, t.TicketNumber, t.CustomerName, t.Subject, t.Status, t.Priority, t.AssignedTo, t.CreatedAt, t.ResolvedAt,
+            t.SlaResponseDue, t.SlaResolutionDue, t.SlaBreached, t.EscalationLevel);
 
     // Price Lists
     public async Task<IReadOnlyList<PriceListDto>> GetPriceLists(CancellationToken ct)
@@ -591,4 +770,49 @@ public class SalesService : ISalesService
     private static PriceListDto ToPriceListDto(PriceList p) => new(
         p.Id, p.Name, p.Description, p.IsActive, p.CreatedAt,
         p.Lines.Select(l => new PriceListLineDto(l.Id, l.ProductId, l.ProductName, l.UnitPrice)).ToList());
+
+    // ── AR Aging ──────────────────────────────────────────────────────────────
+
+    public async Task<ArAgingDto> GetArAging(DateTime? asOf, DateTime? fromDate, CancellationToken ct)
+    {
+        var today = (asOf ?? DateTime.UtcNow).Date;
+        var query = _db.CustomerInvoices.AsNoTracking().Where(i => i.Status != "Paid");
+        if (fromDate.HasValue)
+            query = query.Where(i => i.InvoiceDate >= fromDate.Value.Date);
+        if (asOf.HasValue)
+            query = query.Where(i => i.InvoiceDate <= asOf.Value.Date);
+        var invoices = await query.ToListAsync(ct);
+
+        var grouped = invoices
+            .GroupBy(i => i.CustomerName)
+            .Select(g =>
+            {
+                decimal current = 0, d30 = 0, d60 = 0, d90 = 0, over90 = 0;
+                foreach (var inv in g)
+                {
+                    var balance = inv.TotalAmount - inv.AmountPaid;
+                    if (balance <= 0) continue;
+                    var due = inv.DueDate ?? inv.InvoiceDate.AddDays(30);
+                    var daysOverdue = (today - due.Date).Days;
+                    if      (daysOverdue <= 0)  current += balance;
+                    else if (daysOverdue <= 30) d30     += balance;
+                    else if (daysOverdue <= 60) d60     += balance;
+                    else if (daysOverdue <= 90) d90     += balance;
+                    else                        over90  += balance;
+                }
+                return new ArAgingLineDto(g.Key, current, d30, d60, d90, over90, current + d30 + d60 + d90 + over90);
+            })
+            .Where(l => l.Total > 0)
+            .OrderByDescending(l => l.Total)
+            .ToList();
+
+        return new ArAgingDto(
+            grouped.Sum(l => l.Current),
+            grouped.Sum(l => l.Days30),
+            grouped.Sum(l => l.Days60),
+            grouped.Sum(l => l.Days90),
+            grouped.Sum(l => l.Over90),
+            grouped.Sum(l => l.Total),
+            grouped);
+    }
 }

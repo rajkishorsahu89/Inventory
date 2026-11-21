@@ -15,6 +15,7 @@ using ERP.Modules.HR.Application.Leave.GetLeaveRequestsForEmployee;
 using ERP.Modules.HR.Application.Leave.GetPendingLeaveRequests;
 using ERP.Modules.HR.Application.Leave.RejectLeave;
 using ERP.Modules.HR.Application.Leave.RequestLeave;
+using ERP.Modules.HR.Application.Leave.RunLeaveCarryForward;
 using ERP.Modules.HR.Application.Team.GetTeamAllLeave;
 using ERP.Modules.HR.Application.Team.GetTeamPendingLeave;
 using ERP.Modules.Workflows.Application;
@@ -171,6 +172,14 @@ public class LeaveController : ControllerBase
     public async Task<IActionResult> RejectEncashmentRequest(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new RejectEncashmentRequestCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("carry-forward/{year:int}")]
+    [RequirePermission("Leave.Admin")]
+    public async Task<IActionResult> RunCarryForward(int year, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new RunLeaveCarryForwardCommand(year), cancellationToken);
         return NoContent();
     }
 }

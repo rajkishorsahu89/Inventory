@@ -4,6 +4,8 @@ public interface IPayrollRunRepository
 {
     Task<PayrollRun?> GetById(Guid id, CancellationToken cancellationToken);
     Task<bool> ExistsForPeriod(int payPeriodMonth, int payPeriodYear, CancellationToken cancellationToken);
+    Task<bool> IsLockedForPeriod(int payPeriodMonth, int payPeriodYear, CancellationToken cancellationToken);
+    Task<PayrollRun?> GetCompletedForPeriod(int payPeriodMonth, int payPeriodYear, CancellationToken cancellationToken);
     Task Add(PayrollRun payrollRun, CancellationToken cancellationToken);
 
     // Batched once per run (same style as ILoanRepository.GetActiveByEmployeeIds

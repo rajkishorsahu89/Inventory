@@ -1,10 +1,11 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe, LowerCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { exportToCsv } from '../../shared/utils/csv-export';
 import { ToastService } from '../../core/toast/toast.service';
-import { ContractsService, ApprovalPolicy, ContractHistoryEntry, ContractSummary, ContractTemplate, CreateContractRequest, PartyItem, SignRequest } from './contracts.service';
+import { EntitledModulesStore } from '../../core/modules/entitled-modules.store';
+import { ContractsService, ApprovalPolicy, ContractClause, ContractHistoryEntry, ContractSummary, ContractTemplate, CreateContractRequest, PartyItem, SalesOrderItem, SignRequest } from './contracts.service';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
@@ -16,16 +17,79 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { SignatureEditorComponent } from '../../shared/components/signature-editor.component';
 import { RichTextEditorComponent } from '../../shared/components/rich-text-editor.component';
+import { SelectComponent, SelectOption } from '../../shared/components/select.component';
 
 @Component({
   selector: 'app-contracts',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, LowerCasePipe, DatePipe, PageHeaderComponent, ButtonComponent, CardComponent, SkeletonComponent, EmptyStateComponent, IconComponent, InputComponent, ModalComponent, TableToolbarComponent, SignatureEditorComponent, RichTextEditorComponent],
+  imports: [CommonModule, FormsModule, RouterModule, LowerCasePipe, DatePipe, PageHeaderComponent, ButtonComponent, CardComponent, SkeletonComponent, EmptyStateComponent, IconComponent, InputComponent, ModalComponent, TableToolbarComponent, SignatureEditorComponent, RichTextEditorComponent, SelectComponent],
   templateUrl: './contracts.component.html',
 })
 export class ContractsComponent implements OnInit {
   private svc = inject(ContractsService);
   private toast = inject(ToastService);
+  private router = inject(Router);
+  private modulesStore = inject(EntitledModulesStore);
+
+  readonly salesActive = computed(() => this.modulesStore.modules().some(m => m.code === 'SALES'));
+  readonly hrActive = computed(() => this.modulesStore.modules().some(m => m.code === 'HR'));
+
+  // "Create from Sales Order" modal
+  fromSoOpen = signal(false);
+  fromSoOrders = signal<SalesOrderItem[]>([]);
+  fromSoOrderId = '';
+  fromSoLoading = signal(false);
+  fromSoCreating = signal(false);
+
+  // "Create from Employee" modal
+  fromEmpOpen = signal(false);
+  fromEmpEmployees = signal<PartyItem[]>([]);
+  fromEmpEmployeeId = '';
+  fromEmpLoading = signal(false);
+  fromEmpCreating = signal(false);
+
+  readonly fromSoOptions = computed<SelectOption[]>(() => [
+    { label: '— Select a Sales Order —', value: '' },
+    ...this.fromSoOrders().map(o => ({ label: o.name, value: o.id })),
+  ]);
+
+  readonly fromEmpOptions = computed<SelectOption[]>(() => [
+    { label: '— Select an Employee —', value: '' },
+    ...this.fromEmpEmployees().map(e => ({ label: e.name, value: e.id })),
+  ]);
+
+  get fromSoHasSelection() { return !!this.fromSoOrderId; }
+  get fromEmpHasSelection() { return !!this.fromEmpEmployeeId; }
+
+  // Clause picker (insert into notes)
+  clausePickerOpen = signal(false);
+  clausePickerList = signal<ContractClause[]>([]);
+  clausePickerLoading = signal(false);
+  clausePickerSearch = '';
+
+  readonly clausePickerFiltered = computed(() => {
+    const q = this.clausePickerSearch.toLowerCase();
+    return q
+      ? this.clausePickerList().filter(c => c.title.toLowerCase().includes(q) || c.category.toLowerCase().includes(q))
+      : this.clausePickerList();
+  });
+
+  async openClausePicker(): Promise<void> {
+    this.clausePickerSearch = '';
+    this.clausePickerOpen.set(true);
+    if (this.clausePickerList().length) return; // already loaded
+    this.clausePickerLoading.set(true);
+    try { this.clausePickerList.set(await this.svc.getClauses()); }
+    catch { this.toast.error('Could not load clause library.'); }
+    finally { this.clausePickerLoading.set(false); }
+  }
+
+  insertClause(clause: ContractClause): void {
+    const existing = this.form.notes ?? '';
+    const sep = existing.trim() ? '\n\n' : '';
+    this.form.notes = existing + sep + `<p><strong>${clause.title}</strong></p>\n${clause.content}`;
+    this.clausePickerOpen.set(false);
+  }
   contracts = signal<ContractSummary[]>([]);
   loading = signal(true);
   search = signal('');
@@ -475,6 +539,48 @@ export class ContractsComponent implements OnInit {
     } finally {
       this.emailSending.set(false);
     }
+  }
+
+  async openFromSo(): Promise<void> {
+    this.fromSoOrderId = '';
+    this.fromSoOrders.set([]);
+    this.fromSoOpen.set(true);
+    this.fromSoLoading.set(true);
+    try { this.fromSoOrders.set(await this.svc.getSalesOrders()); }
+    catch { this.toast.error('Could not load sales orders.'); }
+    finally { this.fromSoLoading.set(false); }
+  }
+
+  async doFromSo(): Promise<void> {
+    if (!this.fromSoOrderId) return;
+    this.fromSoCreating.set(true);
+    try {
+      const res = await this.svc.createFromSalesOrder(this.fromSoOrderId);
+      this.fromSoOpen.set(false);
+      this.router.navigate(['/contracts', res.id]);
+    } catch { this.toast.error('Could not create contract from sales order.'); }
+    finally { this.fromSoCreating.set(false); }
+  }
+
+  async openFromEmp(): Promise<void> {
+    this.fromEmpEmployeeId = '';
+    this.fromEmpEmployees.set([]);
+    this.fromEmpOpen.set(true);
+    this.fromEmpLoading.set(true);
+    try { this.fromEmpEmployees.set(await this.svc.getEmployees()); }
+    catch { this.toast.error('Could not load employees.'); }
+    finally { this.fromEmpLoading.set(false); }
+  }
+
+  async doFromEmp(): Promise<void> {
+    if (!this.fromEmpEmployeeId) return;
+    this.fromEmpCreating.set(true);
+    try {
+      const res = await this.svc.createFromEmployee(this.fromEmpEmployeeId);
+      this.fromEmpOpen.set(false);
+      this.router.navigate(['/contracts', res.id]);
+    } catch { this.toast.error('Could not create contract from employee.'); }
+    finally { this.fromEmpCreating.set(false); }
   }
 
   exportCsv(): void {

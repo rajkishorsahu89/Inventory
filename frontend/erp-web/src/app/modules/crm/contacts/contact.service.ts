@@ -117,4 +117,40 @@ export class ContactService {
   updateNote(contactId: string, activityId: string, notes: string): Promise<void> {
     return firstValueFrom(this.http.patch<void>(`${this.baseUrl}/${contactId}/activities/${activityId}`, { notes }));
   }
+
+  checkDuplicate(email: string, phone?: string | null): Promise<Contact[]> {
+    const params: Record<string, string> = {};
+    if (email) params['email'] = email;
+    if (phone) params['phone'] = phone;
+    return firstValueFrom(this.http.get<Contact[]>(`${this.baseUrl}/check-duplicate`, { params }));
+  }
+
+  getSalesHistory(id: string): Promise<ContactSalesHistory> {
+    return firstValueFrom(this.http.get<ContactSalesHistory>(`${this.baseUrl}/${id}/sales-history`));
+  }
+}
+
+export interface SalesOrderSummary {
+  id: string;
+  soNumber: string;
+  customerName: string;
+  status: string;
+  orderDate: string;
+  total: number;
+  currency: string;
+}
+
+export interface InvoiceSummary {
+  id: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  dueDate: string | null;
+  totalAmount: number;
+  amountPaid: number;
+  status: string;
+}
+
+export interface ContactSalesHistory {
+  orders: SalesOrderSummary[];
+  invoices: InvoiceSummary[];
 }

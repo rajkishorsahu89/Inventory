@@ -14,9 +14,8 @@ import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { ToastService } from '../../core/toast/toast.service';
 import { Employee } from '../hr/employees/employee.service';
-import { EssService, Payslip, PayslipSummary, RequestSalaryRevision, SalaryStructure } from './ess.service';
+import { EssService, Payslip, PayslipSummary } from './ess.service';
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
-import { InputComponent } from '../../shared/components/input.component';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -35,7 +34,7 @@ type StatusFilter = 'All' | 'Completed' | 'Reversed';
   standalone: true,
   imports: [
     CurrencyPipe, DatePipe, FormsModule, RouterLink, BadgeComponent, ButtonComponent, CardComponent, EmptyStateComponent,
-    IconComponent, InputComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
+    IconComponent, PageHeaderComponent, SkeletonComponent, StatCardComponent, TableToolbarComponent,
     OrgCurrencyPipe],
   templateUrl: './my-payslips.component.html',
 })
@@ -247,68 +246,4 @@ export class MyPayslipsComponent implements OnInit {
     }
   }
 
-  // Salary revision
-  salaryStructure = signal<SalaryStructure | null>(null);
-  showRevisionModal = signal(false);
-  revisionForm = { proposedBasic: 0, proposedHra: 0, proposedSpecialAllowance: 0, effectiveFrom: '', reason: '' };
-  revisionSubmitting = signal(false);
-  revisionError = signal('');
-
-  get revisionProposedGross(): number {
-    return (this.revisionForm.proposedBasic || 0) + (this.revisionForm.proposedHra || 0) + (this.revisionForm.proposedSpecialAllowance || 0);
-  }
-
-  async openRevisionModal(): Promise<void> {
-    if (!this.salaryStructure()) {
-      try {
-        const s = await this.ess.getMySalaryStructure();
-        this.salaryStructure.set(s);
-        if (s) {
-          this.revisionForm.proposedBasic = s.basic;
-          this.revisionForm.proposedHra = s.hra;
-          this.revisionForm.proposedSpecialAllowance = s.specialAllowance;
-        }
-      } catch {
-        this.toast.error('Could not load salary structure.');
-        return;
-      }
-    } else {
-      const s = this.salaryStructure()!;
-      this.revisionForm.proposedBasic = s.basic;
-      this.revisionForm.proposedHra = s.hra;
-      this.revisionForm.proposedSpecialAllowance = s.specialAllowance;
-    }
-    this.revisionForm.effectiveFrom = new Date().toISOString().slice(0, 10);
-    this.revisionForm.reason = '';
-    this.revisionError.set('');
-    this.showRevisionModal.set(true);
-  }
-
-  closeRevisionModal(): void {
-    this.showRevisionModal.set(false);
-  }
-
-  async submitRevision(): Promise<void> {
-    if (!this.revisionForm.reason.trim()) {
-      this.revisionError.set('Please provide a reason for the revision request.');
-      return;
-    }
-    this.revisionSubmitting.set(true);
-    this.revisionError.set('');
-    try {
-      await this.ess.requestSalaryRevision({
-        proposedBasic: Number(this.revisionForm.proposedBasic),
-        proposedHra: Number(this.revisionForm.proposedHra),
-        proposedSpecialAllowance: Number(this.revisionForm.proposedSpecialAllowance),
-        effectiveFrom: this.revisionForm.effectiveFrom,
-        reason: this.revisionForm.reason.trim(),
-      });
-      this.toast.success('Salary revision request submitted.');
-      this.showRevisionModal.set(false);
-    } catch {
-      this.revisionError.set('Could not submit revision request — please try again.');
-    } finally {
-      this.revisionSubmitting.set(false);
-    }
-  }
 }

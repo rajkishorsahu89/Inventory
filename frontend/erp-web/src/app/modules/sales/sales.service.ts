@@ -10,6 +10,7 @@ export interface SoLine {
   qty: number;
   unitPrice: number;
   taxRatePercent: number;
+  fulfilledQty: number;
 }
 
 export interface SalesOrder {
@@ -25,10 +26,11 @@ export interface SalesOrder {
   currency: string;
   exchangeRate: number;
   rejectionReason?: string | null;
+  salesPerson?: string | null;
 }
 
 export interface CreateSoLineRequest { productId: string; productName: string; qty: number; unitPrice: number; taxRatePercent: number; }
-export interface CreateSalesOrderRequest { customerName: string; customerEmail: string | null; customerPhone: string | null; notes: string | null; lines: CreateSoLineRequest[]; currency: string; exchangeRate: number; }
+export interface CreateSalesOrderRequest { customerName: string; customerEmail: string | null; customerPhone: string | null; notes: string | null; lines: CreateSoLineRequest[]; currency: string; exchangeRate: number; salesPerson?: string | null; }
 
 export interface Customer {
   id: string;
@@ -39,9 +41,10 @@ export interface Customer {
   address: string | null;
   isActive: boolean;
   createdAt: string;
+  creditLimit?: number | null;
 }
-export interface CreateCustomerRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; address: string | null; }
-export interface UpdateCustomerRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; address: string | null; }
+export interface CreateCustomerRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; address: string | null; creditLimit?: number | null; }
+export interface UpdateCustomerRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; address: string | null; creditLimit?: number | null; }
 
 export interface CustomerInvoice {
   id: string;
@@ -86,9 +89,10 @@ export interface SalesQuotation {
   status: string;
   notes: string | null;
   lines: SalesQuotationLine[];
+  salesPerson?: string | null;
 }
 export interface CreateQuotationLineRequest { productId: string; productName: string; qty: number; unitPrice: number; taxRatePercent: number; }
-export interface CreateQuotationRequest { customerName: string; customerEmail: string | null; customerPhone: string | null; expiryDate: string | null; notes: string | null; lines: CreateQuotationLineRequest[]; }
+export interface CreateQuotationRequest { customerName: string; customerEmail: string | null; customerPhone: string | null; expiryDate: string | null; notes: string | null; lines: CreateQuotationLineRequest[]; salesPerson?: string | null; }
 
 export interface DeliveryLine {
   id: string;
@@ -140,12 +144,20 @@ export class SalesService {
   getOrders(): Promise<SalesOrder[]> { return firstValueFrom(this.http.get<SalesOrder[]>(`${this.base}/orders`)); }
   getOrder(id: string): Promise<SalesOrder> { return firstValueFrom(this.http.get<SalesOrder>(`${this.base}/orders/${id}`)); }
   createOrder(r: CreateSalesOrderRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/orders`, r)); }
-  submitOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/submit`, {})); }
+  submitOrder(id: string, overrideCreditLimit = false): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/submit`, { overrideCreditLimit })); }
   confirmOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/confirm`, {})); }
   rejectOrder(id: string, reason: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/reject`, { reason })); }
   fulfillOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/fulfill`, {})); }
+  partialFulfillOrder(id: string, lines: { lineId: string; fulfilledQty: number }[]): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/partial-fulfill`, { lines })); }
   cancelOrder(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/cancel`, {})); }
   downloadSalesOrderPdf(id: string): Promise<Blob> { return firstValueFrom(this.http.get(`${this.base}/orders/${id}/pdf`, { responseType: 'blob' })); }
+  downloadProformaPdf(id: string): Promise<Blob> { return firstValueFrom(this.http.get(`${this.base}/orders/${id}/proforma-pdf`, { responseType: 'blob' })); }
+  getArAging(asOf?: string, fromDate?: string): Promise<ArAging> {
+    const params: Record<string, string> = {};
+    if (asOf) params['asOf'] = asOf;
+    if (fromDate) params['fromDate'] = fromDate;
+    return firstValueFrom(this.http.get<ArAging>(`${this.base}/ar-aging`, { params }));
+  }
 
   getQuotations(): Promise<SalesQuotation[]> { return firstValueFrom(this.http.get<SalesQuotation[]>(`${this.base}/quotations`)); }
   getQuotation(id: string): Promise<SalesQuotation> { return firstValueFrom(this.http.get<SalesQuotation>(`${this.base}/quotations/${id}`)); }
@@ -193,6 +205,17 @@ export class SalesService {
   closeTicket(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/tickets/${id}/close`, {})); }
   reopenTicket(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/tickets/${id}/reopen`, {})); }
   addComment(ticketId: string, author: string, content: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/tickets/${ticketId}/comments`, { author, content })); }
+  escalateTicket(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/tickets/${id}/escalate`, {})); }
+
+  getReturns(): Promise<SalesReturn[]> { return firstValueFrom(this.http.get<SalesReturn[]>(`${this.base}/returns`)); }
+  createReturn(r: CreateSalesReturnRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/returns`, r)); }
+  approveReturn(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/returns/${id}/approve`, {})); }
+  receiveReturn(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/returns/${id}/receive`, {})); }
+  cancelReturn(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/returns/${id}/cancel`, {})); }
+
+  getOverdueInvoices(): Promise<OverdueInvoice[]> { return firstValueFrom(this.http.get<OverdueInvoice[]>(`${this.base}/dunning/overdue`)); }
+  getDunningNotices(): Promise<DunningNotice[]> { return firstValueFrom(this.http.get<DunningNotice[]>(`${this.base}/dunning/notices`)); }
+  createDunningNotice(invoiceId: string): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/dunning/notices`, { invoiceId })); }
 
   getGstSummary(year: number, month: number): Promise<GstSummary> { return firstValueFrom(this.http.get<GstSummary>(`${this.base}/gst-summary?year=${year}&month=${month}`)); }
 
@@ -230,6 +253,10 @@ export interface SupportTicket {
   assignedTo: string | null;
   createdAt: string;
   resolvedAt: string | null;
+  slaResponseDue: string | null;
+  slaResolutionDue: string | null;
+  slaBreached: boolean;
+  escalationLevel: number;
 }
 export interface TicketComment { id: string; author: string; content: string; createdAt: string; }
 export interface SupportTicketDetail extends SupportTicket { description: string; comments: TicketComment[]; }
@@ -247,4 +274,42 @@ export interface GstSummary {
   totalSales: number; totalPurchases: number;
   outputTax: number; inputTax: number; netTax: number;
   outputLines: GstMonthLine[]; inputLines: GstMonthLine[];
+}
+
+export interface SalesReturnLine { id: string; productId: string; productName: string; qty: number; unitPrice: number; }
+export interface SalesReturn {
+  id: string;
+  returnNumber: string;
+  salesOrderId: string | null;
+  soNumber: string | null;
+  customerName: string;
+  returnDate: string;
+  reason: string;
+  status: string;
+  notes: string | null;
+  lines: SalesReturnLine[];
+}
+export interface CreateReturnLineRequest { productId: string; productName: string; qty: number; unitPrice: number; }
+export interface CreateSalesReturnRequest { salesOrderId: string | null; customerName: string; reason: string; notes: string | null; lines: CreateReturnLineRequest[]; }
+
+export interface OverdueInvoice { id: string; invoiceNumber: string; customerName: string; outstanding: number; dueDate: string; daysOverdue: number; currentDunningLevel: number; }
+export interface DunningNotice { id: string; noticeNumber: string; invoiceId: string; invoiceNumber: string; customerName: string; outstandingAmount: number; dueDate: string; daysOverdue: number; level: number; sentDate: string; status: string; }
+
+export interface ArAgingLine {
+  customerName: string;
+  current: number;
+  days30: number;
+  days60: number;
+  days90: number;
+  over90: number;
+  total: number;
+}
+export interface ArAging {
+  totalCurrent: number;
+  totalDays30: number;
+  totalDays60: number;
+  totalDays90: number;
+  totalOver90: number;
+  grandTotal: number;
+  lines: ArAgingLine[];
 }

@@ -11,4 +11,5 @@ public record LeadDto(
     string Status,
     DateTime CreatedAt,
     Guid? OwnerId,
-    DateTime? FollowUpAt);
+    DateTime? FollowUpAt,
+    string? CampaignName);

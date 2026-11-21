@@ -70,28 +70,37 @@ public class SalesOrderDocument : IDocument
                 // ── Full-width divider ────────────────────────────────────────
                 hdr.Item().BorderTop(1).BorderColor(DividerColor).Height(0);
 
-                // ── Sales Order details row ───────────────────────────────────
+                // ── Sales Order / Proforma Invoice details row ───────────────
                 hdr.Item().PaddingVertical(8).Row(row =>
                 {
                     row.RelativeItem().Column(c =>
                     {
-                        c.Item().Text("SALES ORDER")
+                        c.Item().Text(_m.IsProforma ? "PROFORMA INVOICE" : "SALES ORDER")
                             .FontSize(6.5f).Bold().FontColor(Colors.Grey.Medium).LetterSpacing(0.08f);
                         c.Item().Text(_m.SoNumber).FontSize(12).Bold().FontColor(Colors.Grey.Darken3);
                         c.Item().Text(_m.OrderDate.ToString("dd MMM yyyy"))
                             .FontSize(7.5f).FontColor(Colors.Grey.Darken1);
                     });
 
-                    string statusBg = _m.Status switch
+                    if (_m.IsProforma)
                     {
-                        "Fulfilled" or "Confirmed" => "#16a34a",
-                        "Cancelled"               => "#dc2626",
-                        "PendingApproval"         => "#d97706",
-                        _                         => "#475569",
-                    };
-                    row.AutoItem().AlignBottom()
-                        .Background(statusBg).Padding(4).PaddingHorizontal(12)
-                        .Text(_m.Status).FontSize(8).Bold().FontColor(Colors.White);
+                        row.AutoItem().AlignBottom()
+                            .Background("#0f172a").Padding(4).PaddingHorizontal(12)
+                            .Text("PROFORMA").FontSize(8).Bold().FontColor(Colors.White);
+                    }
+                    else
+                    {
+                        string statusBg = _m.Status switch
+                        {
+                            "Fulfilled" or "Confirmed" => "#16a34a",
+                            "Cancelled"               => "#dc2626",
+                            "PendingApproval"         => "#d97706",
+                            _                         => "#475569",
+                        };
+                        row.AutoItem().AlignBottom()
+                            .Background(statusBg).Padding(4).PaddingHorizontal(12)
+                            .Text(_m.Status).FontSize(8).Bold().FontColor(Colors.White);
+                    }
                 });
             });
 

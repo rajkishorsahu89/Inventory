@@ -1,4 +1,211 @@
+@if (selectedOrder(); as so) {
+  <!-- ── Detail view ─────────────────────────────────────────────── -->
+  <div class="space-y-6">
+    <!-- Back + header -->
+    <div class="flex items-center gap-3">
+      <app-button variant="ghost" size="md" (click)="closeDetail()">
+        <app-icon name="arrow-left" [size]="4" /> Back
+      </app-button>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-[18px] font-bold text-fg">{{ so.soNumber }}</h1>
+          <app-badge [tone]="statusTone(so.status)">{{ so.status }}</app-badge>
+          @if (so.currency && so.currency !== 'INR') {
+            <app-badge tone="primary">{{ so.currency }}</app-badge>
+          }
+          @if (hasPendingWorkflow(so.id)) {
+            <span class="inline-flex items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 text-[10px] font-medium text-warning">
+              <app-icon name="clock" [size]="3" /> Pending Approval
+            </span>
+          }
+        </div>
+        <p class="text-[12px] text-fg-muted mt-0.5">{{ so.orderDate | date:'dd MMM yyyy' }}</p>
+      </div>
+      <!-- Action buttons -->
+      <div class="flex items-center gap-2 flex-wrap shrink-0">
+        <app-button variant="ghost" size="md" (click)="downloadPdf(so)">
+          <app-icon name="download" [size]="4" /> PDF
+        </app-button>
+        <app-button variant="ghost" size="md" [loading]="proformaPrintingId() === so.id" (click)="downloadProforma(so)">
+          <app-icon name="file-text" [size]="4" /> Proforma
+        </app-button>
+        @if (so.status === 'Draft') {
+          <app-button size="md" [loading]="actingId() === so.id" (click)="submit$(so.id)">
+            <app-icon name="arrow-right" [size]="4" /> Submit
+          </app-button>
+          <app-button variant="ghost" size="md" [loading]="actingId() === so.id" (click)="cancel$(so.id)">Cancel</app-button>
+        }
+        @if (so.status === 'PendingApproval') {
+          @if (rejectingId() === so.id) {
+            <input class="h-7 rounded-[4px] border border-border bg-surface px-2 text-[12px] text-fg focus:outline-none focus:ring-1 focus:ring-primary w-40" placeholder="Rejection reason…" [(ngModel)]="rejectReason" />
+            <app-button size="md" [loading]="actingId() === so.id" (click)="reject$(so.id)">Reject</app-button>
+            <app-button variant="ghost" size="md" (click)="cancelReject()">Cancel</app-button>
+          } @else {
+            <app-button size="md" [loading]="actingId() === so.id" (click)="confirm$(so.id)">
+              <app-icon name="check" [size]="4" /> Approve
+            </app-button>
+            <app-button variant="ghost" size="md" (click)="startReject(so.id)">Reject</app-button>
+          }
+        }
+        @if (so.status === 'Confirmed' || so.status === 'PartiallyFulfilled') {
+          <app-button size="md" [loading]="actingId() === so.id" (click)="openPartialFulfill(so)">
+            <app-icon name="truck" [size]="4" /> Fulfill
+          </app-button>
+          <app-button variant="ghost" size="md" [loading]="actingId() === so.id" (click)="cancel$(so.id)">Cancel</app-button>
+        }
+        @if (so.status === 'Fulfilled') {
+          <app-button variant="ghost" size="md" [loading]="printingOrderId() === so.id" (click)="openPrint(so)">
+            <app-icon name="file-text" [size]="4" /> Invoice PDF
+          </app-button>
+        }
+      </div>
+    </div>
+
+    <!-- Rejection banner -->
+    @if (so.rejectionReason) {
+      <div class="flex items-start gap-2 rounded-[5px] border border-danger/20 bg-danger/5 px-4 py-3 text-[13px] text-danger">
+        <app-icon name="x-circle" [size]="4" class="mt-0.5 shrink-0" />
+        <span>Previously rejected: {{ so.rejectionReason }}</span>
+      </div>
+    }
+
+    <!-- Info grid -->
+    <div class="rounded-[5px] border border-border bg-surface divide-y divide-border">
+      <div class="grid grid-cols-2 gap-0 sm:grid-cols-4">
+        <div class="px-4 py-3 border-r border-border">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Customer</p>
+          <p class="text-[13px] font-semibold text-fg">{{ so.customerName }}</p>
+        </div>
+        <div class="px-4 py-3 sm:border-r border-border">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Email</p>
+          <p class="text-[13px] text-fg">{{ so.customerEmail || '—' }}</p>
+        </div>
+        <div class="px-4 py-3 border-r border-border">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Phone</p>
+          <p class="text-[13px] text-fg">{{ so.customerPhone || '—' }}</p>
+        </div>
+        <div class="px-4 py-3">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Sales Person</p>
+          <p class="text-[13px] text-fg">{{ so.salesPerson || '—' }}</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-0 sm:grid-cols-4">
+        <div class="px-4 py-3 border-r border-border">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Order Date</p>
+          <p class="text-[13px] text-fg">{{ so.orderDate | date:'dd MMM yyyy' }}</p>
+        </div>
+        <div class="px-4 py-3 sm:border-r border-border">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Currency</p>
+          <p class="text-[13px] text-fg">{{ so.currency || 'INR' }}</p>
+        </div>
+        @if (so.currency && so.currency !== 'INR') {
+          <div class="px-4 py-3 border-r border-border">
+            <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Exchange Rate</p>
+            <p class="text-[13px] text-fg">{{ so.exchangeRate }}</p>
+          </div>
+        }
+        <div class="px-4 py-3">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Lines</p>
+          <p class="text-[13px] text-fg">{{ so.lines.length }}</p>
+        </div>
+      </div>
+      @if (so.notes) {
+        <div class="px-4 py-3">
+          <p class="text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted mb-0.5">Notes</p>
+          <p class="text-[13px] text-fg">{{ so.notes }}</p>
+        </div>
+      }
+    </div>
+
+    <!-- Order lines -->
+    <div class="rounded-[5px] border border-border bg-surface overflow-hidden">
+      <div class="px-4 py-3 border-b border-border">
+        <p class="text-[11px] font-bold uppercase tracking-[.08em] text-fg-muted">Order Lines</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-[13px]">
+          <thead>
+            <tr class="text-left text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted border-b border-border">
+              <th class="px-4 py-2.5">Product</th>
+              <th class="px-4 py-2.5 text-right">Qty</th>
+              <th class="px-4 py-2.5 text-right">Unit Price</th>
+              <th class="px-4 py-2.5 text-right">Tax</th>
+              <th class="px-4 py-2.5 text-right">Line Total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            @for (l of so.lines; track l.id) {
+              <tr class="hover:bg-surface-hover">
+                <td class="px-4 py-3 font-medium text-fg">{{ l.productName }}</td>
+                <td class="px-4 py-3 text-right text-fg-muted">{{ l.qty }}</td>
+                <td class="px-4 py-3 text-right text-fg-muted">{{ l.unitPrice | orgCurrency:'1.2-2' }}</td>
+                <td class="px-4 py-3 text-right text-fg-muted">
+                  @if (l.taxRatePercent > 0) { {{ l.taxRatePercent }}% } @else { — }
+                </td>
+                <td class="px-4 py-3 text-right font-semibold text-fg">
+                  {{ l.qty * l.unitPrice * (1 + l.taxRatePercent / 100) | orgCurrency:'1.0-0' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <!-- Totals -->
+      <div class="border-t border-border px-4 py-3 space-y-1.5">
+        <div class="flex justify-between text-[13px] text-fg-muted">
+          <span>Subtotal</span>
+          <span>{{ orderSubtotal(so) | orgCurrency:'1.2-2' }}</span>
+        </div>
+        @if (orderTax(so) > 0) {
+          <div class="flex justify-between text-[13px] text-fg-muted">
+            <span>Tax</span>
+            <span>{{ orderTax(so) | orgCurrency:'1.2-2' }}</span>
+          </div>
+        }
+        <div class="flex justify-between text-[15px] font-bold text-fg border-t border-border pt-2">
+          <span>Total</span>
+          <span>{{ orderTotal(so) | orgCurrency:'1.2-2' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Workflow -->
+    @if (workflowInstance(so.id); as wf) {
+      <div class="rounded-[5px] border border-border bg-surface overflow-hidden">
+        <div class="px-4 py-3 border-b border-border">
+          <p class="text-[11px] font-bold uppercase tracking-[.08em] text-fg-muted">Workflow</p>
+        </div>
+        <div class="px-4 py-3 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-[13px] font-medium text-fg">{{ wf.definitionName }}</span>
+            <app-badge [tone]="wf.status === 'Approved' ? 'success' : wf.status === 'Rejected' ? 'danger' : 'warning'">
+              {{ wf.status }}
+            </app-badge>
+            @if (wf.status === 'Pending') {
+              <span class="text-[12px] text-fg-muted">Step {{ wf.currentStepOrder }}</span>
+            }
+          </div>
+          @if (wf.decisions.length > 0) {
+            <div class="space-y-1.5 pt-1">
+              @for (d of wf.decisions; track d.id) {
+                <div class="flex items-center gap-2 text-[12px] text-fg-muted">
+                  <app-icon [name]="d.decision === 'Approved' ? 'check-circle' : 'x-circle'" [size]="3.5"
+                    [class]="d.decision === 'Approved' ? 'text-success' : 'text-danger'" />
+                  <span>Step {{ d.stepOrder }}</span>
+                  <span [class]="d.decision === 'Approved' ? 'font-medium text-success' : 'font-medium text-danger'">{{ d.decision }}</span>
+                  <span>by {{ d.actorId }}</span>
+                  @if (d.notes) { <span>· {{ d.notes }}</span> }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+} @else {
 <div class="space-y-6">
+<!-- ── List view ──────────────────────────────────────────────────── -->
 <app-page-header title="Sales Orders">
   @if (!loading() && orders().length > 0) {
     <app-button variant="ghost" (click)="exportCsv()">
@@ -46,8 +253,12 @@
               <p class="text-[11px] text-fg-muted">{{ o.customerName }} · {{ o.orderDate | date:'dd MMM yyyy' }} · {{ o.lines.length }} line(s) · {{ orderTotal(o) | orgCurrency:'1.0-0' }}</p>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap" (click)="$event.stopPropagation()">
+              <app-button variant="ghost" size="md" (click)="openDetail(o)">View</app-button>
               <app-button variant="ghost" (click)="downloadPdf(o)">
                 <app-icon name="download" [size]="4" /> PDF
+              </app-button>
+              <app-button variant="ghost" [loading]="proformaPrintingId() === o.id" (click)="downloadProforma(o)">
+                <app-icon name="file-text" [size]="4" /> Proforma
               </app-button>
               @if (o.status === 'Draft') {
                 <app-button size="md" [loading]="actingId() === o.id" (click)="submit$(o.id)">
@@ -67,8 +278,8 @@
                   <app-button variant="ghost" size="md" (click)="startReject(o.id)">Reject</app-button>
                 }
               }
-              @if (o.status === 'Confirmed') {
-                <app-button size="md" [loading]="actingId() === o.id" (click)="fulfill$(o.id)">
+              @if (o.status === 'Confirmed' || o.status === 'PartiallyFulfilled') {
+                <app-button size="md" [loading]="actingId() === o.id" (click)="openPartialFulfill(o)">
                   <app-icon name="truck" [size]="4" />Fulfill
                 </app-button>
                 <app-button variant="ghost" size="md" [loading]="actingId() === o.id" (click)="cancel$(o.id)">Cancel</app-button>
@@ -84,8 +295,11 @@
 
           @if (expandedId() === o.id) {
             <div class="border-t border-border bg-surface-hover px-4 py-3">
-              @if (o.customerEmail || o.customerPhone) {
-                <p class="mb-2 text-[11px] text-fg-muted">{{ o.customerEmail }} {{ o.customerPhone ? '· ' + o.customerPhone : '' }}</p>
+              @if (o.customerEmail || o.customerPhone || o.salesPerson) {
+                <p class="mb-2 text-[11px] text-fg-muted">
+                  @if (o.salesPerson) { <span class="font-medium text-fg">Sales: {{ o.salesPerson }}</span> · }
+                  {{ o.customerEmail }} {{ o.customerPhone ? '· ' + o.customerPhone : '' }}
+                </p>
               }
               @if (o.status === 'Draft' && o.rejectionReason) {
                 <div class="mb-3 flex items-start gap-2 rounded-[4px] bg-danger/10 border border-danger/20 px-3 py-2 text-[11px] text-danger">
@@ -169,6 +383,7 @@
   }
 </div>
 
+} <!-- end @else list view -->
 
 @if (showModal()) {
   <app-modal title="New Sales Order" (close)="closeModal()">
@@ -191,6 +406,7 @@
       <div class="sm:col-span-2">
         <app-select label="Price List (optional)" [options]="priceListOptions()" [(ngModel)]="form.priceListId" name="soPriceList" (ngModelChange)="onPriceListChange($event)" />
       </div>
+      <app-input label="Sales Person" [(ngModel)]="form.salesPerson" name="soSalesPerson" placeholder="e.g. Ravi Kumar" />
     </div>
 
     <div class="mt-4">
@@ -237,6 +453,49 @@
     <div class="mt-4 flex gap-2">
       <app-button [loading]="saving()" (click)="submit()">Create SO</app-button>
       <app-button variant="ghost" (click)="closeModal()">Cancel</app-button>
+    </div>
+  </app-modal>
+}
+
+@if (partialFulfillOrder()) {
+  <app-modal title="Fulfill Order" icon="truck" (close)="partialFulfillOrder.set(null)">
+    <div class="space-y-4">
+      <p class="text-[13px] text-fg-muted">Set the quantity fulfilled for each line. Any unfulfilled quantity will create a backorder automatically.</p>
+      <div class="space-y-2">
+        @for (line of partialFulfillLines; track line.lineId; let i = $index) {
+          <div class="flex items-center gap-3 rounded-[5px] border border-border p-3">
+            <span class="flex-1 text-[13px] font-medium text-fg truncate">{{ line.productName }}</span>
+            <span class="text-[11px] text-fg-muted shrink-0">Ordered: {{ line.orderedQty }}</span>
+            <div class="w-24 shrink-0">
+              <app-input label="Fulfill qty" type="number" [(ngModel)]="partialFulfillLines[i].fulfilledQty" [name]="'pfl-' + i" />
+            </div>
+          </div>
+        }
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="partialFulfillOrder.set(null)">Cancel</app-button>
+        <app-button [loading]="partialFulfillSaving()" (click)="submitPartialFulfill()">
+          <app-icon name="truck" [size]="3.5" /> Confirm Fulfillment
+        </app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (creditWarning()) {
+  <app-modal title="Credit Limit Exceeded" icon="alert-triangle" (close)="creditWarning.set(null)">
+    <div class="space-y-4">
+      <div class="rounded-[5px] border border-warning/30 bg-warning/5 p-4 space-y-2 text-[13px]">
+        <div class="flex justify-between"><span class="text-fg-muted">Credit Limit</span><span class="font-semibold text-fg">{{ creditWarning()!.creditLimit | orgCurrency:'1.0-0' }}</span></div>
+        <div class="flex justify-between border-t border-border/50 pt-2"><span class="text-fg-muted">Outstanding balance</span><span class="font-medium text-warning">{{ creditWarning()!.outstanding | orgCurrency:'1.0-0' }}</span></div>
+        <div class="flex justify-between"><span class="text-fg-muted">This order</span><span class="font-medium text-fg">{{ creditWarning()!.orderTotal | orgCurrency:'1.0-0' }}</span></div>
+        <div class="flex justify-between border-t border-border/50 pt-2"><span class="font-semibold text-fg">Total exposure</span><span class="font-bold text-danger">{{ (creditWarning()!.outstanding + creditWarning()!.orderTotal) | orgCurrency:'1.0-0' }}</span></div>
+      </div>
+      <p class="text-[13px] text-fg-muted">This customer's total exposure exceeds their credit limit. You can override and submit anyway, or cancel and collect payment first.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="creditWarning.set(null)">Cancel</app-button>
+        <app-button variant="danger" (click)="overrideAndSubmit()">Override & Submit</app-button>
+      </div>
     </div>
   </app-modal>
 }

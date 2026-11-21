@@ -19,11 +19,16 @@ public class ComplianceExportsController : ControllerBase
 {
     private readonly Form16PdfBuilder _form16PdfBuilder;
     private readonly Form24QFileBuilder _form24QFileBuilder;
+    private readonly TdsChallanCsvBuilder _tdsChallanCsvBuilder;
 
-    public ComplianceExportsController(Form16PdfBuilder form16PdfBuilder, Form24QFileBuilder form24QFileBuilder)
+    public ComplianceExportsController(
+        Form16PdfBuilder form16PdfBuilder,
+        Form24QFileBuilder form24QFileBuilder,
+        TdsChallanCsvBuilder tdsChallanCsvBuilder)
     {
         _form16PdfBuilder = form16PdfBuilder;
         _form24QFileBuilder = form24QFileBuilder;
+        _tdsChallanCsvBuilder = tdsChallanCsvBuilder;
     }
 
     [HttpGet("form16/employee/{employeeId:guid}/fy/{financialYearStartYear:int}")]
@@ -44,5 +49,18 @@ public class ComplianceExportsController : ControllerBase
         return file is null
             ? NotFound()
             : File(file, "text/plain", $"Form24Q-Q{quarter}-{financialYearStartYear}.txt");
+    }
+
+    [HttpGet("tds-challan/month/{month:int}/year/{year:int}")]
+    [RequirePermission("TaxCompliance.Export")]
+    public async Task<IActionResult> GetTdsChallan(int month, int year, CancellationToken cancellationToken)
+    {
+        if (month is < 1 or > 12)
+            return BadRequest("Month must be between 1 and 12.");
+
+        var file = await _tdsChallanCsvBuilder.Build(month, year, cancellationToken);
+        return file is null
+            ? NotFound()
+            : File(file, "text/plain", $"TDS-Challan-{year}-{month:D2}.txt");
     }
 }

@@ -10,7 +10,7 @@ public interface INotificationService
     // the call site, so every trigger point automatically respects preferences
     // without having to remember to check first.
     Task Create(Guid tenantId, Guid userId, string title, string body, string? link, NotificationCategory category, CancellationToken cancellationToken, NotificationAction[]? actions = null);
-    Task<IReadOnlyList<NotificationDto>> GetRecent(Guid userId, int take, CancellationToken cancellationToken);
+    Task<IReadOnlyList<NotificationDto>> GetRecent(Guid userId, int take, CancellationToken cancellationToken, IReadOnlySet<NotificationCategory>? excludedCategories = null);
     Task<int> GetUnreadCount(Guid userId, CancellationToken cancellationToken);
 
     // Scoped to userId, not just id — marking someone else's notification read by

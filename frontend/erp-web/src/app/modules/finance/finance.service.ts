@@ -185,6 +185,7 @@ export class FinanceService {
   downloadExpenseAttachment(id: string): Promise<Blob> { return firstValueFrom(this.http.get(`${this.base}/expense-claims/${id}/attachment`, { responseType: 'blob' })); }
 
   getFinancialPeriods(): Promise<FinancialPeriodDto[]> { return firstValueFrom(this.http.get<FinancialPeriodDto[]>(`${this.base}/periods`)); }
+  generatePeriods(year: number): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/periods/generate`, { year })); }
   closeFinancialPeriod(year: number, month: number): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/periods/close`, { year, month })); }
   reopenFinancialPeriod(year: number, month: number): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/periods/reopen`, { year, month })); }
 

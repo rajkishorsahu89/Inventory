@@ -20,7 +20,7 @@ public class UpdateLeadCommandHandler : IRequestHandler<UpdateLeadCommand>
         var lead = await _leadRepository.GetById(request.LeadId, cancellationToken)
             ?? throw new DomainException("Lead not found.");
 
-        lead.Update(request.FirstName, request.LastName, request.Company, request.Email, request.Phone, request.Source);
+        lead.Update(request.FirstName, request.LastName, request.Company, request.Email, request.Phone, request.Source, request.CampaignName);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

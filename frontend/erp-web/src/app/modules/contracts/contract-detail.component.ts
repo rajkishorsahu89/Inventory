@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { ContractsService, ApprovalPolicy, Contract, ContractHistoryEntry, SignRequest } from './contracts.service';
+import { ContractsService, ApprovalPolicy, Contract, ContractHistoryEntry, ContractAmendment, SignRequest } from './contracts.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -54,6 +54,11 @@ import { SignatureEditorComponent } from '../../shared/components/signature-edit
             <app-button variant="secondary" routerLink="/contracts/list">
               <app-icon name="list" [size]="3.5" /> All Contracts
             </app-button>
+            @if (c.status === 'Active') {
+              <app-button variant="secondary" (click)="openAmend()">
+                <app-icon name="edit" [size]="3.5" /> Amend
+              </app-button>
+            }
             @if (c.status !== 'Terminated' && c.status !== 'Active') {
               <app-button variant="danger" (click)="confirmTerminate = true">
                 <app-icon name="x-circle" [size]="3.5" /> Terminate
@@ -201,6 +206,45 @@ import { SignatureEditorComponent } from '../../shared/components/signature-edit
           </app-card>
         }
 
+        <!-- Amendments -->
+        @if (amendments().length > 0) {
+          <app-card>
+            <div class="border-b border-border px-5 py-3.5">
+              <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Amendment History</h2>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="app-table">
+                <thead>
+                  <tr>
+                    <th>Ver.</th>
+                    <th>Type</th>
+                    <th>Description</th>
+                    <th>Amended By</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (a of amendments(); track a.id) {
+                    <tr>
+                      <td class="tabular-nums font-semibold text-fg">v{{ a.versionNumber }}</td>
+                      <td>
+                        <span [class]="a.changeType === 'Major'
+                          ? 'inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold bg-warning/10 text-warning'
+                          : 'inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold bg-primary/10 text-primary'">
+                          {{ a.changeType }}
+                        </span>
+                      </td>
+                      <td class="text-fg">{{ a.description }}</td>
+                      <td class="text-fg-muted">{{ a.amendedBy || '—' }}</td>
+                      <td class="tabular-nums text-fg-muted">{{ a.amendedAt | date:'dd MMM yyyy' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </app-card>
+        }
+
         <!-- History -->
         <app-card>
           <div class="border-b border-border px-5 py-3.5">
@@ -339,6 +383,56 @@ import { SignatureEditorComponent } from '../../shared/components/signature-edit
         </div>
       </app-modal>
     }
+
+    <!-- Amend Modal -->
+    @if (amendModalOpen()) {
+      <app-modal title="Create Amendment" icon="edit" (close)="amendModalOpen.set(false)" maxWidth="480px">
+        <div class="space-y-4">
+          <div>
+            <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Change Type</label>
+            <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
+              <button type="button" (click)="amendChangeType.set('Minor')"
+                [class]="amendChangeType() === 'Minor'
+                  ? 'rounded-[3px] bg-primary px-3 py-1 text-[12px] font-medium text-white'
+                  : 'rounded-[3px] px-3 py-1 text-[12px] text-fg-muted hover:text-fg'">Minor</button>
+              <button type="button" (click)="amendChangeType.set('Major')"
+                [class]="amendChangeType() === 'Major'
+                  ? 'rounded-[3px] bg-warning px-3 py-1 text-[12px] font-medium text-white'
+                  : 'rounded-[3px] px-3 py-1 text-[12px] text-fg-muted hover:text-fg'">Major</button>
+            </div>
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Description of Changes *</label>
+            <textarea [(ngModel)]="amendDescription" rows="3" placeholder="Describe what changed and why…"
+              class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 resize-none"></textarea>
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Amended By</label>
+            <input type="text" [(ngModel)]="amendBy" placeholder="Name of approver / author"
+              class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+          </div>
+          <p class="text-[12px] text-fg-muted">Leave fields below blank to keep existing values.</p>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">New Value (optional)</label>
+              <input type="number" [(ngModel)]="amendValue" placeholder="e.g. 150000"
+                class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+            </div>
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">New End Date (optional)</label>
+              <input type="date" [(ngModel)]="amendEndDate"
+                class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+            </div>
+          </div>
+        </div>
+        <div class="mt-5 flex justify-end gap-2">
+          <app-button variant="secondary" (click)="amendModalOpen.set(false)">Cancel</app-button>
+          <app-button [loading]="amending()" [disabled]="amending() || !amendDescription.trim()" (click)="doAmend()">
+            <app-icon name="check" [size]="3.5" /> Save Amendment
+          </app-button>
+        </div>
+      </app-modal>
+    }
   `,
 })
 export class ContractDetailComponent implements OnInit {
@@ -352,6 +446,15 @@ export class ContractDetailComponent implements OnInit {
   history = signal<ContractHistoryEntry[]>([]);
   historyLoading = signal(false);
   approvalPolicy = signal<ApprovalPolicy | null>(null);
+  amendments = signal<ContractAmendment[]>([]);
+
+  amendModalOpen = signal(false);
+  amendChangeType = signal<'Minor' | 'Major'>('Minor');
+  amendDescription = '';
+  amendBy = '';
+  amendValue: number | null = null;
+  amendEndDate = '';
+  amending = signal(false);
 
   signModalOpen = signal(false);
   signMode = signal<'type' | 'upload'>('type');
@@ -378,6 +481,7 @@ export class ContractDetailComponent implements OnInit {
       const [c] = await Promise.all([this.svc.getById(id)]);
       this.contract.set(c);
       this.loadHistory(id);
+      this.loadAmendments(id);
       this.svc.getApprovalPolicy().then(p => this.approvalPolicy.set(p)).catch(() => {});
     } catch {
       this.contract.set(null);
@@ -391,6 +495,44 @@ export class ContractDetailComponent implements OnInit {
     try { const h = await this.svc.getHistory(id); this.history.set([...h].reverse()); }
     catch { /* non-critical */ }
     finally { this.historyLoading.set(false); }
+  }
+
+  private async loadAmendments(id: string): Promise<void> {
+    try { this.amendments.set(await this.svc.getAmendments(id)); }
+    catch { /* non-critical */ }
+  }
+
+  openAmend(): void {
+    this.amendDescription = '';
+    this.amendBy = '';
+    this.amendValue = null;
+    this.amendEndDate = '';
+    this.amendChangeType.set('Minor');
+    this.amendModalOpen.set(true);
+  }
+
+  async doAmend(): Promise<void> {
+    const c = this.contract();
+    if (!c || !this.amendDescription.trim()) return;
+    this.amending.set(true);
+    try {
+      await this.svc.amendContract(c.id, {
+        description: this.amendDescription.trim(),
+        changeType: this.amendChangeType(),
+        amendedBy: this.amendBy.trim() || null,
+        title: null,
+        notes: null,
+        value: this.amendValue || null,
+        endDate: this.amendEndDate || null,
+      });
+      this.toast.success('Amendment recorded.');
+      this.amendModalOpen.set(false);
+      const updated = await this.svc.getById(c.id);
+      this.contract.set(updated);
+      await this.loadAmendments(c.id);
+      await this.loadHistory(c.id);
+    } catch { this.toast.error('Could not save amendment.'); }
+    finally { this.amending.set(false); }
   }
 
   approvalRequiredFor(c: Contract): boolean {

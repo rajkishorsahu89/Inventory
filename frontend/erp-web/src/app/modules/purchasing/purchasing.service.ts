@@ -10,7 +10,40 @@ export interface Supplier {
   phone: string | null;
   contactPerson: string | null;
   address: string | null;
+  averageRating: number | null;
+  ratingCount: number;
 }
+
+export interface SupplierRating {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  grnId: string | null;
+  grnNumber: string;
+  score: number;
+  comment: string | null;
+  ratedAt: string;
+}
+export interface CreateSupplierRatingRequest { supplierId: string; supplierName: string; grnId: string | null; grnNumber: string; score: number; comment: string | null; }
+
+export interface PaymentSchedule {
+  id: string;
+  invoiceId: string | null;
+  invoiceNumber: string;
+  supplierId: string;
+  supplierName: string;
+  scheduledDate: string;
+  amount: number;
+  status: string;
+  notes: string | null;
+  createdAt: string;
+}
+export interface CreatePaymentScheduleRequest { invoiceId: string | null; invoiceNumber: string; supplierId: string; supplierName: string; scheduledDate: string; amount: number; notes: string | null; }
+
+export interface PurchaseBudget { id: string; year: number; month: number; budgetAmount: number; notes: string | null; }
+export interface PurchaseBudgetActual { month: number; monthName: string; budgetAmount: number; actualAmount: number; variance: number; }
+export interface PurchaseBudgetSummary { year: number; months: PurchaseBudgetActual[]; totalBudget: number; totalActual: number; }
+export interface CreatePurchaseBudgetRequest { year: number; month: number; budgetAmount: number; notes: string | null; }
 
 export interface PoLine {
   id: string;
@@ -34,6 +67,8 @@ export interface PurchaseOrder {
   lines: PoLine[];
   currency: string;
   exchangeRate: number;
+  acknowledgedAt: string | null;
+  acknowledgementNote: string | null;
 }
 
 export interface CreateSupplierRequest { name: string; email: string | null; phone: string | null; contactPerson: string | null; address: string | null; }
@@ -167,6 +202,26 @@ export class PurchasingService {
   confirmGrn(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/grns/${id}/confirm`, {})); }
   getThreeWayMatch(poId: string): Promise<ThreeWayMatch> { return firstValueFrom(this.http.get<ThreeWayMatch>(`${this.base}/orders/${poId}/match`)); }
   getApAging(): Promise<ApAging> { return firstValueFrom(this.http.get<ApAging>(`${this.base}/reports/ap-aging`)); }
+
+  // Supplier ratings
+  getSupplierRatings(supplierId: string): Promise<SupplierRating[]> { return firstValueFrom(this.http.get<SupplierRating[]>(`${this.base}/suppliers/${supplierId}/ratings`)); }
+  rateSupplier(supplierId: string, r: Omit<CreateSupplierRatingRequest, 'supplierId'>): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/suppliers/${supplierId}/ratings`, { supplierId, ...r })); }
+
+  // Payment schedules
+  getPaymentSchedules(): Promise<PaymentSchedule[]> { return firstValueFrom(this.http.get<PaymentSchedule[]>(`${this.base}/payment-schedules`)); }
+  createPaymentSchedule(r: CreatePaymentScheduleRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/payment-schedules`, r)); }
+  markSchedulePaid(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/payment-schedules/${id}/pay`, {})); }
+  cancelPaymentSchedule(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/payment-schedules/${id}/cancel`, {})); }
+
+  // Purchase budgets
+  getBudgets(year: number): Promise<PurchaseBudget[]> { return firstValueFrom(this.http.get<PurchaseBudget[]>(`${this.base}/budgets?year=${year}`)); }
+  getBudgetSummary(year: number): Promise<PurchaseBudgetSummary> { return firstValueFrom(this.http.get<PurchaseBudgetSummary>(`${this.base}/budgets/summary?year=${year}`)); }
+  createBudget(r: CreatePurchaseBudgetRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/budgets`, r)); }
+  updateBudget(id: string, amount: number, notes: string | null): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/budgets/${id}`, { amount, notes })); }
+  deleteBudget(id: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.base}/budgets/${id}`)); }
+
+  // PO acknowledgement
+  acknowledgePo(id: string, note: string | null): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/orders/${id}/acknowledge`, { note })); }
 
   getDebitNotes(): Promise<DebitNote[]> { return firstValueFrom(this.http.get<DebitNote[]>(`${this.base}/debit-notes`)); }
   createDebitNote(r: CreateDebitNoteRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/debit-notes`, r)); }

@@ -1,0 +1,79 @@
+<h2 style="margin:0 0 20px;font-size:24px;font-weight:700;color:#0f172a;letter-spacing:-0.3px">
+  Payment reminder
+</h2>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">Dear {{ CustomerName }},</p>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">
+  This is a <strong style="color:#0f172a">{{ LevelLabel }}</strong> regarding the outstanding balance
+  on your account. Despite our previous communications, the following invoice remains unpaid.
+</p>
+
+<!-- Invoice details -->
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation"
+       style="background:#f8fafc;border-radius:5px;overflow:hidden;margin:20px 0 24px">
+  <tr>
+    <td width="140" style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">
+        Invoice number
+      </p>
+    </td>
+    <td style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:600;color:#0f172a">{{ InvoiceNumber }}</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="140" style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">
+        Due date
+      </p>
+    </td>
+    <td style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:600;color:#0f172a">{{ DueDate }}</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="140" style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">
+        Days overdue
+      </p>
+    </td>
+    <td style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:600;color:#dc2626">{{ DaysOverdue }} days</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="140" style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">
+        Outstanding
+      </p>
+    </td>
+    <td style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:18px;font-weight:700;color:#dc2626">{{ OutstandingAmount }}</p>
+    </td>
+  </tr>
+</table>
+
+<p style="margin:0 0 20px;font-size:15px;line-height:1.7;color:#475569">
+  Please arrange payment immediately to avoid further escalation or suspension of services.
+  If you have already made payment, kindly disregard this notice and share the payment details with us.
+</p>
+
+<!-- CTA -->
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin:0 0 24px">
+  <tr>
+    <td>
+      <a href="mailto:{{ SenderEmail }}"
+         style="display:inline-block;padding:12px 28px;background:#2563eb;color:#ffffff;
+                font-size:14px;font-weight:600;text-decoration:none;border-radius:6px;
+                letter-spacing:.01em">
+        Contact us to resolve
+      </a>
+    </td>
+  </tr>
+</table>
+
+<p style="margin:0;font-size:14px;line-height:1.7;color:#94a3b8">
+  If you have questions about this invoice, please reply to this email or contact our accounts team.
+  We value your business and look forward to resolving this promptly.
+</p>

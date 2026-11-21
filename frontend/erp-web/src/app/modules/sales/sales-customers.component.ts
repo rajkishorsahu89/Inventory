@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DecimalPipe } from '@angular/common';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
@@ -17,7 +18,7 @@ import { SalesService, Customer } from './sales.service';
 @Component({
   selector: 'app-sales-customers',
   standalone: true,
-  imports: [FormsModule, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
+  imports: [FormsModule, DecimalPipe, PageHeaderComponent, StatCardComponent, TableToolbarComponent,
     ButtonComponent, InputComponent, BadgeComponent, CardComponent, EmptyStateComponent,
     IconComponent, SkeletonComponent, ModalComponent],
   templateUrl: './sales-customers.component.html',
@@ -37,7 +38,7 @@ export class SalesCustomersComponent implements OnInit {
   editingId = signal<string | null>(null);
   confirmDelete = signal<Customer | null>(null);
 
-  form = { name: '', email: '', phone: '', contactPerson: '', address: '' };
+  form = { name: '', email: '', phone: '', contactPerson: '', address: '', creditLimit: '' };
 
   filteredCustomers = computed(() => {
     const q = this.search().toLowerCase();
@@ -60,14 +61,14 @@ export class SalesCustomersComponent implements OnInit {
 
   openAdd() {
     this.editingId.set(null);
-    this.form = { name: '', email: '', phone: '', contactPerson: '', address: '' };
+    this.form = { name: '', email: '', phone: '', contactPerson: '', address: '', creditLimit: '' };
     this.modalError.set('');
     this.showModal.set(true);
   }
 
   openEdit(c: Customer) {
     this.editingId.set(c.id);
-    this.form = { name: c.name, email: c.email ?? '', phone: c.phone ?? '', contactPerson: c.contactPerson ?? '', address: c.address ?? '' };
+    this.form = { name: c.name, email: c.email ?? '', phone: c.phone ?? '', contactPerson: c.contactPerson ?? '', address: c.address ?? '', creditLimit: c.creditLimit != null ? String(c.creditLimit) : '' };
     this.modalError.set('');
     this.showModal.set(true);
   }
@@ -84,6 +85,7 @@ export class SalesCustomersComponent implements OnInit {
       phone: this.form.phone.trim() || null,
       contactPerson: this.form.contactPerson.trim() || null,
       address: this.form.address.trim() || null,
+      creditLimit: this.form.creditLimit.trim() ? parseFloat(this.form.creditLimit) : null,
     };
     try {
       const id = this.editingId();

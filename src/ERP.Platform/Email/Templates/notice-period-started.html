@@ -1,0 +1,54 @@
+<h2 style="margin:0 0 20px;font-size:24px;font-weight:700;color:#0f172a;letter-spacing:-0.3px">
+  Your notice period has been recorded
+</h2>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">Hi {{ FirstName }},</p>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">
+  Your resignation has been acknowledged and your notice period has been recorded in the HR system.
+  Please find the details below.
+</p>
+
+<!-- Details table -->
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation"
+       style="background:#f8fafc;border-radius:5px;overflow:hidden;margin:20px 0 24px">
+  <tr style="border-bottom:1px solid #e2e8f0">
+    <td width="160" style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">
+        Resignation date
+      </p>
+    </td>
+    <td style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:600;color:#0f172a">{{ ResignationDate }}</p>
+    </td>
+  </tr>
+  <tr style="border-bottom:1px solid #e2e8f0">
+    <td style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">
+        Notice period
+      </p>
+    </td>
+    <td style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:600;color:#0f172a">{{ NoticePeriodDays }} days</p>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">
+        Last working day
+      </p>
+    </td>
+    <td style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:700;color:#6366f1">{{ LastWorkingDay }}</p>
+    </td>
+  </tr>
+</table>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">
+  Please ensure you complete all pending handovers, return any company assets, and reach out to your manager
+  for the offboarding checklist before your last working day.
+</p>
+
+<p style="margin:16px 0 0;font-size:13px;line-height:1.6;color:#94a3b8">
+  If you believe this was recorded in error, please contact your HR team immediately.
+</p>

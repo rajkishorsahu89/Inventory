@@ -1,13 +1,17 @@
 <div class="space-y-6">
 <app-page-header title="Financial Periods" subtitle="Lock closed periods to prevent backdated journal entries.">
+  <div class="flex items-center gap-2">
+    <app-select [options]="yearOptions" [(ngModel)]="generateYearStr" (ngModelChange)="generateYear.set(+$event)" />
+    <app-button variant="secondary" [loading]="generating()" (click)="generatePeriods()">Generate Periods</app-button>
+  </div>
 </app-page-header>
 
 @if (loading()) {
   <app-skeleton [rows]="4" />
 } @else {
   <div class="grid gap-4 sm:grid-cols-2">
-    <app-stat-card label="Open Periods" [value]="openCount()" icon="unlock" tone="success" />
-    <app-stat-card label="Closed Periods" [value]="closedCount()" icon="lock" tone="neutral" />
+    <app-stat-card label="Open Periods" [value]="openCount()" icon="check-circle" tone="success" />
+    <app-stat-card label="Closed Periods" [value]="closedCount()" icon="x-circle" tone="accent" />
   </div>
 
   @if (error()) {
@@ -15,8 +19,8 @@
   }
 
   @if (periods().length === 0) {
-    <div class="rounded-[5px] border border-dashed border-border p-10 text-center">
-      <p class="text-[13px] text-fg-muted">No periods yet. Periods are created automatically when journal entries are posted.</p>
+    <div class="rounded-[5px] border border-dashed border-border p-10 text-center space-y-3">
+      <p class="text-[13px] text-fg-muted">No periods yet. Select a year above and click <strong>Generate Periods</strong> to create all 12 months.</p>
     </div>
   } @else {
     <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
@@ -58,3 +62,29 @@
   }
 }
 </div>
+
+@if (confirmClose(); as p) {
+  <app-modal title="Close Period" (close)="confirmClose.set(null)">
+    <p class="text-[13px] text-fg-muted">
+      Close <span class="font-semibold text-fg">{{ monthLabel(p.month) }} {{ p.year }}</span>?
+      Journal entries will no longer be allowed in this period.
+    </p>
+    <div class="mt-4 flex justify-end gap-2">
+      <app-button variant="ghost" (click)="confirmClose.set(null)">Cancel</app-button>
+      <app-button [loading]="actingKey() === periodKey(p)" (click)="doClose()">Close Period</app-button>
+    </div>
+  </app-modal>
+}
+
+@if (confirmReopen(); as p) {
+  <app-modal title="Reopen Period" (close)="confirmReopen.set(null)">
+    <p class="text-[13px] text-fg-muted">
+      Reopen <span class="font-semibold text-fg">{{ monthLabel(p.month) }} {{ p.year }}</span>?
+      Journal entries will be allowed in this period again.
+    </p>
+    <div class="mt-4 flex justify-end gap-2">
+      <app-button variant="ghost" (click)="confirmReopen.set(null)">Cancel</app-button>
+      <app-button variant="secondary" [loading]="actingKey() === periodKey(p)" (click)="doReopen()">Reopen Period</app-button>
+    </div>
+  </app-modal>
+}

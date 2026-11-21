@@ -89,6 +89,9 @@ public class RunPayrollCommandHandler : IRequestHandler<RunPayrollCommand, Guid>
             && await _payrollRunRepository.ExistsForPeriod(request.PayPeriodMonth, request.PayPeriodYear, cancellationToken))
             throw new DomainException($"A payroll run already exists for {request.PayPeriodMonth}/{request.PayPeriodYear}.");
 
+        if (await _payrollRunRepository.IsLockedForPeriod(request.PayPeriodMonth, request.PayPeriodYear, cancellationToken))
+            throw new DomainException($"The pay period {request.PayPeriodMonth}/{request.PayPeriodYear} is locked. Unlock it before starting a new run.");
+
         var payrollRun = PayrollRun.Start(
             _tenantContext.TenantId, _currentUserContext.UserId, request.PayPeriodMonth, request.PayPeriodYear, request.RunType, request.Reason);
 

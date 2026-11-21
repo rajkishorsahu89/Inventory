@@ -1,0 +1,193 @@
+<div class="space-y-6">
+  <app-page-header title="Performance Calibration" subtitle="Facilitate calibration sessions and adjust employee performance ratings." [breadcrumbs]="breadcrumbs">
+    <app-button (click)="showForm.set(true)">
+      <app-icon name="plus" [size]="4" />
+      New session
+    </app-button>
+  </app-page-header>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <app-stat-card label="Total sessions" [value]="sessions().length" icon="clipboard-list" tone="accent" />
+    <app-stat-card label="Open" [value]="openCount()" icon="refresh" tone="warning" />
+    <app-stat-card label="Closed" [value]="closedCount()" icon="check-circle" tone="success" />
+  </div>
+
+  @if (showForm()) {
+    <app-card>
+      <div class="p-6">
+        <h3 class="mb-4 text-[13px] font-semibold text-fg">New calibration session</h3>
+        <div class="grid gap-4 sm:grid-cols-3">
+          <app-input label="Title" [(ngModel)]="form.title" name="title" placeholder="e.g. Q4 2026 Calibration" />
+          <app-input label="Period start" type="date" [(ngModel)]="form.periodStart" name="periodStart" />
+          <app-input label="Period end" type="date" [(ngModel)]="form.periodEnd" name="periodEnd" />
+        </div>
+        <div class="mt-4 flex gap-2">
+          <app-button [loading]="creating()" (click)="createSession()">Create</app-button>
+          <app-button variant="secondary" (click)="showForm.set(false)">Cancel</app-button>
+        </div>
+      </div>
+    </app-card>
+  }
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="5" /></app-card>
+  } @else if (sessions().length === 0) {
+    <app-card>
+      <app-empty-state icon="clipboard-list" title="No calibration sessions" description="Create a session to start calibrating employee performance ratings." />
+    </app-card>
+  } @else {
+    <div class="grid gap-6 lg:grid-cols-[280px_1fr]">
+      <!-- Session list -->
+      <div class="space-y-2">
+        @for (s of sessions(); track s.id) {
+          <button
+            type="button"
+            (click)="selectSession(s.id)"
+            class="w-full rounded-xl border p-4 text-left transition-colors"
+            [class.border-primary]="selected()?.id === s.id"
+            [class.border-border]="selected()?.id !== s.id"
+            [class.bg-primary/5]="selected()?.id === s.id"
+            [class.bg-surface]="selected()?.id !== s.id"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <span class="text-[13px] font-medium text-fg">{{ s.title }}</span>
+              <app-badge [tone]="s.status === 'Open' ? 'warning' : 'success'">{{ s.status }}</app-badge>
+            </div>
+            <div class="mt-1 text-[11px] text-fg-muted">
+              {{ s.periodStart | date:'d MMM yyyy' }} – {{ s.periodEnd | date:'d MMM yyyy' }}
+            </div>
+            <div class="mt-1 text-[11px] text-fg-muted">{{ s.entryCount }} entries</div>
+          </button>
+        }
+      </div>
+
+      <!-- Session detail -->
+      @if (selected(); as sess) {
+        <app-card>
+          <div class="p-6">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <h2 class="text-[15px] font-semibold text-fg">{{ sess.title }}</h2>
+                <p class="mt-0.5 text-[12px] text-fg-muted">
+                  {{ sess.periodStart | date:'d MMM yyyy' }} – {{ sess.periodEnd | date:'d MMM yyyy' }}
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                @if (sess.status === 'Open') {
+                  <app-button size="sm" variant="secondary" (click)="addEntry()">
+                    <app-icon name="plus" [size]="3.5" />
+                    Add employee
+                  </app-button>
+                  <app-button size="sm" [loading]="saving()" (click)="saveEntries()">Save entries</app-button>
+                  <app-button size="sm" variant="danger" [loading]="closing()" (click)="closeSession()">Close session</app-button>
+                }
+              </div>
+            </div>
+
+            @if (editableEntries().length === 0) {
+              <div class="mt-6">
+                <app-empty-state icon="users" title="No entries yet" description="Add employees and set their calibrated ratings." />
+              </div>
+            } @else {
+              <div class="mt-6 overflow-x-auto">
+                <table class="w-full text-[13px]">
+                  <thead>
+                    <tr class="border-b border-border text-left text-[11px] uppercase tracking-wider text-fg-muted">
+                      <th class="pb-2 pr-4 font-medium">Employee</th>
+                      <th class="pb-2 pr-4 font-medium">Original rating</th>
+                      <th class="pb-2 pr-4 font-medium">Calibrated rating</th>
+                      <th class="pb-2 pr-4 font-medium">Notes</th>
+                      @if (sess.status === 'Open') {
+                        <th class="pb-2 font-medium"></th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-border">
+                    @for (entry of editableEntries(); track $index; let idx = $index) {
+                      <tr class="text-fg">
+                        <td class="py-2 pr-4">
+                          @if (sess.status === 'Open') {
+                            <select
+                              [value]="entry.employeeId"
+                              (change)="onEmployeeChange(idx, $any($event.target).value)"
+                              class="w-44 rounded-lg border border-transparent bg-surface px-2 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            >
+                              <option value="">Select…</option>
+                              @for (opt of employeeOptions; track opt.value) {
+                                <option [value]="opt.value">{{ opt.label }}</option>
+                              }
+                            </select>
+                          } @else {
+                            {{ entry.employeeName }}
+                          }
+                        </td>
+                        <td class="py-2 pr-4">
+                          @if (sess.status === 'Open') {
+                            <input
+                              type="number" min="1" max="5" step="1"
+                              [(ngModel)]="entry.originalRating"
+                              [name]="'orig-' + idx"
+                              class="w-16 rounded-lg border border-transparent bg-surface px-2 py-1.5 text-center text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            />
+                          } @else {
+                            {{ entry.originalRating }}
+                          }
+                        </td>
+                        <td class="py-2 pr-4">
+                          @if (sess.status === 'Open') {
+                            <input
+                              type="number" min="1" max="5" step="1"
+                              [(ngModel)]="entry.calibratedRating"
+                              [name]="'cal-' + idx"
+                              class="w-16 rounded-lg border border-transparent bg-surface px-2 py-1.5 text-center text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            />
+                          } @else {
+                            @if (entry.calibratedRating !== entry.originalRating) {
+                              <span class="font-semibold" [class.text-success]="entry.calibratedRating > entry.originalRating" [class.text-danger]="entry.calibratedRating < entry.originalRating">
+                                {{ entry.calibratedRating }}
+                              </span>
+                            } @else {
+                              {{ entry.calibratedRating }}
+                            }
+                          }
+                        </td>
+                        <td class="py-2 pr-4">
+                          @if (sess.status === 'Open') {
+                            <input
+                              type="text"
+                              [(ngModel)]="entry.notes"
+                              [name]="'notes-' + idx"
+                              placeholder="Optional notes"
+                              class="w-48 rounded-lg border border-transparent bg-surface px-2 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            />
+                          } @else {
+                            <span class="text-fg-muted">{{ entry.notes || '—' }}</span>
+                          }
+                        </td>
+                        @if (sess.status === 'Open') {
+                          <td class="py-2">
+                            <button type="button" (click)="removeEntry(idx)" class="text-fg-muted hover:text-danger">
+                              <app-icon name="x" [size]="4" />
+                            </button>
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            @if (sess.closedAt) {
+              <p class="mt-4 text-[12px] text-fg-muted">Closed {{ sess.closedAt | date:'d MMM yyyy, h:mm a' }}</p>
+            }
+          </div>
+        </app-card>
+      } @else {
+        <app-card>
+          <app-empty-state icon="clipboard-list" title="Select a session" description="Click a calibration session on the left to view or edit its entries." />
+        </app-card>
+      }
+    </div>
+  }
+</div>

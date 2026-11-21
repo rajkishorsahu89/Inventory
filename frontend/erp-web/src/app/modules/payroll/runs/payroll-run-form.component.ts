@@ -1,13 +1,17 @@
+import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { BadgeComponent } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
 import { InputComponent } from '../../../shared/components/input.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton.component';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Employee, EmployeeService } from '../../hr/employees/employee.service';
-import { PayrollRunService } from './payroll-run.service';
+import { PayrollSimulationItem, PayrollRunService } from './payroll-run.service';
+import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -22,7 +26,7 @@ function currentPeriod() {
 @Component({
   selector: 'app-payroll-run-form',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent],
+  imports: [CurrencyPipe, FormsModule, BadgeComponent, ButtonComponent, CardComponent, InputComponent, PageHeaderComponent, SkeletonComponent, OrgCurrencyPipe],
   templateUrl: './payroll-run-form.component.html',
 })
 export class PayrollRunFormComponent implements OnInit {
@@ -34,8 +38,10 @@ export class PayrollRunFormComponent implements OnInit {
   readonly breadcrumbs = [{ label: 'Payroll Runs', routerLink: '/payroll/runs' }, { label: 'Run Payroll' }];
 
   running = signal(false);
+  previewing = signal(false);
   error = signal('');
   employees = signal<Employee[]>([]);
+  simulation = signal<PayrollSimulationItem[] | null>(null);
 
   form = { ...currentPeriod(), offCycle: false, reason: '' };
   selectedEmployeeIds = new Set<string>();
@@ -51,6 +57,43 @@ export class PayrollRunFormComponent implements OnInit {
 
   isEmployeeSelected(id: string): boolean {
     return this.selectedEmployeeIds.has(id);
+  }
+
+  async preview(): Promise<void> {
+    this.previewing.set(true);
+    this.error.set('');
+    this.simulation.set(null);
+    try {
+      const items = await this.payrollRunService.simulate(
+        Number(this.form.month),
+        Number(this.form.year),
+        this.form.offCycle ? 'OffCycle' : 'Regular',
+      );
+      this.simulation.set(items);
+      if (items.length === 0) {
+        this.toast.info('No employees with salary structures found for this period.');
+      }
+    } catch {
+      this.error.set('Could not load preview. Check that salary structures are configured.');
+    } finally {
+      this.previewing.set(false);
+    }
+  }
+
+  get simulationTotalNet(): number {
+    return this.simulation()?.reduce((s, i) => s + i.netPay, 0) ?? 0;
+  }
+
+  get simulationTotalGross(): number {
+    return this.simulation()?.reduce((s, i) => s + i.gross, 0) ?? 0;
+  }
+
+  get simulationHasLop(): boolean {
+    return this.simulation()?.some((i) => i.lopDays > 0) ?? false;
+  }
+
+  get simulationHasBonus(): boolean {
+    return this.simulation()?.some((i) => i.bonusAmount > 0) ?? false;
   }
 
   async run(): Promise<void> {

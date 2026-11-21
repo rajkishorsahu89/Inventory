@@ -10,6 +10,7 @@ using ERP.Modules.Crm.Domain.EmailSequences;
 using ERP.Modules.Crm.Domain.InboxSettings;
 using ERP.Modules.Crm.Domain.Leads;
 using ERP.Modules.Crm.Domain.Opportunities;
+using ERP.Modules.Crm.Domain.Pipeline;
 using ERP.Modules.Crm.Domain.SalesGoals;
 using Microsoft.EntityFrameworkCore;
 
@@ -48,6 +49,7 @@ public class CrmDbContext : DbContext
     public DbSet<AiCallLog> AiCallLogs => Set<AiCallLog>();
     public DbSet<BroadcastCampaign> BroadcastCampaigns => Set<BroadcastCampaign>();
     public DbSet<BroadcastRecipient> BroadcastRecipients => Set<BroadcastRecipient>();
+    public DbSet<StageExitCriteria> StageExitCriteria => Set<StageExitCriteria>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -76,5 +78,6 @@ public class CrmDbContext : DbContext
         modelBuilder.Entity<AiCallLog>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<BroadcastCampaign>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<BroadcastRecipient>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<StageExitCriteria>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
     }
 }

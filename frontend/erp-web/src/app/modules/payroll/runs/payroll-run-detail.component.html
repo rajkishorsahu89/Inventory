@@ -27,15 +27,31 @@
       @if (run.status === 'Completed' && !showReverseForm()) {
         <app-button variant="secondary" (click)="showReverseForm.set(true)">Reverse</app-button>
       }
+      @if (run.status === 'Completed') {
+        <app-button
+          [variant]="run.isLocked ? 'danger' : 'secondary'"
+          [loading]="locking()"
+          (click)="toggleLock()"
+        >
+          <app-icon [name]="run.isLocked ? 'lock-open' : 'lock'" [size]="3.5" />
+          {{ run.isLocked ? 'Unlock period' : 'Lock period' }}
+        </app-button>
+      }
     </app-page-header>
 
     <div class="-mt-3 flex flex-wrap items-center gap-2">
       @if (run.runType === 'OffCycle') {
         <app-badge tone="primary">Off-cycle</app-badge>
       }
+      @if (run.isLocked) {
+        <app-badge tone="danger">Period locked</app-badge>
+      }
       <p class="text-[13px] text-fg-muted">Run on {{ run.runDate | date: 'medium' }} by {{ userName(run.runByUserId) }}</p>
       @if (run.approvedByUserId) {
         <p class="text-[13px] text-fg-muted">· Approved {{ run.approvedAt | date: 'medium' }} by {{ userName(run.approvedByUserId) }}</p>
+      }
+      @if (run.isLocked && run.lockedAt) {
+        <p class="text-[13px] text-fg-muted">· Locked {{ run.lockedAt | date: 'medium' }}</p>
       }
       @if (run.reason) {
         <p class="text-[13px] text-fg-muted">· Reason: {{ run.reason }}</p>

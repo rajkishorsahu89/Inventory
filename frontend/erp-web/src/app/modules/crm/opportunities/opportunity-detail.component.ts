@@ -1,7 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BadgeComponent, BadgeTone } from '../../../shared/components/badge.component';
 import { ButtonComponent } from '../../../shared/components/button.component';
 import { CardComponent } from '../../../shared/components/card.component';
@@ -16,7 +16,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { OrgUser, UsersService } from '../../team/users.service';
 import { Contact, ContactService } from '../contacts/contact.service';
 import { EditOpportunityModalComponent } from './edit-opportunity-modal.component';
-import { Activity, Opportunity, OpportunityService } from './opportunity.service';
+import { Activity, Opportunity, OpportunityService, StageExitCriteriaItem } from './opportunity.service';
 import { OrgCurrencyPipe } from '../../../shared/pipes/org-currency.pipe';
 import { OrgCurrencyService } from '../../../core/organisation/org-currency.service';
 
@@ -51,6 +51,7 @@ function toLocalDateTimeInputValue(date: Date): string {
 })
 export class OpportunityDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly opportunityService = inject(OpportunityService);
   private readonly contactService = inject(ContactService);
   private readonly usersService = inject(UsersService);
@@ -76,6 +77,11 @@ export class OpportunityDetailComponent implements OnInit {
   readonly openStages = ['Qualification', 'Proposal', 'Negotiation'];
   acting = signal(false);
   confirmAction = signal<'won' | 'lost' | 'advance' | null>(null);
+
+  showExitCriteriaModal = signal(false);
+  exitCriteriaItems = signal<StageExitCriteriaItem[]>([]);
+  exitCriteriaChecked = signal<Set<string>>(new Set());
+  loadingExitCriteria = signal(false);
 
   activeTab = signal<'activities' | 'notes'>('activities');
   activityTypeTab = signal('All');
@@ -169,6 +175,44 @@ export class OpportunityDetailComponent implements OnInit {
     if (a === 'won') return `Mark "${title}" as won? This closes the deal.`;
     if (a === 'lost') return `Mark "${title}" as lost? This closes the deal.`;
     return `Advance "${title}" to the next stage?`;
+  }
+
+  exitCriteriaAllRequiredChecked(): boolean {
+    const checked = this.exitCriteriaChecked();
+    return this.exitCriteriaItems()
+      .filter(i => i.isRequired)
+      .every(i => checked.has(i.id));
+  }
+
+  toggleExitCriteria(id: string): void {
+    const next = new Set(this.exitCriteriaChecked());
+    if (next.has(id)) next.delete(id); else next.add(id);
+    this.exitCriteriaChecked.set(next);
+  }
+
+  async requestAdvanceStage(): Promise<void> {
+    const opp = this.opportunity();
+    if (!opp) return;
+    this.loadingExitCriteria.set(true);
+    try {
+      const criteria = await this.opportunityService.getStageExitCriteria(opp.stage);
+      if (criteria.length === 0) {
+        this.confirmAction.set('advance');
+      } else {
+        this.exitCriteriaItems.set(criteria);
+        this.exitCriteriaChecked.set(new Set());
+        this.showExitCriteriaModal.set(true);
+      }
+    } catch {
+      this.confirmAction.set('advance');
+    } finally {
+      this.loadingExitCriteria.set(false);
+    }
+  }
+
+  async confirmAdvanceFromChecklist(): Promise<void> {
+    this.showExitCriteriaModal.set(false);
+    this.confirmAction.set('advance');
   }
 
   async executeConfirm(): Promise<void> {
@@ -307,5 +351,21 @@ export class OpportunityDetailComponent implements OnInit {
     } finally {
       this.savingNote.set(false);
     }
+  }
+
+  navigateToCreateSo(): void {
+    const opp = this.opportunity();
+    if (!opp) return;
+    const contact = this.contacts().find(c => c.id === opp.contactId);
+    this.router.navigate(['/sales/orders'], {
+      queryParams: {
+        createForCrm: '1',
+        customerName: contact ? `${contact.firstName} ${contact.lastName}` : opp.title,
+        customerEmail: contact?.email ?? '',
+        customerPhone: contact?.phone ?? '',
+        opportunityTitle: opp.title,
+        estimatedValue: opp.estimatedValue,
+      },
+    });
   }
 }

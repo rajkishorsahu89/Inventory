@@ -49,11 +49,39 @@ export class PurchasingGrnComponent implements OnInit {
   confirmingId = signal<string | null>(null);
   confirmSaving = signal(false);
 
+  // Supplier rating after GRN confirm
+  ratingGrn = signal<Grn | null>(null);
+  ratingForm = { score: 0, comment: '' };
+  ratingSaving = signal(false);
+
   // Auto-invoice after GRN confirm
   autoInvoiceGrn = signal<Grn | null>(null);
   autoInvoiceForm = { invoiceNumber: '', invoiceDate: '', dueDate: '', notes: '' };
   autoInvoiceSaving = signal(false);
   autoInvoiceError = signal('');
+
+  async submitRating(): Promise<void> {
+    const grn = this.ratingGrn();
+    if (!grn || this.ratingForm.score < 1) { this.skipRating(); return; }
+    this.ratingSaving.set(true);
+    try {
+      await this.service.rateSupplier(grn.supplierId, {
+        supplierName: grn.supplierName,
+        grnId: grn.id,
+        grnNumber: grn.grnNumber,
+        score: this.ratingForm.score,
+        comment: this.ratingForm.comment.trim() || null,
+      });
+    } catch { /* non-critical */ }
+    finally { this.ratingSaving.set(false); }
+    this.skipRating();
+  }
+
+  skipRating(): void {
+    const grn = this.ratingGrn();
+    this.ratingGrn.set(null);
+    if (grn) this.autoInvoiceGrn.set(grn);
+  }
 
   async submitAutoInvoice(): Promise<void> {
     const grn = this.autoInvoiceGrn();
@@ -132,7 +160,8 @@ export class PurchasingGrnComponent implements OnInit {
       this.closeDetail();
       this.grns.set(await this.service.getGrns());
       this.orders.set(await this.service.getOrders());
-      this.autoInvoiceGrn.set(d);
+      this.ratingForm = { score: 0, comment: '' };
+      this.ratingGrn.set(d); // show rating modal first
     } catch {
       this.toast.error('Could not confirm GRN.');
     } finally {

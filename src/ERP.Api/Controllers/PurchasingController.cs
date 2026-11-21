@@ -364,6 +364,67 @@ public class PurchasingController : ControllerBase
         await _purchasing.DeleteLandedCost(id, ct);
         return NoContent();
     }
+
+    // ── Supplier Ratings ──────────────────────────────────────────────────────
+
+    [HttpGet("suppliers/{id:guid}/ratings")]
+    public async Task<IActionResult> GetSupplierRatings(Guid id, CancellationToken ct) => Ok(await _purchasing.GetSupplierRatings(id, ct));
+
+    [HttpPost("suppliers/{id:guid}/ratings")]
+    public async Task<IActionResult> RateSupplier(Guid id, [FromBody] RateSupplierBody body, CancellationToken ct)
+    {
+        await _purchasing.RateSupplier(_tenant.TenantId, new CreateSupplierRatingRequest(id, body.SupplierName, body.GrnId, body.GrnNumber, body.Score, body.Comment), ct);
+        return NoContent();
+    }
+
+    // ── Payment Schedules ─────────────────────────────────────────────────────
+
+    [HttpGet("payment-schedules")]
+    public async Task<IActionResult> GetPaymentSchedules(CancellationToken ct) => Ok(await _purchasing.GetPaymentSchedules(ct));
+
+    [HttpPost("payment-schedules")]
+    public async Task<IActionResult> CreatePaymentSchedule([FromBody] CreatePaymentScheduleRequest request, CancellationToken ct)
+        => Ok(new { id = await _purchasing.CreatePaymentSchedule(_tenant.TenantId, request, ct) });
+
+    [HttpPost("payment-schedules/{id:guid}/pay")]
+    public async Task<IActionResult> MarkSchedulePaid(Guid id, CancellationToken ct) { await _purchasing.MarkSchedulePaid(id, ct); return NoContent(); }
+
+    [HttpPost("payment-schedules/{id:guid}/cancel")]
+    public async Task<IActionResult> CancelPaymentSchedule(Guid id, CancellationToken ct) { await _purchasing.CancelPaymentSchedule(id, ct); return NoContent(); }
+
+    // ── Purchase Budgets ──────────────────────────────────────────────────────
+
+    [HttpGet("budgets")]
+    public async Task<IActionResult> GetBudgets([FromQuery] int year, CancellationToken ct) => Ok(await _purchasing.GetBudgets(year, ct));
+
+    [HttpGet("budgets/summary")]
+    public async Task<IActionResult> GetBudgetSummary([FromQuery] int year, CancellationToken ct) => Ok(await _purchasing.GetBudgetSummary(year, ct));
+
+    [HttpPost("budgets")]
+    public async Task<IActionResult> CreateBudget([FromBody] CreatePurchaseBudgetRequest request, CancellationToken ct)
+        => Ok(new { id = await _purchasing.CreateBudget(_tenant.TenantId, request, ct) });
+
+    [HttpPut("budgets/{id:guid}")]
+    public async Task<IActionResult> UpdateBudget(Guid id, [FromBody] UpdateBudgetBody body, CancellationToken ct)
+    {
+        await _purchasing.UpdateBudget(id, body.Amount, body.Notes, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("budgets/{id:guid}")]
+    public async Task<IActionResult> DeleteBudget(Guid id, CancellationToken ct) { await _purchasing.DeleteBudget(id, ct); return NoContent(); }
+
+    // ── PO Acknowledgement ────────────────────────────────────────────────────
+
+    [HttpPost("orders/{id:guid}/acknowledge")]
+    public async Task<IActionResult> AcknowledgePo(Guid id, [FromBody] AcknowledgePoBody body, CancellationToken ct)
+    {
+        await _purchasing.AcknowledgePo(id, body.Note, ct);
+        return NoContent();
+    }
 }
 
 public record RejectRequisitionRequest(string Reason);
+public record RateSupplierBody(string SupplierName, Guid? GrnId, string GrnNumber, int Score, string? Comment);
+public record UpdateBudgetBody(decimal Amount, string? Notes);
+public record AcknowledgePoBody(string? Note);

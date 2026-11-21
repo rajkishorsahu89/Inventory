@@ -61,6 +61,9 @@ export class ComplianceExportsComponent implements OnInit {
   quarter = '1';
   downloadingForm24Q = signal(false);
 
+  tdsChallanPeriod = currentPeriod();
+  downloadingTdsChallan = signal(false);
+
   pfEcrPeriod = currentPeriod();
   downloadingPfEcr = signal(false);
 
@@ -136,6 +139,22 @@ export class ComplianceExportsComponent implements OnInit {
       this.toast.error('Could not generate Form 16 — no completed payroll for that employee and year.');
     } finally {
       this.downloadingForm16.set(false);
+    }
+  }
+
+  async downloadTdsChallan(): Promise<void> {
+    this.downloadingTdsChallan.set(true);
+    try {
+      const month = Number(this.tdsChallanPeriod.month);
+      const year = Number(this.tdsChallanPeriod.year);
+      const pad = String(month).padStart(2, '0');
+      const fileName = `TDS-Challan-${year}-${pad}.txt`;
+      await this.complianceExportService.downloadTdsChallan(month, year, fileName);
+      this.toast.success('TDS challan summary generated.');
+    } catch {
+      this.toast.error('Could not generate TDS challan — no completed payroll for that month.');
+    } finally {
+      this.downloadingTdsChallan.set(false);
     }
   }
 

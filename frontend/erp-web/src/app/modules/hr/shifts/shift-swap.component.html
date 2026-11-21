@@ -1,0 +1,108 @@
+<div class="space-y-6">
+  <app-page-header title="Shift Swap" subtitle="Manage shift swap requests between employees." [breadcrumbs]="breadcrumbs">
+    <app-button (click)="showForm.set(true)">
+      <app-icon name="plus" [size]="4" />
+      New request
+    </app-button>
+  </app-page-header>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <app-stat-card label="Awaiting action" [value]="pending().length" icon="refresh" tone="warning" />
+    <app-stat-card label="Approved this month" [value]="approved().length" icon="check-circle" tone="success" />
+    <app-stat-card label="Showing" [value]="filtered().length" icon="list" tone="accent" />
+  </div>
+
+  @if (showForm()) {
+    <app-card>
+      <div class="p-6">
+        <h3 class="mb-4 text-[13px] font-semibold text-fg">New shift swap request</h3>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <app-select label="Requesting employee" [options]="employeeOptions" [(ngModel)]="form.requestingEmployeeId" name="reqEmp" />
+          <app-select label="Target employee" [options]="employeeOptions" [(ngModel)]="form.targetEmployeeId" name="tgtEmp" />
+          <app-input label="Requesting employee's date" type="date" [(ngModel)]="form.requestingDate" name="reqDate" />
+          <app-input label="Target employee's date" type="date" [(ngModel)]="form.targetDate" name="tgtDate" />
+        </div>
+        <div class="mt-4">
+          <label class="mb-1.5 block text-[13px] font-medium text-fg">Note <span class="font-normal text-fg-muted">(optional)</span></label>
+          <textarea
+            [(ngModel)]="form.note"
+            name="note"
+            rows="2"
+            placeholder="Reason for the swap…"
+            class="w-full rounded-lg border border-transparent bg-surface px-3 py-2 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          ></textarea>
+        </div>
+        <div class="mt-4 flex gap-2">
+          <app-button [loading]="submitting()" (click)="submit()">Submit</app-button>
+          <app-button variant="secondary" (click)="showForm.set(false)">Cancel</app-button>
+        </div>
+      </div>
+    </app-card>
+  }
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="5" /></app-card>
+  } @else if (requests().length === 0) {
+    <app-card>
+      <app-empty-state icon="refresh" title="No swap requests" description="Shift swap requests submitted by employees will appear here." />
+    </app-card>
+  } @else {
+    <app-table-toolbar searchPlaceholder="Search by employee name…" [(searchValue)]="search" [resultCount]="filtered().length">
+      <app-select [options]="FILTER_OPTIONS" [(ngModel)]="filter" name="swapFilter" />
+    </app-table-toolbar>
+
+    <app-card>
+      @if (filtered().length === 0) {
+        <div class="p-6">
+          <app-empty-state icon="check-circle" title="Nothing here" description="No requests match the current filter." />
+        </div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="border-b border-border text-left text-[11px] uppercase tracking-wider text-fg-muted">
+                <th class="px-4 pb-2 font-medium">Requesting employee</th>
+                <th class="px-4 pb-2 font-medium">Target employee</th>
+                <th class="px-4 pb-2 font-medium">Requesting date</th>
+                <th class="px-4 pb-2 font-medium">Target date</th>
+                <th class="px-4 pb-2 font-medium">Status</th>
+                <th class="px-4 pb-2 font-medium">Submitted</th>
+                <th class="px-4 pb-2 font-medium"></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (req of filtered(); track req.id) {
+                <tr class="text-fg hover:bg-surface-hover">
+                  <td class="px-4 py-3">{{ req.requestingEmployeeName }}</td>
+                  <td class="px-4 py-3">{{ req.targetEmployeeName }}</td>
+                  <td class="px-4 py-3">{{ req.requestingDate | date:'mediumDate' }}</td>
+                  <td class="px-4 py-3">{{ req.targetDate | date:'mediumDate' }}</td>
+                  <td class="px-4 py-3">
+                    <app-badge [tone]="statusTone(req.status)">{{ statusLabel(req.status) }}</app-badge>
+                  </td>
+                  <td class="px-4 py-3 text-fg-muted">{{ req.createdAt | date:'d MMM' }}</td>
+                  <td class="px-4 py-3">
+                    @if (req.status === 'Pending') {
+                      <app-button size="sm" variant="secondary" [loading]="actionId() === req.id" (click)="peerApprove(req.id)">
+                        Peer approve
+                      </app-button>
+                    } @else if (req.status === 'PeerApproved') {
+                      <div class="flex gap-1.5">
+                        <app-button size="sm" [loading]="actionId() === req.id" (click)="managerApprove(req.id)">
+                          Approve
+                        </app-button>
+                        <app-button size="sm" variant="danger" [loading]="actionId() === req.id" (click)="reject(req.id)">
+                          Reject
+                        </app-button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </app-card>
+  }
+</div>

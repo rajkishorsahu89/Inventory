@@ -18,6 +18,15 @@ public static class HtmlPdfRenderer
     {
         var doc = new HtmlDocument();
         doc.LoadHtml($"<body>{html}</body>");
+        // Strip script/style/iframe/table/img — these can't be rendered by QuestPDF
+        // and deeply nested tables cause infinite layout recursion.
+        foreach (var tag in new[] { "script", "style", "iframe", "table", "img", "video", "audio" })
+        {
+            var nodes = doc.DocumentNode.SelectNodes($"//{tag}");
+            if (nodes is null) continue;
+            foreach (var n in nodes.ToList())
+                n.Remove();
+        }
         RenderNode(col, doc.DocumentNode.SelectSingleNode("//body"), surface, border);
     }
 

@@ -22,6 +22,11 @@ public class PayrollRun : Entity
     public Guid? ApprovedByUserId { get; private set; }
     public DateTime? ApprovedAt { get; private set; }
 
+    // When locked, no new payroll runs can be started for this pay period.
+    public bool IsLocked { get; private set; }
+    public DateTime? LockedAt { get; private set; }
+    public Guid? LockedByUserId { get; private set; }
+
     private readonly List<PayrollItem> _items = new();
     public IReadOnlyCollection<PayrollItem> Items => _items;
 
@@ -107,5 +112,27 @@ public class PayrollRun : Entity
 
         Status = PayrollRunStatus.Discarded;
         DiscardedAt = DateTime.UtcNow;
+    }
+
+    public void Lock(Guid lockedByUserId)
+    {
+        if (Status != PayrollRunStatus.Completed)
+            throw new DomainException("Only a completed payroll run can be locked.");
+        if (IsLocked)
+            throw new DomainException("This pay period is already locked.");
+
+        IsLocked = true;
+        LockedAt = DateTime.UtcNow;
+        LockedByUserId = lockedByUserId;
+    }
+
+    public void Unlock()
+    {
+        if (!IsLocked)
+            throw new DomainException("This pay period is not locked.");
+
+        IsLocked = false;
+        LockedAt = null;
+        LockedByUserId = null;
     }
 }

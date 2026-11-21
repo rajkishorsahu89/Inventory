@@ -26,6 +26,9 @@ public class SalesDbContext : DbContext
     public DbSet<CustomerLoginToken> CustomerLoginTokens => Set<CustomerLoginToken>();
     public DbSet<PriceList> PriceLists => Set<PriceList>();
     public DbSet<PriceListLine> PriceListLines => Set<PriceListLine>();
+    public DbSet<SalesReturn> SalesReturns => Set<SalesReturn>();
+    public DbSet<SalesReturnLine> SalesReturnLines => Set<SalesReturnLine>();
+    public DbSet<DunningNotice> DunningNotices => Set<DunningNotice>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -41,6 +44,7 @@ public class SalesDbContext : DbContext
             e.Property(o => o.Status).HasMaxLength(30).IsRequired();
             e.Property(o => o.Notes).HasMaxLength(1000);
             e.Property(o => o.RejectionReason).HasMaxLength(500);
+            e.Property(o => o.SalesPerson).HasMaxLength(200);
             e.Property(o => o.Currency).HasMaxLength(10).HasDefaultValue("INR").IsRequired();
             e.Property(o => o.ExchangeRate).HasColumnType("decimal(14,6)").HasDefaultValue(1m);
             e.HasMany(o => o.Lines).WithOne().HasForeignKey(l => l.SalesOrderId).OnDelete(DeleteBehavior.Cascade);
@@ -53,6 +57,7 @@ public class SalesDbContext : DbContext
             e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
             e.Property(l => l.UnitPrice).HasColumnType("decimal(18,4)");
             e.Property(l => l.TaxRatePercent).HasColumnType("decimal(5,2)").HasDefaultValue(0m);
+            e.Property(l => l.FulfilledQty).HasDefaultValue(0);
             e.HasIndex(l => l.SalesOrderId);
         });
 
@@ -64,6 +69,7 @@ public class SalesDbContext : DbContext
             e.Property(c => c.Phone).HasMaxLength(50);
             e.Property(c => c.ContactPerson).HasMaxLength(200);
             e.Property(c => c.Address).HasMaxLength(500);
+            e.Property(c => c.CreditLimit).HasColumnType("decimal(18,4)");
             e.HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         });
 
@@ -91,6 +97,7 @@ public class SalesDbContext : DbContext
             e.Property(q => q.CustomerPhone).HasMaxLength(50);
             e.Property(q => q.Status).HasMaxLength(30).IsRequired();
             e.Property(q => q.Notes).HasMaxLength(1000);
+            e.Property(q => q.SalesPerson).HasMaxLength(200);
             e.HasMany(q => q.Lines).WithOne().HasForeignKey(l => l.QuotationId).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(q => q.TenantId == _tenantContext.TenantId);
         });
@@ -161,8 +168,44 @@ public class SalesDbContext : DbContext
             e.Property(t => t.Status).HasMaxLength(30).IsRequired();
             e.Property(t => t.Priority).HasMaxLength(20).IsRequired();
             e.Property(t => t.AssignedTo).HasMaxLength(200);
+            e.Property(t => t.SlaBreached).HasDefaultValue(false);
+            e.Property(t => t.EscalationLevel).HasDefaultValue(0);
             e.HasIndex(t => t.TenantId);
             e.HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<SalesReturn>(e =>
+        {
+            e.HasKey(r => r.Id);
+            e.Property(r => r.ReturnNumber).HasMaxLength(50).IsRequired();
+            e.Property(r => r.CustomerName).HasMaxLength(200).IsRequired();
+            e.Property(r => r.SoNumber).HasMaxLength(50);
+            e.Property(r => r.Reason).HasMaxLength(1000).IsRequired();
+            e.Property(r => r.Notes).HasMaxLength(1000);
+            e.Property(r => r.Status).HasMaxLength(30).IsRequired();
+            e.HasMany(r => r.Lines).WithOne().HasForeignKey(l => l.SalesReturnId).OnDelete(DeleteBehavior.Cascade);
+            e.HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<SalesReturnLine>(e =>
+        {
+            e.HasKey(l => l.Id);
+            e.Property(l => l.ProductName).HasMaxLength(200).IsRequired();
+            e.Property(l => l.UnitPrice).HasColumnType("decimal(18,4)");
+            e.HasIndex(l => l.SalesReturnId);
+        });
+
+        modelBuilder.Entity<DunningNotice>(e =>
+        {
+            e.HasKey(d => d.Id);
+            e.Property(d => d.NoticeNumber).HasMaxLength(50).IsRequired();
+            e.Property(d => d.InvoiceNumber).HasMaxLength(100).IsRequired();
+            e.Property(d => d.CustomerName).HasMaxLength(200).IsRequired();
+            e.Property(d => d.OutstandingAmount).HasColumnType("decimal(18,4)");
+            e.Property(d => d.Status).HasMaxLength(30).IsRequired();
+            e.Property(d => d.Notes).HasMaxLength(1000);
+            e.HasIndex(d => d.InvoiceId);
+            e.HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
         });
 
         modelBuilder.Entity<TicketComment>(e =>

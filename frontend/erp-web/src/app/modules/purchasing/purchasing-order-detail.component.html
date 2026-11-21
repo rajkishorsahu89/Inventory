@@ -1,0 +1,282 @@
+@if (loading()) {
+  <div class="space-y-6">
+    <app-skeleton [rows]="1" />
+    <app-skeleton [rows]="6" />
+  </div>
+} @else if (order(); as o) {
+  <div class="space-y-6">
+
+    <!-- Header -->
+    <app-page-header [title]="o.poNumber" [subtitle]="o.supplierName">
+      <a routerLink="/purchasing/orders" class="inline-flex items-center gap-1 text-[13px] text-fg-muted hover:text-fg transition-colors mr-2">
+        <app-icon name="arrow-left" [size]="4" /> Orders
+      </a>
+      <app-button variant="ghost" (click)="downloadPdf()" [loading]="acting()">
+        <app-icon name="download" [size]="3.5" /> PDF
+      </app-button>
+      <app-button variant="ghost" (click)="emailPo()" [loading]="acting()">
+        <app-icon name="mail" [size]="3.5" /> Email
+      </app-button>
+      @if (o.status === 'Draft') {
+        <app-button variant="secondary" (click)="submit()" [loading]="acting()">Submit</app-button>
+        <app-button variant="ghost" (click)="confirmAction.set('cancel')">Cancel PO</app-button>
+      }
+      @if (o.status === 'Submitted') {
+        <app-button (click)="confirmAction.set('approve')" [loading]="acting()">Approve</app-button>
+        <app-button variant="ghost" (click)="confirmAction.set('cancel')">Cancel PO</app-button>
+      }
+      @if (o.status === 'Approved') {
+        <app-button (click)="confirmAction.set('receive')" [loading]="acting()">
+          <app-icon name="truck" [size]="3.5" /> Receive
+        </app-button>
+      }
+    </app-page-header>
+
+    <!-- Status stepper -->
+    @if (o.status !== 'Cancelled') {
+      <div class="flex items-center rounded-[5px] border border-border bg-surface px-6 py-4">
+        @for (step of steps; track step; let last = $last) {
+          <div class="flex flex-1 items-center" [class.flex-none]="last">
+            <div class="flex flex-col items-center gap-1">
+              <div class="flex size-7 items-center justify-center rounded-full text-[11px] font-bold transition-colors"
+                [class.bg-success]="stepStatus(o.status, step) === 'done'"
+                [class.text-white]="stepStatus(o.status, step) === 'done' || stepStatus(o.status, step) === 'current'"
+                [class.bg-primary]="stepStatus(o.status, step) === 'current'"
+                [class.border]="stepStatus(o.status, step) === 'pending'"
+                [class.border-border]="stepStatus(o.status, step) === 'pending'"
+                [class.bg-surface]="stepStatus(o.status, step) === 'pending'"
+                [class.text-fg-muted]="stepStatus(o.status, step) === 'pending'">
+                @if (stepStatus(o.status, step) === 'done') {
+                  <app-icon name="check" [size]="3" />
+                } @else {
+                  {{ steps.indexOf(step) + 1 }}
+                }
+              </div>
+              <span class="text-[11px] whitespace-nowrap"
+                [class.text-success]="stepStatus(o.status, step) === 'done'"
+                [class.font-semibold]="stepStatus(o.status, step) !== 'pending'"
+                [class.text-primary]="stepStatus(o.status, step) === 'current'"
+                [class.text-fg-muted]="stepStatus(o.status, step) === 'pending'">
+                {{ step }}
+              </span>
+            </div>
+            @if (!last) {
+              <div class="mx-2 mb-4 h-0.5 flex-1 rounded-full"
+                [class.bg-success]="stepStatus(o.status, step) === 'done'"
+                [class.bg-border]="stepStatus(o.status, step) !== 'done'"></div>
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="flex items-center gap-2 rounded-[5px] border border-border bg-surface px-4 py-3">
+        <app-icon name="x-circle" [size]="4" class="text-danger" />
+        <span class="text-[13px] font-medium text-danger">This purchase order was cancelled.</span>
+      </div>
+    }
+
+    <!-- Main content -->
+    <div class="grid gap-6 lg:grid-cols-3">
+
+      <!-- Left: Order details -->
+      <div class="space-y-5 lg:col-span-1">
+
+        <!-- Summary card -->
+        <div class="rounded-[5px] border border-border bg-surface">
+          <div class="border-b border-border px-4 py-3">
+            <h3 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Order Details</h3>
+          </div>
+          <div class="divide-y divide-border">
+            <div class="flex justify-between px-4 py-2.5 text-[13px]">
+              <span class="text-fg-muted">PO Number</span>
+              <span class="font-semibold text-fg">{{ o.poNumber }}</span>
+            </div>
+            <div class="flex justify-between px-4 py-2.5 text-[13px]">
+              <span class="text-fg-muted">Status</span>
+              <app-badge [tone]="statusTone(o.status)">{{ o.status }}</app-badge>
+            </div>
+            <div class="flex justify-between px-4 py-2.5 text-[13px]">
+              <span class="text-fg-muted">Supplier</span>
+              <span class="font-medium text-fg text-right">{{ o.supplierName }}</span>
+            </div>
+            <div class="flex justify-between px-4 py-2.5 text-[13px]">
+              <span class="text-fg-muted">Order Date</span>
+              <span class="text-fg">{{ o.orderDate | date:'dd MMM yyyy' }}</span>
+            </div>
+            @if (o.expectedDate) {
+              <div class="flex justify-between px-4 py-2.5 text-[13px]">
+                <span class="text-fg-muted">Expected By</span>
+                <span class="text-fg">{{ o.expectedDate | date:'dd MMM yyyy' }}</span>
+              </div>
+            }
+            @if (o.currency && o.currency !== 'INR') {
+              <div class="flex justify-between px-4 py-2.5 text-[13px]">
+                <span class="text-fg-muted">Currency</span>
+                <span class="text-fg">{{ o.currency }} ({{ o.exchangeRate }}×)</span>
+              </div>
+            }
+            <div class="flex justify-between px-4 py-2.5 text-[13px]">
+              <span class="text-fg-muted">Order Total</span>
+              <span class="text-[15px] font-bold text-fg">{{ orderTotal(o) | orgCurrency:'1.2-2' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Acknowledgement -->
+        @if (o.acknowledgedAt) {
+          <div class="rounded-[5px] border border-success/30 bg-success/5 px-4 py-3">
+            <div class="flex items-center gap-2 mb-1">
+              <app-icon name="check-circle" [size]="4" class="text-success" />
+              <span class="text-[12px] font-semibold text-success">Supplier Acknowledged</span>
+            </div>
+            <p class="text-[11px] text-fg-muted">{{ o.acknowledgedAt | date:'dd MMM yyyy, HH:mm' }}</p>
+            @if (o.acknowledgementNote) {
+              <p class="mt-1 text-[12px] text-fg">{{ o.acknowledgementNote }}</p>
+            }
+          </div>
+        }
+
+        <!-- Notes -->
+        @if (o.notes) {
+          <div class="rounded-[5px] border border-border bg-surface px-4 py-3">
+            <p class="mb-1 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Notes</p>
+            <p class="text-[13px] text-fg">{{ o.notes }}</p>
+          </div>
+        }
+
+        <!-- Workflow -->
+        @if (wf(); as w) {
+          <div class="rounded-[5px] border border-border bg-surface">
+            <div class="border-b border-border px-4 py-3">
+              <h3 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Workflow</h3>
+            </div>
+            <div class="px-4 py-3 space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="text-[13px] font-medium text-fg">{{ w.definitionName }}</span>
+                <app-badge [tone]="w.status === 'Approved' ? 'success' : w.status === 'Rejected' ? 'danger' : 'warning'">
+                  {{ w.status }}
+                </app-badge>
+              </div>
+              @for (d of w.decisions; track d.id) {
+                <p class="text-[12px] text-fg-muted">
+                  <span [class]="d.decision === 'Approved' ? 'font-medium text-success' : 'font-medium text-danger'">
+                    {{ d.decision }}
+                  </span>
+                  by {{ d.actorId }}@if (d.notes) { · {{ d.notes }}}
+                </p>
+              }
+            </div>
+          </div>
+        }
+
+      </div>
+
+      <!-- Right: Line items -->
+      <div class="lg:col-span-2">
+        <div class="rounded-[5px] border border-border bg-surface overflow-hidden">
+          <div class="border-b border-border px-4 py-3 flex items-center justify-between">
+            <h3 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Line Items</h3>
+            <span class="text-[12px] text-fg-muted">{{ o.lines.length }} item(s)</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[13px]">
+              <thead>
+                <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                  <th class="px-4 py-3 text-left">Product</th>
+                  <th class="px-4 py-3 text-right">Ordered</th>
+                  <th class="px-4 py-3 text-right">Received</th>
+                  <th class="px-4 py-3 text-right">Unit Price</th>
+                  <th class="px-4 py-3 text-right">Tax</th>
+                  <th class="px-4 py-3 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (l of o.lines; track l.id) {
+                  <tr class="hover:bg-surface-hover">
+                    <td class="px-4 py-3 font-medium text-fg">{{ l.productName }}</td>
+                    <td class="px-4 py-3 text-right text-fg">{{ l.orderedQty }}</td>
+                    <td class="px-4 py-3 text-right">
+                      @if (l.receivedQty > 0) {
+                        <span [class]="l.receivedQty >= l.orderedQty ? 'text-success font-semibold' : 'text-warning font-semibold'">
+                          {{ l.receivedQty }}
+                        </span>
+                      } @else {
+                        <span class="text-fg-subtle">—</span>
+                      }
+                    </td>
+                    <td class="px-4 py-3 text-right text-fg-muted">{{ l.unitPrice | orgCurrency:'1.2-2' }}</td>
+                    <td class="px-4 py-3 text-right text-fg-muted text-[12px]">
+                      @if (l.taxRatePercent > 0) { {{ l.taxRatePercent }}% } @else { — }
+                    </td>
+                    <td class="px-4 py-3 text-right font-semibold text-fg">
+                      {{ lineTotal(l.orderedQty, l.unitPrice, l.taxRatePercent) | orgCurrency:'1.2-2' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                @if (orderTax(o) > 0) {
+                  <tr class="border-t border-border">
+                    <td colspan="5" class="px-4 py-2 text-right text-[12px] text-fg-muted">Subtotal</td>
+                    <td class="px-4 py-2 text-right text-fg-muted">{{ orderSubtotal(o) | orgCurrency:'1.2-2' }}</td>
+                  </tr>
+                  <tr>
+                    <td colspan="5" class="px-4 py-1.5 text-right text-[12px] text-fg-muted">Tax</td>
+                    <td class="px-4 py-1.5 text-right text-fg-muted">{{ orderTax(o) | orgCurrency:'1.2-2' }}</td>
+                  </tr>
+                }
+                <tr class="border-t-2 border-border bg-surface-hover">
+                  <td colspan="5" class="px-4 py-3 text-right font-bold text-fg">Total</td>
+                  <td class="px-4 py-3 text-right text-[15px] font-bold text-fg">{{ orderTotal(o) | orgCurrency:'1.2-2' }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Confirm approve -->
+  @if (confirmAction() === 'approve') {
+    <app-modal title="Approve Purchase Order" (close)="confirmAction.set(null)">
+      <p class="text-[13px] text-fg-muted">
+        Approve <span class="font-semibold text-fg">{{ o.poNumber }}</span> from
+        <span class="font-semibold text-fg">{{ o.supplierName }}</span>?
+        This authorises the order for fulfilment.
+      </p>
+      <div class="mt-4 flex justify-end gap-2">
+        <app-button variant="ghost" (click)="confirmAction.set(null)">Cancel</app-button>
+        <app-button [loading]="acting()" (click)="approve()">Approve Order</app-button>
+      </div>
+    </app-modal>
+  }
+
+  <!-- Confirm receive -->
+  @if (confirmAction() === 'receive') {
+    <app-modal title="Mark as Received" (close)="confirmAction.set(null)">
+      <p class="text-[13px] text-fg-muted">
+        Confirm all goods received for <span class="font-semibold text-fg">{{ o.poNumber }}</span>?
+        Stock levels will be updated and the order closed.
+      </p>
+      <div class="mt-4 flex justify-end gap-2">
+        <app-button variant="ghost" (click)="confirmAction.set(null)">Cancel</app-button>
+        <app-button [loading]="acting()" (click)="receive()">Confirm Receipt</app-button>
+      </div>
+    </app-modal>
+  }
+
+  <!-- Confirm cancel -->
+  @if (confirmAction() === 'cancel') {
+    <app-modal title="Cancel Purchase Order" (close)="confirmAction.set(null)">
+      <p class="text-[13px] text-fg-muted">
+        Cancel <span class="font-semibold text-fg">{{ o.poNumber }}</span>? This cannot be undone.
+      </p>
+      <div class="mt-4 flex justify-end gap-2">
+        <app-button variant="ghost" (click)="confirmAction.set(null)">Keep</app-button>
+        <app-button variant="danger" [loading]="acting()" (click)="cancel()">Cancel Order</app-button>
+      </div>
+    </app-modal>
+  }
+}

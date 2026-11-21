@@ -498,4 +498,135 @@ public class ContractsService : IContractsService
         }
         await _db.SaveChangesAsync(ct);
     }
+
+    // ── Amendment tracking ─────────────────────────────────────────────────────
+
+    public async Task<Guid> AmendContract(Guid contractId, Guid tenantId, AmendContractRequest request, CancellationToken ct)
+    {
+        var contract = await _db.Contracts.SingleOrDefaultAsync(c => c.Id == contractId, ct)
+            ?? throw new InvalidOperationException("Contract not found.");
+        var version = await _db.ContractAmendments.CountAsync(a => a.ContractId == contractId, ct) + 1;
+
+        if (request.Title is not null) contract.Title = request.Title;
+        if (request.Notes is not null) contract.Notes = request.Notes;
+        if (request.Value.HasValue) contract.Value = request.Value.Value;
+        if (request.EndDate.HasValue) contract.EndDate = request.EndDate.Value;
+
+        var amendment = new ContractAmendment
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            ContractId = contractId,
+            VersionNumber = version,
+            Description = request.Description,
+            ChangeType = request.ChangeType,
+            AmendedBy = request.AmendedBy,
+            AmendedAt = DateTime.UtcNow,
+        };
+        _db.ContractAmendments.Add(amendment);
+        LogEvent(tenantId, contractId, "Amended",
+            $"Amendment v{version} ({request.ChangeType}): {request.Description}", request.AmendedBy);
+        await _db.SaveChangesAsync(ct);
+        return amendment.Id;
+    }
+
+    public async Task<IReadOnlyList<ContractAmendmentDto>> GetAmendments(Guid contractId, CancellationToken ct)
+    {
+        var rows = await _db.ContractAmendments.AsNoTracking()
+            .Where(a => a.ContractId == contractId)
+            .OrderBy(a => a.VersionNumber)
+            .ToListAsync(ct);
+        return rows.Select(a => new ContractAmendmentDto(
+            a.Id, a.VersionNumber, a.Description, a.ChangeType, a.AmendedBy, a.AmendedAt)).ToList();
+    }
+
+    // ── Clause library ─────────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<ContractClauseDto>> GetAllClauses(CancellationToken ct)
+    {
+        var rows = await _db.ContractClauses.AsNoTracking()
+            .OrderBy(c => c.Category).ThenBy(c => c.Title).ToListAsync(ct);
+        return rows.Select(c => new ContractClauseDto(c.Id, c.Title, c.Content, c.Category, c.CreatedAt)).ToList();
+    }
+
+    public async Task<Guid> CreateClause(Guid tenantId, SaveClauseRequest request, CancellationToken ct)
+    {
+        var clause = new ContractClause
+        {
+            Id = Guid.NewGuid(), TenantId = tenantId,
+            Title = request.Title, Content = request.Content,
+            Category = request.Category, CreatedAt = DateTime.UtcNow,
+        };
+        _db.ContractClauses.Add(clause);
+        await _db.SaveChangesAsync(ct);
+        return clause.Id;
+    }
+
+    public async Task UpdateClause(Guid id, SaveClauseRequest request, CancellationToken ct)
+    {
+        var clause = await _db.ContractClauses.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Clause not found.");
+        clause.Title = request.Title;
+        clause.Content = request.Content;
+        clause.Category = request.Category;
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteClause(Guid id, CancellationToken ct)
+    {
+        var clause = await _db.ContractClauses.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Clause not found.");
+        _db.ContractClauses.Remove(clause);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // ── Bulk generation ────────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<Guid>> BulkCreate(Guid tenantId, BulkCreateContractsRequest request, CancellationToken ct)
+    {
+        var ids = new List<Guid>();
+        ContractTemplate? template = null;
+        if (request.TemplateId.HasValue)
+            template = await _db.ContractTemplates.AsNoTracking()
+                .Include(t => t.Lines).SingleOrDefaultAsync(t => t.Id == request.TemplateId.Value, ct);
+
+        var year = DateTime.UtcNow.Year;
+        var seq = await _db.Contracts.CountAsync(x => x.CreatedAt.Year == year, ct);
+
+        foreach (var party in request.Parties)
+        {
+            seq++;
+            var lines = (request.Lines.Count > 0 ? request.Lines
+                : template?.Lines.Select(l => new ContractLineRequest(l.Description, l.Qty, l.UnitPrice)).ToList()
+                ?? []);
+            var contract = new Contract
+            {
+                Id = Guid.NewGuid(),
+                TenantId = tenantId,
+                ContractNumber = $"CON-{year}-{seq:D4}",
+                Title = template?.Name ?? $"{request.ContractType} Agreement",
+                PartyType = request.PartyType,
+                PartyId = party.PartyId,
+                PartyName = party.PartyName,
+                ContractType = request.ContractType,
+                StartDate = request.StartDate,
+                EndDate = request.EndDate,
+                Value = request.Value > 0 ? request.Value : (template?.DefaultValue ?? 0),
+                Status = "Draft",
+                RenewalAlertDays = request.RenewalAlertDays > 0 ? request.RenewalAlertDays : (template?.RenewalAlertDays ?? 30),
+                Notes = request.Notes ?? template?.DefaultNotes,
+                CreatedAt = DateTime.UtcNow,
+                Lines = lines.Select(l => new ContractLine
+                {
+                    Id = Guid.NewGuid(), TenantId = tenantId,
+                    Description = l.Description, Qty = l.Qty, UnitPrice = l.UnitPrice,
+                }).ToList(),
+            };
+            _db.Contracts.Add(contract);
+            LogEvent(tenantId, contract.Id, "Created", $"Contract {contract.ContractNumber} created as Draft (bulk).");
+            ids.Add(contract.Id);
+        }
+        await _db.SaveChangesAsync(ct);
+        return ids;
+    }
 }

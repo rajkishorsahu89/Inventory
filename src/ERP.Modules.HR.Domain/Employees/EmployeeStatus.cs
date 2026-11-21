@@ -4,5 +4,7 @@ public enum EmployeeStatus
 {
     Active,
     OnLeave,
+    OnNoticePeriod,
+    Terminated,
     Offboarded
 }

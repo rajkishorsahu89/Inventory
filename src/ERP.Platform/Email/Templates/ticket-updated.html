@@ -1,0 +1,80 @@
+<h2 style="margin:0 0 20px;font-size:24px;font-weight:700;color:#0f172a;letter-spacing:-0.3px">
+  Support ticket update: {{ TicketNumber }}
+</h2>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">Hi {{ RecipientName }},</p>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">
+  There has been an update to support ticket <strong style="color:#0f172a">{{ TicketNumber }}</strong>:
+  <strong style="color:#0f172a">{{ UpdateType }}</strong>.
+</p>
+
+<!-- Ticket details -->
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation"
+       style="background:#f8fafc;border-radius:5px;overflow:hidden;margin:20px 0 24px">
+  <tr>
+    <td width="140" style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">Ticket</p>
+    </td>
+    <td style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:600;color:#0f172a">{{ TicketNumber }}</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="140" style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">Customer</p>
+    </td>
+    <td style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:14px;color:#0f172a">{{ CustomerName }}</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="140" style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">Subject</p>
+    </td>
+    <td style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:14px;color:#0f172a">{{ Subject }}</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="140" style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">Status</p>
+    </td>
+    <td style="padding:14px 16px;border-bottom:1px solid #e2e8f0;vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:600;color:#0f172a">{{ Status }}</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="140" style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">Updated by</p>
+    </td>
+    <td style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:14px;color:#0f172a">{{ UpdatedBy }}</p>
+    </td>
+  </tr>
+</table>
+
+{% if Comment != "" %}
+<div style="background:#f1f5f9;border-left:3px solid #2563eb;border-radius:0 5px 5px 0;padding:14px 16px;margin:0 0 24px">
+  <p style="margin:0 0 6px;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">Comment</p>
+  <p style="margin:0;font-size:14px;line-height:1.7;color:#0f172a">{{ Comment }}</p>
+</div>
+{% endif %}
+
+<!-- CTA -->
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin:0 0 24px">
+  <tr>
+    <td>
+      <a href="{{ TicketUrl }}"
+         style="display:inline-block;padding:12px 28px;background:#2563eb;color:#ffffff;
+                font-size:14px;font-weight:600;text-decoration:none;border-radius:6px;
+                letter-spacing:.01em">
+        View Ticket
+      </a>
+    </td>
+  </tr>
+</table>
+
+<p style="margin:0;font-size:14px;line-height:1.7;color:#94a3b8">
+  You are receiving this email because you are assigned to or involved with this support ticket.
+</p>

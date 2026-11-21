@@ -1,0 +1,238 @@
+<div class="space-y-6">
+  <app-page-header title="Full & Final Settlement" subtitle="Process final payroll for an employee leaving the organisation." [breadcrumbs]="breadcrumbs" />
+
+  <!-- Step indicators -->
+  <app-card>
+    <div class="flex items-center px-6 py-4">
+      @for (s of [1,2,3,4]; track s; let last = $last) {
+        <div class="flex items-center gap-2">
+          <div
+            class="flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-semibold"
+            [class.bg-primary]="step() === s"
+            [class.text-white]="step() === s"
+            [class.bg-success]="step() > s"
+            [class.text-white_1]="step() > s"
+            [class.bg-surface]="step() < s"
+            [class.text-fg-muted]="step() < s"
+            [class.border]="step() !== s"
+            [class.border-border]="step() < s"
+            [class.border-success]="step() > s"
+          >
+            @if (step() > s) {
+              <app-icon name="check" [size]="3.5" />
+            } @else {
+              {{ s }}
+            }
+          </div>
+          <span class="hidden text-[12px] sm:block" [class.text-fg]="step() === s" [class.text-fg-muted]="step() !== s">
+            @switch (s) {
+              @case (1) { Select employee }
+              @case (2) { Configure period }
+              @case (3) { Preview settlement }
+              @case (4) { Confirm & run }
+            }
+          </span>
+        </div>
+        @if (!last) {
+          <div class="mx-3 h-px flex-1 bg-border"></div>
+        }
+      }
+    </div>
+  </app-card>
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="4" /></app-card>
+  }
+
+  <!-- Step 1: Select employee -->
+  @if (!loading() && step() === 1) {
+    <app-card>
+      <div class="p-6">
+        <h3 class="mb-1 text-[14px] font-semibold text-fg">Select employee</h3>
+        <p class="mb-4 text-[12px] text-fg-muted">Only employees on notice period or with terminated status are shown.</p>
+
+        @if (employeeOptions.length === 0) {
+          <app-empty-state icon="users" title="No eligible employees" description="Mark employees as 'On notice period' or 'Terminated' in HR before processing final settlement." />
+        } @else {
+          <div class="max-w-md">
+            <app-select
+              label="Employee"
+              [options]="employeeOptions"
+              [ngModel]="selectedEmployeeId()"
+              (ngModelChange)="selectedEmployeeId.set($event)"
+              name="employee"
+            />
+          </div>
+
+          @if (selectedEmployee(); as emp) {
+            <div class="mt-4 rounded-xl border border-border bg-surface-hover p-4">
+              <div class="flex items-center gap-3">
+                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-[14px] font-semibold text-primary">
+                  {{ emp.firstName[0] }}{{ emp.lastName[0] }}
+                </div>
+                <div>
+                  <p class="text-[13px] font-medium text-fg">{{ emp.firstName }} {{ emp.lastName }}</p>
+                  <p class="text-[11px] text-fg-muted">{{ emp.employeeCode }} · {{ emp.status }}</p>
+                </div>
+              </div>
+            </div>
+          }
+
+          <div class="mt-6 flex gap-2">
+            <app-button [disabled]="!selectedEmployeeId()" (click)="goStep(2)">
+              Next
+              <app-icon name="arrow-right" [size]="4" />
+            </app-button>
+          </div>
+        }
+      </div>
+    </app-card>
+  }
+
+  <!-- Step 2: Configure period -->
+  @if (!loading() && step() === 2) {
+    <app-card>
+      <div class="p-6">
+        <h3 class="mb-1 text-[14px] font-semibold text-fg">Configure pay period</h3>
+        <p class="mb-4 text-[12px] text-fg-muted">Select the last pay period and an optional settlement date cut-off.</p>
+
+        <div class="grid max-w-lg gap-4 sm:grid-cols-2">
+          <app-select
+            label="Month"
+            [options]="MONTH_OPTIONS"
+            [ngModel]="month()"
+            (ngModelChange)="month.set($event)"
+            name="month"
+          />
+          <app-select
+            label="Year"
+            [options]="yearOptions"
+            [ngModel]="year()"
+            (ngModelChange)="year.set($event)"
+            name="year"
+          />
+          <app-input
+            label="Settlement as-of date (optional)"
+            type="date"
+            [ngModel]="asOfDate()"
+            (ngModelChange)="asOfDate.set($event)"
+            name="asOfDate"
+          />
+        </div>
+
+        <div class="mt-6 flex gap-2">
+          <app-button variant="secondary" (click)="goStep(1)">Back</app-button>
+          <app-button [loading]="previewing()" (click)="preview()">
+            Preview settlement
+            <app-icon name="eye" [size]="4" />
+          </app-button>
+        </div>
+      </div>
+    </app-card>
+  }
+
+  <!-- Step 3: Preview -->
+  @if (!loading() && step() === 3) {
+    <app-card>
+      <div class="p-6">
+        <h3 class="mb-1 text-[14px] font-semibold text-fg">Settlement preview</h3>
+        <p class="mb-4 text-[12px] text-fg-muted">This is a dry run. No payroll run is created until you confirm.</p>
+
+        @if (simItem(); as item) {
+          <div class="overflow-x-auto rounded-xl border border-border">
+            <table class="w-full text-[13px]">
+              <thead>
+                <tr class="border-b border-border bg-surface-hover text-left text-[11px] uppercase tracking-wider text-fg-muted">
+                  <th class="px-4 py-2 font-medium">Employee</th>
+                  <th class="px-4 py-2 text-right font-medium">Gross</th>
+                  <th class="px-4 py-2 text-right font-medium">PF</th>
+                  <th class="px-4 py-2 text-right font-medium">ESI</th>
+                  <th class="px-4 py-2 text-right font-medium">TDS</th>
+                  <th class="px-4 py-2 text-right font-medium">Gratuity</th>
+                  <th class="px-4 py-2 text-right font-medium">Leave enc.</th>
+                  <th class="px-4 py-2 text-right font-medium">Net pay</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="text-fg">
+                  <td class="px-4 py-3">{{ item.employeeName }}</td>
+                  <td class="px-4 py-3 text-right">{{ item.gross | currency:'INR':'symbol':'1.0-0' }}</td>
+                  <td class="px-4 py-3 text-right">{{ item.pfEmployee | currency:'INR':'symbol':'1.0-0' }}</td>
+                  <td class="px-4 py-3 text-right">{{ item.esiEmployee | currency:'INR':'symbol':'1.0-0' }}</td>
+                  <td class="px-4 py-3 text-right">{{ item.taxDeducted | currency:'INR':'symbol':'1.0-0' }}</td>
+                  <td class="px-4 py-3 text-right font-medium text-success">{{ item.gratuityAmount | currency:'INR':'symbol':'1.0-0' }}</td>
+                  <td class="px-4 py-3 text-right font-medium text-success">{{ item.leaveEncashmentAmount | currency:'INR':'symbol':'1.0-0' }}</td>
+                  <td class="px-4 py-3 text-right font-semibold text-fg">{{ item.netPay | currency:'INR':'symbol':'1.0-0' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="mt-4 rounded-xl bg-surface-hover p-4">
+            <p class="text-[12px] text-fg-muted">
+              <span class="font-medium text-fg">Note:</span>
+              Gratuity and leave encashment are added to net pay. The final payslip will show the itemised breakdown.
+            </p>
+          </div>
+        } @else {
+          <app-empty-state icon="alert-circle" title="No simulation data" description="No salary structure found for this employee and period." />
+        }
+
+        <div class="mt-6 flex gap-2">
+          <app-button variant="secondary" (click)="goStep(2)">Back</app-button>
+          @if (simItem()) {
+            <app-button (click)="goStep(4)">
+              Continue to confirm
+              <app-icon name="arrow-right" [size]="4" />
+            </app-button>
+          }
+        </div>
+      </div>
+    </app-card>
+  }
+
+  <!-- Step 4: Confirm -->
+  @if (!loading() && step() === 4) {
+    <app-card>
+      <div class="p-6">
+        <h3 class="mb-1 text-[14px] font-semibold text-fg">Confirm and run</h3>
+        <p class="mb-4 text-[12px] text-fg-muted">This will create a Final Settlement payroll run. It cannot be undone without reversing.</p>
+
+        <div class="mb-4 max-w-sm space-y-3 rounded-xl border border-border bg-surface-hover p-4 text-[13px]">
+          <div class="flex justify-between">
+            <span class="text-fg-muted">Employee</span>
+            <span class="font-medium text-fg">{{ selectedEmployee()?.firstName }} {{ selectedEmployee()?.lastName }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-fg-muted">Period</span>
+            <span class="font-medium text-fg">{{ MONTH_OPTIONS[+month()-1].label }} {{ year() }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-fg-muted">Net pay</span>
+            <span class="font-semibold text-fg">{{ (simItem()?.netPay ?? 0) | currency:'INR':'symbol':'1.0-0' }}</span>
+          </div>
+        </div>
+
+        <div class="mb-4 max-w-sm">
+          <label class="mb-1.5 block text-[13px] font-medium text-fg">Reason / remarks <span class="font-normal text-fg-muted">(optional)</span></label>
+          <textarea
+            [ngModel]="reason()"
+            (ngModelChange)="reason.set($event)"
+            name="reason"
+            rows="2"
+            placeholder="e.g. Resignation accepted, last working day 30 Nov…"
+            class="w-full rounded-lg border border-transparent bg-surface px-3 py-2 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          ></textarea>
+        </div>
+
+        <div class="flex gap-2">
+          <app-button variant="secondary" (click)="goStep(3)">Back</app-button>
+          <app-button [loading]="running()" (click)="run()">
+            <app-icon name="check-circle" [size]="4" />
+            Create settlement run
+          </app-button>
+        </div>
+      </div>
+    </app-card>
+  }
+</div>

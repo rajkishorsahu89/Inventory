@@ -313,6 +313,15 @@ namespace ERP.Modules.Payroll.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DiscardedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("IsLocked")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LockedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("LockedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("PayPeriodMonth")
                         .HasColumnType("int");
 

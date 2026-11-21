@@ -1,6 +1,7 @@
 ﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe, DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
@@ -23,7 +24,7 @@ import { OrgCurrencyService } from '../../core/organisation/org-currency.service
 @Component({
   selector: 'app-purchasing-orders',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, DatePipe, PageHeaderComponent, StatCardComponent,
+  imports: [FormsModule, DecimalPipe, DatePipe, RouterLink, PageHeaderComponent, StatCardComponent,
     TableToolbarComponent, ButtonComponent, InputComponent, SelectComponent,
     BadgeComponent, SkeletonComponent, ModalComponent, IconComponent, EmptyStateComponent, OrgCurrencyPipe],
   templateUrl: './purchasing-orders.component.html',

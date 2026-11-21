@@ -33,5 +33,7 @@ public enum NotificationCategory
     ProofDocumentReviewDecision,
     WorkflowApprovalRequested,
     WorkflowDecision,
-    StockAdjustmentApprovalRequested
+    StockAdjustmentApprovalRequested,
+    TicketAssigned,
+    NoticePeriodStarted
 }

@@ -11,4 +11,6 @@ public record PayrollRunDto(
     Guid RunByUserId,
     Guid? ApprovedByUserId,
     DateTime? ApprovedAt,
+    bool IsLocked,
+    DateTime? LockedAt,
     IReadOnlyList<PayrollItemDto> Items);

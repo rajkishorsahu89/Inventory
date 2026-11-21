@@ -2,6 +2,8 @@ using ERP.Api.Documents;
 using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Contracts.Application;
+using ERP.Modules.HR.Application.Employees;
+using ERP.Modules.Sales.Application;
 using ERP.Platform.Authorization;
 using ERP.Platform.Organisations;
 using Microsoft.AspNetCore.Authorization;
@@ -26,16 +28,20 @@ public class ContractsController : ControllerBase
     private readonly ContractPdfBuilder _pdfBuilder;
     private readonly ContractEmailSender _emailSender;
     private readonly IOrganisationDirectory _orgDir;
+    private readonly ISalesService _sales;
+    private readonly IEmployeeReadService _employees;
     private readonly string _frontendBase;
     private readonly string _uploadsDir;
 
-    public ContractsController(IContractsService contracts, ITenantContext tenant, ContractPdfBuilder pdfBuilder, ContractEmailSender emailSender, IOrganisationDirectory orgDir, IConfiguration config, IWebHostEnvironment env)
+    public ContractsController(IContractsService contracts, ITenantContext tenant, ContractPdfBuilder pdfBuilder, ContractEmailSender emailSender, IOrganisationDirectory orgDir, ISalesService sales, IEmployeeReadService employees, IConfiguration config, IWebHostEnvironment env)
     {
         _contracts = contracts;
         _tenant = tenant;
         _pdfBuilder = pdfBuilder;
         _emailSender = emailSender;
         _orgDir = orgDir;
+        _sales = sales;
+        _employees = employees;
         _frontendBase = config["Frontend:WebBaseUrl"] ?? "http://localhost:4200";
         _uploadsDir = Path.Combine(env.ContentRootPath, "uploads", "contracts");
     }
@@ -161,5 +167,105 @@ public class ContractsController : ControllerBase
             System.IO.File.Delete(filePath);
         await _contracts.SaveAttachmentState(id, false, ct);
         return NoContent();
+    }
+
+    // ── Amendment tracking ────────────────────────────────────────────────────
+
+    [HttpGet("{id:guid}/amendments")]
+    public async Task<IActionResult> GetAmendments(Guid id, CancellationToken ct)
+        => Ok(await _contracts.GetAmendments(id, ct));
+
+    [HttpPost("{id:guid}/amend")]
+    [RequirePermission("Contract.Manage")]
+    public async Task<IActionResult> Amend(Guid id, [FromBody] AmendContractRequest request, CancellationToken ct)
+    {
+        var amendmentId = await _contracts.AmendContract(id, _tenant.TenantId, request, ct);
+        return Ok(new { id = amendmentId });
+    }
+
+    // ── Clause library ────────────────────────────────────────────────────────
+
+    [HttpGet("clauses")]
+    public async Task<IActionResult> GetClauses(CancellationToken ct)
+        => Ok(await _contracts.GetAllClauses(ct));
+
+    [HttpPost("clauses")]
+    [RequirePermission("Contract.Manage")]
+    public async Task<IActionResult> CreateClause([FromBody] SaveClauseRequest request, CancellationToken ct)
+        => Ok(new { id = await _contracts.CreateClause(_tenant.TenantId, request, ct) });
+
+    [HttpPut("clauses/{id:guid}")]
+    [RequirePermission("Contract.Manage")]
+    public async Task<IActionResult> UpdateClause(Guid id, [FromBody] SaveClauseRequest request, CancellationToken ct)
+    {
+        await _contracts.UpdateClause(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("clauses/{id:guid}")]
+    [RequirePermission("Contract.Manage")]
+    public async Task<IActionResult> DeleteClause(Guid id, CancellationToken ct)
+    {
+        await _contracts.DeleteClause(id, ct);
+        return NoContent();
+    }
+
+    // ── Bulk generation ───────────────────────────────────────────────────────
+
+    [HttpPost("bulk")]
+    [RequirePermission("Contract.Manage")]
+    public async Task<IActionResult> BulkCreate([FromBody] BulkCreateContractsRequest request, CancellationToken ct)
+    {
+        var ids = await _contracts.BulkCreate(_tenant.TenantId, request, ct);
+        return Ok(new { count = ids.Count, ids });
+    }
+
+    // ── Sales/HR integration ──────────────────────────────────────────────────
+
+    [HttpPost("from-sales-order/{orderId:guid}")]
+    [RequirePermission("Contract.Manage")]
+    public async Task<IActionResult> CreateFromSalesOrder(Guid orderId, CancellationToken ct)
+    {
+        var order = await _sales.GetOrder(orderId, ct);
+        if (order is null) return NotFound("Sales order not found.");
+        var total = order.Lines.Sum(l => l.Qty * l.UnitPrice);
+        var req = new CreateContractRequest(
+            Title: $"Service Agreement — {order.CustomerName}",
+            PartyType: "Customer",
+            PartyId: null,
+            PartyName: order.CustomerName,
+            ContractType: "Service",
+            StartDate: order.OrderDate,
+            EndDate: null,
+            Value: total,
+            RenewalAlertDays: 30,
+            Notes: order.Notes,
+            Lines: order.Lines.Select(l => new ContractLineRequest(l.ProductName, l.Qty, l.UnitPrice)).ToList()
+        );
+        var id = await _contracts.Create(_tenant.TenantId, req, ct);
+        return Ok(new { id });
+    }
+
+    [HttpPost("from-employee/{employeeId:guid}")]
+    [RequirePermission("Contract.Manage")]
+    public async Task<IActionResult> CreateFromEmployee(Guid employeeId, CancellationToken ct)
+    {
+        var emp = await _employees.GetById(employeeId, ct);
+        if (emp is null) return NotFound("Employee not found.");
+        var req = new CreateContractRequest(
+            Title: $"Employment Contract — {emp.FirstName} {emp.LastName}",
+            PartyType: "Employee",
+            PartyId: employeeId,
+            PartyName: $"{emp.FirstName} {emp.LastName}",
+            ContractType: "Employment",
+            StartDate: emp.DateOfJoining.ToDateTime(TimeOnly.MinValue),
+            EndDate: null,
+            Value: 0,
+            RenewalAlertDays: 30,
+            Notes: null,
+            Lines: []
+        );
+        var id = await _contracts.Create(_tenant.TenantId, req, ct);
+        return Ok(new { id });
     }
 }

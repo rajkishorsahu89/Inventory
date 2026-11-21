@@ -1,6 +1,8 @@
 namespace ERP.Modules.Sales.Application;
 
-public record SalesOrderLineDto(Guid Id, Guid ProductId, string ProductName, int Qty, decimal UnitPrice, decimal TaxRatePercent = 0m);
+public record SalesOrderLineDto(Guid Id, Guid ProductId, string ProductName, int Qty, decimal UnitPrice, decimal TaxRatePercent = 0m, int FulfilledQty = 0);
+public record PartialFulfillLineRequest(Guid LineId, int FulfilledQty);
+public record PartialFulfillOrderRequest(List<PartialFulfillLineRequest> Lines);
 
 public record CustomerInvoiceDto(Guid Id, Guid SoId, string SoNumber, string CustomerName, string? CustomerEmail,
     string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, decimal AmountPaid, string Status, string? Notes,
@@ -9,20 +11,20 @@ public record CreateCustomerInvoiceRequest(Guid SoId, DateTime InvoiceDate, Date
 public record RecordInvoicePaymentRequest(decimal Amount);
 public record SalesOrderDto(Guid Id, string SoNumber, string CustomerName, string? CustomerEmail, string? CustomerPhone,
     string Status, DateTime OrderDate, string? Notes, IReadOnlyList<SalesOrderLineDto> Lines,
-    string Currency = "INR", decimal ExchangeRate = 1m, string? RejectionReason = null);
+    string Currency = "INR", decimal ExchangeRate = 1m, string? RejectionReason = null, string? SalesPerson = null);
 public record CreateSoLineRequest(Guid ProductId, string ProductName, int Qty, decimal UnitPrice, decimal TaxRatePercent = 0m);
-public record CreateSalesOrderRequest(string CustomerName, string? CustomerEmail, string? CustomerPhone, string? Notes, List<CreateSoLineRequest> Lines, string Currency = "INR", decimal ExchangeRate = 1m);
+public record CreateSalesOrderRequest(string CustomerName, string? CustomerEmail, string? CustomerPhone, string? Notes, List<CreateSoLineRequest> Lines, string Currency = "INR", decimal ExchangeRate = 1m, string? SalesPerson = null);
 public record RejectSoRequest(string Reason);
 
 // Customer master
-public record CustomerDto(Guid Id, string Name, string? Email, string? Phone, string? ContactPerson, string? Address, bool IsActive, DateTime CreatedAt);
-public record CreateCustomerRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
-public record UpdateCustomerRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address);
+public record CustomerDto(Guid Id, string Name, string? Email, string? Phone, string? ContactPerson, string? Address, bool IsActive, DateTime CreatedAt, decimal? CreditLimit = null);
+public record CreateCustomerRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address, decimal? CreditLimit = null);
+public record UpdateCustomerRequest(string Name, string? Email, string? Phone, string? ContactPerson, string? Address, decimal? CreditLimit = null);
 
 public record SalesQuotationLineDto(Guid Id, Guid ProductId, string ProductName, int Qty, decimal UnitPrice, decimal TaxRatePercent = 0m);
-public record SalesQuotationDto(Guid Id, string QuoteNumber, string CustomerName, string? CustomerEmail, string? CustomerPhone, DateTime QuoteDate, DateTime? ExpiryDate, string Status, string? Notes, IReadOnlyList<SalesQuotationLineDto> Lines);
+public record SalesQuotationDto(Guid Id, string QuoteNumber, string CustomerName, string? CustomerEmail, string? CustomerPhone, DateTime QuoteDate, DateTime? ExpiryDate, string Status, string? Notes, IReadOnlyList<SalesQuotationLineDto> Lines, string? SalesPerson = null);
 public record CreateQuotationLineRequest(Guid ProductId, string ProductName, int Qty, decimal UnitPrice, decimal TaxRatePercent = 0m);
-public record CreateQuotationRequest(string CustomerName, string? CustomerEmail, string? CustomerPhone, DateTime? ExpiryDate, string? Notes, List<CreateQuotationLineRequest> Lines);
+public record CreateQuotationRequest(string CustomerName, string? CustomerEmail, string? CustomerPhone, DateTime? ExpiryDate, string? Notes, List<CreateQuotationLineRequest> Lines, string? SalesPerson = null);
 public record ConvertQuotationToOrderRequest(string? Notes);
 
 public interface ISalesService
@@ -30,10 +32,11 @@ public interface ISalesService
     Task<IReadOnlyList<SalesOrderDto>> GetOrders(CancellationToken ct);
     Task<SalesOrderDto?> GetOrder(Guid id, CancellationToken ct);
     Task<Guid> CreateOrder(Guid tenantId, CreateSalesOrderRequest request, CancellationToken ct);
-    Task SubmitOrder(Guid id, CancellationToken ct);
+    Task SubmitOrder(Guid id, bool overrideCreditLimit, CancellationToken ct);
     Task ConfirmOrder(Guid id, CancellationToken ct);
     Task RejectOrder(Guid id, string reason, CancellationToken ct);
     Task FulfillOrder(Guid id, CancellationToken ct);
+    Task PartialFulfillOrder(Guid id, PartialFulfillOrderRequest request, CancellationToken ct);
     Task CancelOrder(Guid id, CancellationToken ct);
 
     // Customer master
@@ -86,6 +89,22 @@ public interface ISalesService
     Task CloseTicket(Guid id, CancellationToken ct);
     Task ReopenTicket(Guid id, CancellationToken ct);
     Task AddComment(Guid tenantId, Guid ticketId, string author, string content, CancellationToken ct);
+    Task EscalateTicket(Guid id, CancellationToken ct);
+
+    // Sales Returns
+    Task<IReadOnlyList<SalesReturnDto>> GetReturns(CancellationToken ct);
+    Task<Guid> CreateReturn(Guid tenantId, CreateSalesReturnRequest request, CancellationToken ct);
+    Task ApproveReturn(Guid id, CancellationToken ct);
+    Task ReceiveReturn(Guid id, CancellationToken ct);
+    Task CancelReturn(Guid id, CancellationToken ct);
+
+    // Dunning
+    Task<IReadOnlyList<OverdueInvoiceDto>> GetOverdueInvoices(CancellationToken ct);
+    Task<IReadOnlyList<DunningNoticeDto>> GetDunningNotices(CancellationToken ct);
+    Task<Guid> CreateDunningNotice(Guid tenantId, Guid invoiceId, CancellationToken ct);
+
+    // AR Aging
+    Task<ArAgingDto> GetArAging(DateTime? asOf, DateTime? fromDate, CancellationToken ct);
 
     // GST Summary
     Task<GstSummaryDto> GetGstSummary(int year, int month, CancellationToken ct);
@@ -108,20 +127,41 @@ public record CreateCreditNoteRequest(Guid InvoiceId, DateTime CreditNoteDate, d
 
 // Support Tickets
 public record SupportTicketDto(Guid Id, string TicketNumber, string CustomerName, string Subject,
-    string Status, string Priority, string? AssignedTo, DateTime CreatedAt, DateTime? ResolvedAt);
+    string Status, string Priority, string? AssignedTo, DateTime CreatedAt, DateTime? ResolvedAt,
+    DateTime? SlaResponseDue = null, DateTime? SlaResolutionDue = null, bool SlaBreached = false, int EscalationLevel = 0);
 public record TicketCommentDto(Guid Id, string Author, string Content, DateTime CreatedAt);
 public record SupportTicketDetailDto(Guid Id, string TicketNumber, string CustomerName, string Subject,
     string Description, string Status, string Priority, string? AssignedTo, DateTime CreatedAt,
-    DateTime? ResolvedAt, IReadOnlyList<TicketCommentDto> Comments);
+    DateTime? ResolvedAt, IReadOnlyList<TicketCommentDto> Comments,
+    DateTime? SlaResponseDue = null, DateTime? SlaResolutionDue = null, bool SlaBreached = false, int EscalationLevel = 0);
 public record CreateTicketRequest(string CustomerName, string Subject, string Description, string Priority);
 public record AddCommentRequest(string Author, string Content);
 public record AssignTicketRequest(string AssignedTo);
+
+// Sales Returns
+public record SalesReturnLineDto(Guid Id, Guid ProductId, string ProductName, int Qty, decimal UnitPrice);
+public record SalesReturnDto(Guid Id, string ReturnNumber, Guid? SalesOrderId, string? SoNumber,
+    string CustomerName, DateTime ReturnDate, string Reason, string Status, string? Notes,
+    IReadOnlyList<SalesReturnLineDto> Lines);
+public record CreateReturnLineRequest(Guid ProductId, string ProductName, int Qty, decimal UnitPrice);
+public record CreateSalesReturnRequest(Guid? SalesOrderId, string CustomerName, string Reason, string? Notes, List<CreateReturnLineRequest> Lines);
+
+// Dunning
+public record DunningNoticeDto(Guid Id, string NoticeNumber, Guid InvoiceId, string InvoiceNumber,
+    string CustomerName, decimal OutstandingAmount, DateTime DueDate, int DaysOverdue, int Level,
+    DateTime SentDate, string Status, string? Notes);
+public record OverdueInvoiceDto(Guid Id, string InvoiceNumber, string CustomerName, decimal Outstanding,
+    DateTime DueDate, int DaysOverdue, int CurrentDunningLevel);
 
 // GST
 public record GstMonthLineDto(string Month, decimal TaxableValue, decimal IgstAmount, decimal CgstAmount, decimal SgstAmount);
 public record GstSummaryDto(int Year, int Month, decimal TotalSales, decimal TotalPurchases,
     decimal OutputTax, decimal InputTax, decimal NetTaxPayable,
     IReadOnlyList<GstMonthLineDto> OutputLines, IReadOnlyList<GstMonthLineDto> InputLines);
+
+// AR Aging
+public record ArAgingLineDto(string CustomerName, decimal Current, decimal Days30, decimal Days60, decimal Days90, decimal Over90, decimal Total);
+public record ArAgingDto(decimal TotalCurrent, decimal TotalDays30, decimal TotalDays60, decimal TotalDays90, decimal TotalOver90, decimal GrandTotal, IReadOnlyList<ArAgingLineDto> Lines);
 
 // Customer statement
 public record CustomerStatementLineDto(string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate,

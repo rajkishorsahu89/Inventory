@@ -6,10 +6,11 @@
 @if (loading()) {
   <app-skeleton [rows]="4" />
 } @else {
-  <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
     <app-stat-card label="Open" [value]="openCount()" icon="alert-circle" tone="warning" />
     <app-stat-card label="In Progress" [value]="inProgressCount()" icon="clock" tone="accent" />
     <app-stat-card label="Resolved / Closed" [value]="resolvedCount()" icon="check-circle" tone="success" />
+    <app-stat-card label="SLA Breached" [value]="slaBreachedCount()" icon="alert-triangle" tone="warning" />
   </div>
 
   <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search tickets…" />
@@ -30,6 +31,8 @@
               <th>Subject</th>
               <th>Priority</th>
               <th>Status</th>
+              <th>SLA</th>
+              <th>Escalation</th>
               <th>Assigned To</th>
               <th>Created</th>
               <th></th>
@@ -45,16 +48,32 @@
                 <td>{{ t.subject }}</td>
                 <td><app-badge [tone]="priorityTone(t.priority)">{{ t.priority }}</app-badge></td>
                 <td><app-badge [tone]="statusTone(t.status)">{{ statusLabel(t.status) }}</app-badge></td>
+                <td>
+                  @if (t.status === 'Resolved' || t.status === 'Closed') {
+                    <app-badge tone="success">Met</app-badge>
+                  } @else {
+                    <app-badge [tone]="slaTimeTone(t.slaResolutionDue, t.slaBreached)">
+                      {{ t.slaBreached ? 'Breached' : slaTimeLabel(t.slaResolutionDue) }}
+                    </app-badge>
+                  }
+                </td>
+                <td>
+                  @if (t.escalationLevel > 0) {
+                    <app-badge [tone]="escalationTone(t.escalationLevel)">{{ escalationLabel(t.escalationLevel) }}</app-badge>
+                  } @else {
+                    <span class="text-[12px] text-fg-muted">—</span>
+                  }
+                </td>
                 <td>{{ t.assignedTo ?? '—' }}</td>
                 <td>{{ t.createdAt | date:'dd MMM yyyy' }}</td>
                 <td>
                   <div class="flex items-center gap-1">
                     <app-button size="md" (click)="openDetail(t.id)" [loading]="actingId() === t.id">View</app-button>
                     @if (t.status === 'Open' || t.status === 'InProgress') {
-                      <app-button size="md" (click)="resolve(t.id)">Resolve</app-button>
+                      <app-button size="md" (click)="promptResolve(t.id)">Resolve</app-button>
                     }
                     @if (t.status === 'Resolved') {
-                      <app-button size="md" (click)="close(t.id)">Close</app-button>
+                      <app-button size="md" variant="danger" (click)="close(t.id)">Close</app-button>
                     }
                   </div>
                 </td>
@@ -98,6 +117,14 @@
 
 @if (showDetailModal() && detail()) {
   <app-modal [title]="detail()!.ticketNumber" [subtitle]="detail()!.subject" (close)="showDetailModal.set(false)" maxWidth="680px">
+    <!-- SLA breach alert -->
+    @if (detail()!.slaBreached && detail()!.status !== 'Resolved' && detail()!.status !== 'Closed') {
+      <div class="mb-4 flex items-center gap-2 rounded-[5px] border border-danger/30 bg-danger/5 px-4 py-3">
+        <app-icon name="alert-triangle" [size]="4" class="text-danger shrink-0" />
+        <p class="text-[13px] font-medium text-danger">SLA breached — this ticket exceeded its resolution deadline.</p>
+      </div>
+    }
+
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
       <div>
         <p class="text-[10px] font-bold uppercase tracking-[.7px] text-fg-muted mb-0.5">Customer</p>
@@ -117,43 +144,155 @@
       </div>
     </div>
 
+    <!-- SLA details -->
+    <div class="mb-5 rounded-[5px] border border-border bg-surface-hover divide-y divide-border overflow-hidden">
+      <div class="grid grid-cols-3 px-4 py-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+        <span>SLA Response Due</span>
+        <span>SLA Resolution Due</span>
+        <span>Escalation Level</span>
+      </div>
+      <div class="grid grid-cols-3 px-4 py-3 items-center">
+        <div>
+          <p class="text-[12px] text-fg-muted">{{ detail()!.slaResponseDue ? (detail()!.slaResponseDue! | date:'dd MMM yyyy HH:mm') : '—' }}</p>
+          @if (detail()!.slaResponseDue && detail()!.status !== 'Resolved' && detail()!.status !== 'Closed') {
+            <app-badge [tone]="slaTimeTone(detail()!.slaResponseDue, false)" class="mt-1">
+              {{ slaTimeLabel(detail()!.slaResponseDue) }}
+            </app-badge>
+          }
+        </div>
+        <div>
+          <p class="text-[12px] text-fg-muted">{{ detail()!.slaResolutionDue ? (detail()!.slaResolutionDue! | date:'dd MMM yyyy HH:mm') : '—' }}</p>
+          @if (detail()!.slaResolutionDue && detail()!.status !== 'Resolved' && detail()!.status !== 'Closed') {
+            <app-badge [tone]="slaTimeTone(detail()!.slaResolutionDue, detail()!.slaBreached)" class="mt-1">
+              {{ detail()!.slaBreached ? 'Breached' : slaTimeLabel(detail()!.slaResolutionDue) }}
+            </app-badge>
+          }
+        </div>
+        <div class="flex items-center gap-2">
+          <app-badge [tone]="escalationTone(detail()!.escalationLevel)">
+            {{ escalationLabel(detail()!.escalationLevel) }}
+          </app-badge>
+          @if ((detail()!.status === 'Open' || detail()!.status === 'InProgress') && detail()!.escalationLevel < 2) {
+            <app-button size="md" variant="ghost" (click)="escalate(detail()!.id)">
+              <app-icon name="arrow-up" [size]="3.5" /> Escalate
+            </app-button>
+          }
+        </div>
+      </div>
+    </div>
+
     <p class="rounded-[5px] bg-surface-hover px-4 py-3 text-[13px] text-fg mb-5">{{ detail()!.description }}</p>
 
-    <div class="flex items-end gap-2 mb-5">
-      <div class="flex-1">
-        <app-input label="Assign to" placeholder="Agent name…" [(ngModel)]="assignTo" />
-      </div>
-      <app-button size="md" (click)="assignTicket()">Assign</app-button>
+    <!-- Assignee picker -->
+    <div class="mb-5 relative">
+      <p class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted mb-1.5">Assignee</p>
+      <button type="button"
+        class="w-full flex items-center gap-3 rounded-[5px] border border-border bg-surface-hover px-3 py-2.5 text-left hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors"
+        (click)="showAssigneePicker.set(!showAssigneePicker())">
+        @if (detail()!.assignedTo) {
+          @let assignedUser = findUser(detail()!.assignedTo!);
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
+                [style.background]="assignedUser ? avatarColor(assignedUser) : '#6366f1'">
+            {{ assignedUser ? initials(assignedUser) : (detail()!.assignedTo!.substring(0,2).toUpperCase()) }}
+          </span>
+          <span class="flex-1 text-[13px] font-medium text-fg">{{ detail()!.assignedTo }}</span>
+        } @else {
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-border">
+            <app-icon name="users" [size]="3.5" class="text-fg-muted" />
+          </span>
+          <span class="flex-1 text-[13px] text-fg-muted">Unassigned — click to assign</span>
+        }
+        <app-icon name="chevron-down" [size]="4" class="text-fg-muted transition-transform shrink-0"
+                  [class.rotate-180]="showAssigneePicker()" />
+      </button>
+
+      @if (showAssigneePicker()) {
+        <div class="absolute z-50 mt-1 w-full rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+          <div class="p-2 border-b border-border">
+            <input type="text" placeholder="Search users…"
+              class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              [ngModel]="userSearch()" (ngModelChange)="userSearch.set($event)" />
+          </div>
+          <ul class="max-h-56 overflow-y-auto py-1">
+            @for (u of filteredUsers(); track u.id) {
+              <li>
+                <button type="button"
+                  class="flex w-full items-center gap-3 px-3 py-2 hover:bg-surface-hover transition-colors"
+                  [class.bg-primary/5]="detail()!.assignedTo === (u.firstName + ' ' + u.lastName)"
+                  (click)="selectAssignee(u)">
+                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white"
+                        [style.background]="avatarColor(u)">
+                    {{ initials(u) }}
+                  </span>
+                  <div class="flex-1 min-w-0 text-left">
+                    <p class="text-[13px] font-medium text-fg truncate">{{ u.firstName }} {{ u.lastName }}</p>
+                    <p class="text-[11px] text-fg-muted truncate">{{ u.roleName }}</p>
+                  </div>
+                  @if (detail()!.assignedTo === (u.firstName + ' ' + u.lastName)) {
+                    <app-icon name="check" [size]="4" class="text-primary shrink-0" />
+                  }
+                </button>
+              </li>
+            } @empty {
+              <li class="px-3 py-4 text-center text-[13px] text-fg-muted">No users found.</li>
+            }
+          </ul>
+        </div>
+      }
     </div>
 
     <p class="mb-2 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Comments</p>
     @for (c of detail()!.comments; track c.id) {
-      <div class="mb-2 rounded-[5px] border border-border px-4 py-3">
-        <div class="mb-1 flex items-center justify-between">
-          <span class="text-[11px] font-semibold text-fg">{{ c.author }}</span>
-          <span class="text-[11px] text-fg-muted">{{ c.createdAt | date:'dd MMM yyyy HH:mm' }}</span>
+      <div class="mb-3 rounded-[5px] border border-border bg-surface px-4 py-3">
+        <p class="text-[13px] text-fg leading-relaxed mb-3">{{ c.content }}</p>
+        <div class="flex items-center gap-2">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white">
+            {{ c.author.split(' ').map(w => w[0]).join('').substring(0,2).toUpperCase() }}
+          </span>
+          <span class="text-[12px] font-medium text-fg">{{ c.author }}</span>
+          <span class="text-fg-muted text-[11px]">·</span>
+          <span class="text-[11px] text-fg-muted">{{ c.createdAt | date:'dd MMM yyyy, h:mm a' }}</span>
         </div>
-        <p class="text-[13px] text-fg">{{ c.content }}</p>
       </div>
     } @empty {
       <p class="mb-3 text-[13px] text-fg-muted">No comments yet.</p>
     }
     <div class="mt-3 flex items-end gap-2">
-      <div class="flex-1">
-        <app-input placeholder="Add a comment…" [multiline]="true" [rows]="2" [(ngModel)]="newComment" />
-      </div>
+      <textarea
+        placeholder="Add a comment…"
+        rows="2"
+        class="flex-1 resize-none rounded-[5px] border border-border bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors"
+        [ngModel]="newComment()" (ngModelChange)="newComment.set($event)"></textarea>
       <app-button size="md" (click)="addComment()">Post</app-button>
     </div>
 
     <div class="mt-5 flex justify-end gap-2">
       @if (detail()!.status === 'Open' || detail()!.status === 'InProgress') {
-        <app-button (click)="resolve(detail()!.id)">Resolve</app-button>
+        <app-button (click)="promptResolve(detail()!.id)">Resolve</app-button>
       }
       @if (detail()!.status === 'Resolved') {
-        <app-button (click)="close(detail()!.id)">Close</app-button>
+        <app-button variant="danger" (click)="close(detail()!.id)">Close</app-button>
         <app-button (click)="reopen(detail()!.id)">Reopen</app-button>
       }
       <app-button variant="ghost" (click)="showDetailModal.set(false)">Close Panel</app-button>
+    </div>
+  </app-modal>
+}
+
+@if (showResolveConfirm()) {
+  <app-modal title="Resolve Ticket" icon="check-circle" (close)="showResolveConfirm.set(false)">
+    <div class="space-y-4">
+      <p class="text-[14px] text-fg-muted leading-relaxed">
+        Mark this ticket as <strong class="text-fg">Resolved</strong>? You can optionally add a resolution note below.
+      </p>
+      <app-input label="Resolution note (optional)" placeholder="Describe how the issue was resolved…"
+        [multiline]="true" [rows]="3" [(ngModel)]="resolveComment" />
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="ghost" (click)="showResolveConfirm.set(false)">Cancel</app-button>
+        <app-button (click)="confirmResolve()">
+          <app-icon name="check-circle" [size]="3.5" /> Confirm Resolve
+        </app-button>
+      </div>
     </div>
   </app-modal>
 }

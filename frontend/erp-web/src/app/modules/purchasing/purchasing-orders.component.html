@@ -50,6 +50,10 @@
             </div>
             <!-- Action buttons — stop propagation so row click doesn't toggle -->
             <div class="flex items-center gap-1.5 shrink-0" (click)="$event.stopPropagation()">
+              <a [routerLink]="['/purchasing/orders', o.id]"
+                 class="inline-flex items-center gap-1 rounded-[5px] px-2.5 py-1.5 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg transition-colors">
+                <app-icon name="eye" [size]="3.5" /> View
+              </a>
               <app-button variant="ghost" (click)="downloadPdf(o)">
                 <app-icon name="download" [size]="4" /> PDF
               </app-button>

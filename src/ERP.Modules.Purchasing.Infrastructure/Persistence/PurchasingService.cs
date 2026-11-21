@@ -29,7 +29,7 @@ public class PurchasingService : IPurchasingService
     public async Task<IReadOnlyList<SupplierDto>> GetSuppliers(CancellationToken ct)
     {
         var rows = await _db.Suppliers.AsNoTracking().Where(s => s.IsActive).OrderBy(s => s.Name).ToListAsync(ct);
-        return rows.Select(s => new SupplierDto(s.Id, s.Name, s.Email, s.Phone, s.ContactPerson, s.Address)).ToList();
+        return rows.Select(s => new SupplierDto(s.Id, s.Name, s.Email, s.Phone, s.ContactPerson, s.Address, s.AverageRating, s.RatingCount)).ToList();
     }
 
     public async Task<Guid> CreateSupplier(Guid tenantId, CreateSupplierRequest request, CancellationToken ct)
@@ -564,4 +564,139 @@ public class PurchasingService : IPurchasingService
         _db.LandedCosts.Remove(lc);
         await _db.SaveChangesAsync(ct);
     }
+
+    // ── Supplier Ratings ─────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<SupplierRatingDto>> GetSupplierRatings(Guid supplierId, CancellationToken ct)
+    {
+        var rows = await _db.SupplierRatings.AsNoTracking()
+            .Where(r => r.SupplierId == supplierId)
+            .OrderByDescending(r => r.RatedAt).ToListAsync(ct);
+        return rows.Select(r => new SupplierRatingDto(r.Id, r.SupplierId, r.SupplierName, r.GrnId, r.GrnNumber, r.Score, r.Comment, r.RatedAt)).ToList();
+    }
+
+    public async Task RateSupplier(Guid tenantId, CreateSupplierRatingRequest request, CancellationToken ct)
+    {
+        var rating = SupplierRating.Create(tenantId, request.SupplierId, request.SupplierName, request.GrnId, request.GrnNumber, request.Score, request.Comment);
+        _db.SupplierRatings.Add(rating);
+
+        var supplier = await _db.Suppliers.FindAsync([request.SupplierId], ct);
+        if (supplier is not null)
+        {
+            var allRatings = await _db.SupplierRatings.AsNoTracking()
+                .Where(r => r.SupplierId == request.SupplierId).Select(r => r.Score).ToListAsync(ct);
+            allRatings.Add(request.Score);
+            supplier.UpdateRating(allRatings.Average(), allRatings.Count);
+        }
+
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // ── Payment Schedules ─────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<PaymentScheduleDto>> GetPaymentSchedules(CancellationToken ct)
+    {
+        var rows = await _db.SupplierPaymentSchedules.AsNoTracking()
+            .OrderBy(s => s.ScheduledDate).ToListAsync(ct);
+        return rows.Select(ToScheduleDto).ToList();
+    }
+
+    public async Task<Guid> CreatePaymentSchedule(Guid tenantId, CreatePaymentScheduleRequest request, CancellationToken ct)
+    {
+        var schedule = SupplierPaymentSchedule.Create(tenantId, request.InvoiceId, request.InvoiceNumber,
+            request.SupplierId, request.SupplierName, request.ScheduledDate, request.Amount, request.Notes);
+        _db.SupplierPaymentSchedules.Add(schedule);
+        await _db.SaveChangesAsync(ct);
+        return schedule.Id;
+    }
+
+    public async Task MarkSchedulePaid(Guid id, CancellationToken ct)
+    {
+        var s = await _db.SupplierPaymentSchedules.FindAsync([id], ct) ?? throw new InvalidOperationException("Schedule not found.");
+        s.MarkPaid();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task CancelPaymentSchedule(Guid id, CancellationToken ct)
+    {
+        var s = await _db.SupplierPaymentSchedules.FindAsync([id], ct) ?? throw new InvalidOperationException("Schedule not found.");
+        s.Cancel();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private static PaymentScheduleDto ToScheduleDto(SupplierPaymentSchedule s)
+        => new(s.Id, s.InvoiceId, s.InvoiceNumber, s.SupplierId, s.SupplierName, s.ScheduledDate, s.Amount, s.Status, s.Notes, s.CreatedAt);
+
+    // ── Purchase Budgets ──────────────────────────────────────────────────────
+
+    public async Task<IReadOnlyList<PurchaseBudgetDto>> GetBudgets(int year, CancellationToken ct)
+    {
+        var rows = await _db.PurchaseBudgets.AsNoTracking()
+            .Where(b => b.Year == year).OrderBy(b => b.Month).ToListAsync(ct);
+        return rows.Select(b => new PurchaseBudgetDto(b.Id, b.Year, b.Month, b.BudgetAmount, b.Notes)).ToList();
+    }
+
+    public async Task<PurchaseBudgetSummaryDto> GetBudgetSummary(int year, CancellationToken ct)
+    {
+        var budgets = await _db.PurchaseBudgets.AsNoTracking()
+            .Where(b => b.Year == year).ToListAsync(ct);
+
+        var invoices = await _db.SupplierInvoices.AsNoTracking()
+            .Where(i => i.InvoiceDate.Year == year).ToListAsync(ct);
+
+        var monthNames = new[] { "", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+
+        var lines = Enumerable.Range(1, 12).Select(month =>
+        {
+            var budget = budgets.FirstOrDefault(b => b.Month == month);
+            var actual = invoices.Where(i => i.InvoiceDate.Month == month).Sum(i => i.TotalAmount);
+            var budgetAmt = budget?.BudgetAmount ?? 0m;
+            return new PurchaseBudgetActualDto(month, monthNames[month], budgetAmt, actual, budgetAmt - actual);
+        }).ToList();
+
+        return new PurchaseBudgetSummaryDto(year, lines, lines.Sum(l => l.BudgetAmount), lines.Sum(l => l.ActualAmount));
+    }
+
+    public async Task<Guid> CreateBudget(Guid tenantId, CreatePurchaseBudgetRequest request, CancellationToken ct)
+    {
+        var existing = await _db.PurchaseBudgets.SingleOrDefaultAsync(b => b.Year == request.Year && b.Month == request.Month, ct);
+        if (existing is not null)
+        {
+            existing.Update(request.BudgetAmount, request.Notes);
+            await _db.SaveChangesAsync(ct);
+            return existing.Id;
+        }
+        var budget = PurchaseBudget.Create(tenantId, request.Year, request.Month, request.BudgetAmount, request.Notes);
+        _db.PurchaseBudgets.Add(budget);
+        await _db.SaveChangesAsync(ct);
+        return budget.Id;
+    }
+
+    public async Task UpdateBudget(Guid id, decimal amount, string? notes, CancellationToken ct)
+    {
+        var b = await _db.PurchaseBudgets.FindAsync([id], ct) ?? throw new InvalidOperationException("Budget not found.");
+        b.Update(amount, notes);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteBudget(Guid id, CancellationToken ct)
+    {
+        var b = await _db.PurchaseBudgets.FindAsync([id], ct);
+        if (b is null) return;
+        _db.PurchaseBudgets.Remove(b);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // ── PO Acknowledgement ────────────────────────────────────────────────────
+
+    public async Task AcknowledgePo(Guid id, string? note, CancellationToken ct)
+    {
+        var o = await _db.PurchaseOrders.FindAsync([id], ct) ?? throw new InvalidOperationException("Order not found.");
+        o.Acknowledge(note);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // GetSuppliers already returns supplier data; update DTO mapping to include rating
+    private static SupplierDto ToSupplierDto(Supplier s)
+        => new(s.Id, s.Name, s.Email, s.Phone, s.ContactPerson, s.Address, s.AverageRating, s.RatingCount);
 }

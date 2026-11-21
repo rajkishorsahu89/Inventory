@@ -44,6 +44,13 @@ export class ComplianceExportService {
     this.triggerDownload(blob, fileName);
   }
 
+  async downloadTdsChallan(month: number, year: number, fileName: string): Promise<void> {
+    const blob = await firstValueFrom(
+      this.http.get(`${this.baseUrl}/tds-challan/month/${month}/year/${year}`, { responseType: 'blob' }),
+    );
+    this.triggerDownload(blob, fileName);
+  }
+
   // Gated by SalaryBankFile.Export, a PAYROLL-module endpoint — scoped to one
   // Completed payroll run, not a month/year period like the exports above.
   async downloadSalaryBankFile(payrollRunId: string, fileName: string): Promise<void> {

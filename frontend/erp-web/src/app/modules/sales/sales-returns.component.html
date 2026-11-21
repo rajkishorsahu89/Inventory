@@ -1,0 +1,136 @@
+<div class="space-y-6">
+  <app-page-header title="Sales Returns" subtitle="Manage customer returns and credit back to inventory." icon="arrow-left">
+    <app-button (click)="openCreate()">
+      <app-icon name="plus" [size]="3.5" /> New Return
+    </app-button>
+  </app-page-header>
+
+  <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search returns…" />
+
+  @if (loading()) {
+    <app-skeleton [rows]="5" />
+  } @else if (filtered().length === 0) {
+    <app-empty-state icon="arrow-left" title="No returns yet" message="Create a return when a customer sends items back." />
+  } @else {
+    <div class="overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] divide-y divide-border">
+      @for (r of filtered(); track r.id) {
+        <div>
+          <div class="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer" (click)="toggleExpand(r.id)">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[13px] font-semibold text-fg">{{ r.returnNumber }}</span>
+                <app-badge [tone]="statusTone(r.status)">{{ r.status }}</app-badge>
+                @if (r.soNumber) { <span class="text-[11px] text-fg-muted">← {{ r.soNumber }}</span> }
+              </div>
+              <p class="text-[11px] text-fg-muted">{{ r.customerName }} · {{ r.returnDate | date:'dd MMM yyyy' }} · {{ r.reason }}</p>
+            </div>
+            <div class="text-right text-[13px] shrink-0">
+              <div class="font-semibold text-fg">{{ returnTotal(r) | orgCurrency:'1.0-0' }}</div>
+              <div class="text-[11px] text-fg-muted">{{ r.lines.length }} line(s)</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0" (click)="$event.stopPropagation()">
+              @if (r.status === 'Pending') {
+                <app-button size="md" [loading]="actingId() === r.id" (click)="approve(r.id)">Approve</app-button>
+                <app-button variant="ghost" size="md" [loading]="actingId() === r.id" (click)="cancel(r.id)">Cancel</app-button>
+              }
+              @if (r.status === 'Approved') {
+                <app-button size="md" [loading]="actingId() === r.id" (click)="promptReceive(r.id)">
+                  <app-icon name="package" [size]="3.5" /> Receive
+                </app-button>
+              }
+            </div>
+            <app-icon name="chevron-down" [size]="4" class="text-fg-muted transition-transform shrink-0" [class.rotate-180]="expandedId() === r.id" />
+          </div>
+
+          @if (expandedId() === r.id) {
+            <div class="border-t border-border bg-surface-hover px-4 py-3">
+              @if (r.notes) { <p class="mb-2 text-[11px] text-fg-muted italic">{{ r.notes }}</p> }
+              <table class="w-full text-[11px]">
+                <thead>
+                  <tr class="text-left text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+                    <th class="pb-1">Product</th>
+                    <th class="pb-1 text-right">Qty</th>
+                    <th class="pb-1 text-right">Unit Price</th>
+                    <th class="pb-1 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  @for (l of r.lines; track l.id) {
+                    <tr>
+                      <td class="py-1.5 text-fg">{{ l.productName }}</td>
+                      <td class="py-1.5 text-right">{{ l.qty }}</td>
+                      <td class="py-1.5 text-right">{{ l.unitPrice | orgCurrency:'1.2-2' }}</td>
+                      <td class="py-1.5 text-right font-medium">{{ l.qty * l.unitPrice | orgCurrency:'1.0-0' }}</td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr class="border-t border-border">
+                    <td colspan="3" class="pt-1 text-right font-semibold text-fg">Total</td>
+                    <td class="pt-1 text-right font-bold text-fg">{{ returnTotal(r) | orgCurrency:'1.0-0' }}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (confirmReceiveId()) {
+  <app-modal title="Confirm Receipt" icon="package" (close)="confirmReceiveId.set(null)">
+    <div class="space-y-4">
+      <p class="text-[14px] text-fg-muted leading-relaxed">
+        Mark this return as <strong class="text-fg">Received</strong>? This will credit the returned items back to inventory and cannot be undone.
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="ghost" (click)="confirmReceiveId.set(null)">Cancel</app-button>
+        <app-button [loading]="actingId() === confirmReceiveId()" (click)="confirmReceive()">
+          <app-icon name="package" [size]="3.5" /> Confirm Receipt
+        </app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (showModal()) {
+  <app-modal title="New Sales Return" icon="arrow-left" (close)="showModal.set(false)">
+    <div class="space-y-4">
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <app-select label="Linked Sales Order (optional)" [options]="orderOptions()" [(ngModel)]="form.soId" name="retSo" (ngModelChange)="pickOrder($event)" />
+        </div>
+        <div class="sm:col-span-2">
+          <app-input label="Customer Name *" [(ngModel)]="form.customerName" name="retCust" />
+        </div>
+        <app-input label="Reason *" [(ngModel)]="form.reason" name="retReason" />
+        <app-input label="Notes" [(ngModel)]="form.notes" name="retNotes" />
+      </div>
+
+      <div class="border-t border-border pt-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Return Lines</span>
+          <app-button variant="ghost" (click)="addLine()"><app-icon name="plus" [size]="3.5" /> Add Line</app-button>
+        </div>
+        @for (line of formLines; track $index; let i = $index) {
+          <div class="mb-2 rounded-[5px] border border-border p-3 space-y-2">
+            <app-select label="Product" [options]="productOptions()" [(ngModel)]="line.productId" [name]="'rp-' + i" (ngModelChange)="pickProduct(i)" />
+            <div class="grid grid-cols-3 gap-2">
+              <app-input label="Product name" [(ngModel)]="line.productName" [name]="'rpn-' + i" class="col-span-1" />
+              <app-input label="Qty" type="number" [(ngModel)]="line.qty" [name]="'rq-' + i" />
+              <app-input label="Unit Price" type="number" [(ngModel)]="line.unitPrice" [name]="'ru-' + i" />
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (modalError()) { <p class="text-[13px] text-danger">{{ modalError() }}</p> }
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="showModal.set(false)">Cancel</app-button>
+        <app-button [loading]="saving()" (click)="save()">Create Return</app-button>
+      </div>
+    </div>
+  </app-modal>
+}

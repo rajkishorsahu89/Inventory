@@ -34,6 +34,7 @@ export class SalesInvoicesComponent implements OnInit {
   actingId = signal<string | null>(null);
   search = signal('');
   expandedId = signal<string | null>(null);
+  selectedInvoice = signal<CustomerInvoice | null>(null);
 
   showModal = signal(false);
   showPayModal = signal(false);
@@ -75,6 +76,13 @@ export class SalesInvoicesComponent implements OnInit {
   private async load() {
     this.loading.set(true);
     try { this.invoices.set(await this.service.getInvoices()); } finally { this.loading.set(false); }
+  }
+
+  openDetail(inv: CustomerInvoice) { this.selectedInvoice.set(inv); }
+  closeDetail() { this.selectedInvoice.set(null); }
+  refreshDetail(id: string) {
+    const updated = this.invoices().find(i => i.id === id);
+    if (updated) this.selectedInvoice.set(updated);
   }
 
   openAdd() {
@@ -151,7 +159,8 @@ export class SalesInvoicesComponent implements OnInit {
     this.saving.set(true);
     try {
       await this.service.recordPayment(id, { amount: this.payForm.amount });
-      await this.load(); this.closePayModal();
+      const id2 = id;
+      await this.load(); this.closePayModal(); this.refreshDetail(id2);
     } catch { } finally { this.saving.set(false); }
   }
 }

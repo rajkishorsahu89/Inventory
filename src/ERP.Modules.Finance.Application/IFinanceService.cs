@@ -102,6 +102,7 @@ public interface IFinanceService
 
     // Financial Periods
     Task<IReadOnlyList<FinancialPeriodDto>> GetFinancialPeriods(CancellationToken ct);
+    Task GeneratePeriods(Guid tenantId, int year, CancellationToken ct);
     Task CloseFinancialPeriod(Guid tenantId, int year, int month, string closedBy, CancellationToken ct);
     Task ReopenFinancialPeriod(Guid tenantId, int year, int month, CancellationToken ct);
 

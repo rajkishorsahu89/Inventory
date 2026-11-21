@@ -11,6 +11,8 @@ public class Supplier : Entity
     public string? Address { get; private set; }
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
+    public double? AverageRating { get; private set; }
+    public int RatingCount { get; private set; }
 
     private Supplier() { }
 
@@ -26,5 +28,11 @@ public class Supplier : Entity
     {
         Name = name.Trim(); Email = email?.Trim(); Phone = phone?.Trim(); ContactPerson = contactPerson?.Trim();
         Address = address?.Trim();
+    }
+
+    public void UpdateRating(double averageRating, int ratingCount)
+    {
+        AverageRating = averageRating;
+        RatingCount = ratingCount;
     }
 }

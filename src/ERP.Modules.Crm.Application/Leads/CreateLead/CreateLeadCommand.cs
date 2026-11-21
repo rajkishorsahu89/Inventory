@@ -9,4 +9,5 @@ public record CreateLeadCommand(
     string Company,
     string Email,
     string? Phone,
-    LeadSource Source) : IRequest<Guid>;
+    LeadSource Source,
+    string? CampaignName = null) : IRequest<Guid>;

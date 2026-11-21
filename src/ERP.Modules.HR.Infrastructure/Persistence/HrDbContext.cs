@@ -23,6 +23,7 @@ using ERP.Modules.HR.Domain.Certifications;
 using ERP.Modules.HR.Domain.Recruitment;
 using ERP.Modules.HR.Domain.GeoFencing;
 using ERP.Modules.HR.Domain.ShiftRota;
+using ERP.Modules.HR.Domain.ShiftSwap;
 using ERP.Modules.HR.Domain.Shifts;
 using ERP.Modules.HR.Domain.Skills;
 using ERP.Modules.HR.Domain.Surveys;
@@ -89,6 +90,10 @@ public class HrDbContext : DbContext
     public DbSet<PeerReview> PeerReviews => Set<PeerReview>();
     public DbSet<ReviewTemplate> ReviewTemplates => Set<ReviewTemplate>();
     public DbSet<LeaveEncashmentRequest> LeaveEncashmentRequests => Set<LeaveEncashmentRequest>();
+    public DbSet<LeaveCarryForwardRecord> LeaveCarryForwardRecords => Set<LeaveCarryForwardRecord>();
+    public DbSet<ShiftSwapRequest> ShiftSwapRequests => Set<ShiftSwapRequest>();
+    public DbSet<CalibrationSession> CalibrationSessions => Set<CalibrationSession>();
+    public DbSet<CalibrationEntry> CalibrationEntries => Set<CalibrationEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -150,6 +155,10 @@ public class HrDbContext : DbContext
         modelBuilder.Entity<PeerReview>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<ReviewTemplate>().HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<LeaveEncashmentRequest>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<LeaveCarryForwardRecord>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<ShiftSwapRequest>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<CalibrationSession>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<CalibrationEntry>().HasQueryFilter(e => e.TenantId == _tenantContext.TenantId);
 
         modelBuilder.Entity<ActivityHeartbeat>(e =>
         {

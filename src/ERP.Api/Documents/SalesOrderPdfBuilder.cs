@@ -27,7 +27,7 @@ public class SalesOrderPdfBuilder
         _httpClientFactory = httpClientFactory;
     }
 
-    public async Task<(byte[] Pdf, string SoNumber)?> Build(Guid orderId, CancellationToken ct)
+    public async Task<(byte[] Pdf, string SoNumber)?> Build(Guid orderId, CancellationToken ct, bool isProforma = false)
     {
         var order = await _sales.GetOrder(orderId, ct);
         if (order is null) return null;
@@ -85,7 +85,8 @@ public class SalesOrderPdfBuilder
             GrandTotal:       grandTotal,
             Status:           order.Status,
             Notes:            order.Notes,
-            Currency:         currency);
+            Currency:         currency,
+            IsProforma:       isProforma);
 
         var pdf = new SalesOrderDocument(model).GeneratePdf();
         return (pdf, order.SoNumber);

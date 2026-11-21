@@ -48,6 +48,8 @@ builder.Services.AddHostedService<ContractRenewalAlertWorker>();
 builder.Services.AddHostedService<MaintenanceDueAlertWorker>();
 builder.Services.AddHostedService<ScheduledReportWorker>();
 builder.Services.AddHostedService<SubscriptionBillingWorker>();
+builder.Services.AddHostedService<LeaveCarryForwardWorker>();
+builder.Services.AddHostedService<NoticeExpiryWorker>();
 
 var host = builder.Build();
 host.Run();

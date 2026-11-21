@@ -367,6 +367,7 @@ builder.Services.AddScoped<ERP.Api.Documents.OfferLetterPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.ContractPdfBuilder>();
 builder.Services.AddScoped<ERP.Api.Documents.ContractEmailSender>();
 builder.Services.AddScoped<ERP.Api.ComplianceExports.Form24QFileBuilder>();
+builder.Services.AddScoped<ERP.Api.ComplianceExports.TdsChallanCsvBuilder>();
 builder.Services.AddScoped<ERP.Api.ComplianceExports.PfEcrFileBuilder>();
 builder.Services.AddScoped<ERP.Api.ComplianceExports.EsiReturnFileBuilder>();
 builder.Services.AddScoped<ERP.Api.ComplianceExports.SalaryBankFileBuilder>();

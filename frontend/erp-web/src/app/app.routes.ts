@@ -376,6 +376,8 @@ export const routes: Routes = [
               { path: 'hr/skills', loadComponent: () => import('./modules/hr/skills/skills.component').then((m) => m.SkillsComponent) },
               { path: 'hr/certifications', loadComponent: () => import('./modules/hr/skills/certifications.component').then((m) => m.CertificationsComponent) },
               { path: 'hr/probation', loadComponent: () => import('./modules/hr/employees/probation.component').then((m) => m.ProbationComponent) },
+              { path: 'hr/notice-period', loadComponent: () => import('./modules/hr/employees/notice-period.component').then((m) => m.NoticePeriodComponent) },
+              { path: 'hr/shift-swap', loadComponent: () => import('./modules/hr/shifts/shift-swap.component').then((m) => m.ShiftSwapComponent) },
               { path: 'hr/employee-documents', loadComponent: () => import('./modules/hr/employees/hr-employee-documents.component').then((m) => m.HrEmployeeDocumentsComponent) },
               { path: 'hr/training/dashboard', loadComponent: () => import('./modules/hr/training/training-dashboard.component').then((m) => m.TrainingDashboardComponent) },
               { path: 'hr/training', loadComponent: () => import('./modules/hr/training/training.component').then((m) => m.TrainingComponent) },
@@ -473,6 +475,7 @@ export const routes: Routes = [
               { path: 'hr/review-cycles/dashboard', loadComponent: () => import('./modules/hr/performance/review-cycles-dashboard.component').then((m) => m.ReviewCyclesDashboardComponent) },
               { path: 'hr/review-cycles', loadComponent: () => import('./modules/hr/performance/review-cycles.component').then((m) => m.ReviewCyclesComponent) },
               { path: 'hr/review-cycles/templates', loadComponent: () => import('./modules/hr/performance/review-templates.component').then((m) => m.ReviewTemplatesComponent) },
+              { path: 'hr/calibration', loadComponent: () => import('./modules/hr/performance/calibration.component').then((m) => m.CalibrationComponent) },
             ],
           },
 
@@ -622,6 +625,11 @@ export const routes: Routes = [
             path: 'payroll/gratuity',
             loadComponent: () =>
               import('./modules/payroll/gratuity/gratuity-liability.component').then((m) => m.GratuityLiabilityComponent),
+          },
+          {
+            path: 'payroll/final-settlement',
+            loadComponent: () =>
+              import('./modules/payroll/final-settlement/final-settlement.component').then((m) => m.FinalSettlementComponent),
           },
           {
             path: 'payroll/reports',
@@ -931,6 +939,22 @@ export const routes: Routes = [
             path: 'purchasing/requisitions',
             loadComponent: () => import('./modules/purchasing/purchasing-requisitions.component').then((m) => m.PurchasingRequisitionsComponent),
           },
+          {
+            path: 'purchasing/orders/:id',
+            loadComponent: () => import('./modules/purchasing/purchasing-order-detail.component').then((m) => m.PurchasingOrderDetailComponent),
+          },
+          {
+            path: 'purchasing/payment-schedules',
+            loadComponent: () => import('./modules/purchasing/purchasing-payment-schedule.component').then((m) => m.PurchasingPaymentScheduleComponent),
+          },
+          {
+            path: 'purchasing/budgets',
+            loadComponent: () => import('./modules/purchasing/purchasing-budget.component').then((m) => m.PurchasingBudgetComponent),
+          },
+          {
+            path: 'purchasing/reorder-alerts',
+            loadComponent: () => import('./modules/purchasing/purchasing-reorder-alerts.component').then((m) => m.PurchasingReorderAlertsComponent),
+          },
         ],
       }, // end PURCHASING
 
@@ -987,6 +1011,18 @@ export const routes: Routes = [
           {
             path: 'sales/price-lists',
             loadComponent: () => import('./modules/sales/sales-price-lists.component').then((m) => m.SalesPriceListsComponent),
+          },
+          {
+            path: 'sales/ar-aging',
+            loadComponent: () => import('./modules/sales/sales-ar-aging.component').then((m) => m.SalesArAgingComponent),
+          },
+          {
+            path: 'sales/returns',
+            loadComponent: () => import('./modules/sales/sales-returns.component').then((m) => m.SalesReturnsComponent),
+          },
+          {
+            path: 'sales/dunning',
+            loadComponent: () => import('./modules/sales/sales-dunning.component').then((m) => m.SalesDunningComponent),
           },
         ],
       }, // end SALES
@@ -1057,6 +1093,10 @@ export const routes: Routes = [
           {
             path: 'finance/recurring-journals',
             loadComponent: () => import('./modules/finance/finance-recurring.component').then((m) => m.FinanceRecurringComponent),
+          },
+          {
+            path: 'finance/periods',
+            loadComponent: () => import('./modules/finance/finance-periods.component').then((m) => m.FinancePeriodsComponent),
           },
         ],
       }, // end FINANCE
@@ -1189,6 +1229,14 @@ export const routes: Routes = [
           {
             path: 'contracts/approval-settings',
             loadComponent: () => import('./modules/contracts/contract-approval-settings.component').then((m) => m.ContractApprovalSettingsComponent),
+          },
+          {
+            path: 'contracts/clauses',
+            loadComponent: () => import('./modules/contracts/contract-clauses.component').then((m) => m.ContractClausesComponent),
+          },
+          {
+            path: 'contracts/bulk',
+            loadComponent: () => import('./modules/contracts/contract-bulk.component').then((m) => m.ContractBulkComponent),
           },
           {
             path: 'contracts/:id',

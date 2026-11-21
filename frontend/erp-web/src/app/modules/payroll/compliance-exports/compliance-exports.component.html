@@ -59,6 +59,29 @@
   <app-card>
     <div class="p-5">
       <div class="mb-4 flex items-center gap-3">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warning-bg text-warning">
+          <app-icon name="file-text" [size]="4.5" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">TDS Challan — ITNS 281 Summary</h2>
+          <p class="text-[11px] text-fg-muted">Monthly Section 192 TDS deposit summary with deductee-wise PAN breakdown. Verify amounts, then deposit via NSDL/TIN portal.</p>
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <app-input label="Month (1–12)" type="number" [(ngModel)]="tdsChallanPeriod.month" name="tdsChallanMonth" />
+        <app-input label="Year" type="number" [(ngModel)]="tdsChallanPeriod.year" name="tdsChallanYear" />
+      </div>
+
+      <div class="mt-4">
+        <app-button [loading]="downloadingTdsChallan()" (click)="downloadTdsChallan()">Download TDS Challan</app-button>
+      </div>
+    </div>
+  </app-card>
+
+  <app-card>
+    <div class="p-5">
+      <div class="mb-4 flex items-center gap-3">
         <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-success-bg text-success">
           <app-icon name="banknote" [size]="4.5" />
         </span>

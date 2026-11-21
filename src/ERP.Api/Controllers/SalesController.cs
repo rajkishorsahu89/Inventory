@@ -9,6 +9,7 @@ using ERP.Modules.Sales.Application;
 using ERP.Modules.Workflows.Application;
 using ERP.Platform.Authorization;
 using ERP.Platform.Notifications;
+using ERP.Platform.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -38,13 +39,16 @@ public class SalesController : ControllerBase
     private readonly IEmailTemplateService _emailTemplates;
     private readonly IEmailSender _emailSender;
     private readonly ILogger<SalesController> _logger;
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IUserService _userService;
 
     public SalesController(ISalesService sales, IInventoryService inventory, IFinanceService finance,
         IPurchasingService purchasing, ITenantContext tenant, ICurrentUserContext currentUser,
         INotificationService notifications, IWorkflowsService workflows, InvoicePdfBuilder invoicePdf,
         InvoiceEmailSender invoiceEmail, QuotationPdfBuilder quotationPdf, SalesOrderPdfBuilder salesOrderPdf,
         DeliveryNotePdfBuilder deliveryNotePdf, CustomerStatementPdfBuilder customerStatementPdf,
-        IEmailTemplateService emailTemplates, IEmailSender emailSender, ILogger<SalesController> logger)
+        IEmailTemplateService emailTemplates, IEmailSender emailSender, ILogger<SalesController> logger,
+        IServiceScopeFactory scopeFactory, IUserService userService)
     {
         _sales = sales; _inventory = inventory; _finance = finance; _purchasing = purchasing;
         _tenant = tenant; _currentUser = currentUser; _notifications = notifications;
@@ -53,6 +57,7 @@ public class SalesController : ControllerBase
         _quotationPdf = quotationPdf; _salesOrderPdf = salesOrderPdf;
         _deliveryNotePdf = deliveryNotePdf; _customerStatementPdf = customerStatementPdf;
         _emailTemplates = emailTemplates; _emailSender = emailSender; _logger = logger;
+        _scopeFactory = scopeFactory; _userService = userService;
     }
 
     [HttpGet("orders")]
@@ -76,11 +81,24 @@ public class SalesController : ControllerBase
         return Ok(new { id });
     }
 
+    public record SubmitOrderRequest(bool OverrideCreditLimit = false);
+    public record CreateDunningNoticeRequest(Guid InvoiceId);
+
     [HttpPost("orders/{id:guid}/submit")]
-    public async Task<IActionResult> SubmitOrder(Guid id, CancellationToken ct)
+    public async Task<IActionResult> SubmitOrder(Guid id, [FromBody] SubmitOrderRequest? body, CancellationToken ct)
     {
         var order = await _sales.GetOrder(id, ct);
-        await _sales.SubmitOrder(id, ct);
+        try { await _sales.SubmitOrder(id, body?.OverrideCreditLimit ?? false, ct); }
+        catch (InvalidOperationException ex) when (ex.Message.StartsWith("CREDIT_LIMIT_EXCEEDED|"))
+        {
+            var parts = ex.Message.Split('|');
+            return UnprocessableEntity(new {
+                code = "CREDIT_LIMIT_EXCEEDED",
+                creditLimit = decimal.Parse(parts[1]),
+                outstanding = decimal.Parse(parts[2]),
+                orderTotal = decimal.Parse(parts[3])
+            });
+        }
         if (order is not null)
         {
             var total = order.Lines.Sum(l => l.Qty * l.UnitPrice);
@@ -163,6 +181,22 @@ public class SalesController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("orders/{id:guid}/partial-fulfill")]
+    public async Task<IActionResult> PartialFulfill(Guid id, [FromBody] PartialFulfillOrderRequest request, CancellationToken ct)
+    {
+        var order = await _sales.GetOrder(id, ct);
+        if (order is null) return NotFound();
+        foreach (var req in request.Lines)
+        {
+            var line = order.Lines.FirstOrDefault(l => l.Id == req.LineId);
+            if (line is null) continue;
+            try { await _inventory.AdjustStock(line.ProductId, new AdjustStockRequest("Out", req.FulfilledQty, $"Partial fulfill via {order.SoNumber}"), ct); }
+            catch { }
+        }
+        await _sales.PartialFulfillOrder(id, request, ct);
+        return NoContent();
+    }
+
     [HttpPost("orders/{id:guid}/cancel")]
     public async Task<IActionResult> Cancel(Guid id, CancellationToken ct)
     {
@@ -195,6 +229,41 @@ public class SalesController : ControllerBase
             _ = SendQuotationEmailAsync(quotation, ct);
 
         return NoContent();
+    }
+
+    private async Task SendDunningEmailAsync(CustomerInvoiceDto inv, int level, Guid tenantId)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var emailTemplates = scope.ServiceProvider.GetRequiredService<IEmailTemplateService>();
+            var emailSender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
+
+            var levelLabel = level switch { 1 => "First Reminder", 2 => "Second Reminder", _ => "Final Notice" };
+            var balance = inv.TotalAmount - inv.AmountPaid;
+            var dueDate = inv.DueDate.HasValue ? inv.DueDate.Value.ToString("dd MMM yyyy") : "—";
+            var daysOverdue = inv.DueDate.HasValue ? Math.Max(0, (DateTime.UtcNow.Date - inv.DueDate.Value.Date).Days) : 0;
+
+            var (subject, body) = await emailTemplates.Render(
+                tenantId,
+                EmailTemplateCatalog.DunningNotice,
+                new Dictionary<string, string>
+                {
+                    ["CustomerName"]      = inv.CustomerName,
+                    ["InvoiceNumber"]     = inv.InvoiceNumber,
+                    ["DueDate"]           = dueDate,
+                    ["DaysOverdue"]       = daysOverdue.ToString(),
+                    ["OutstandingAmount"] = $"₹{balance:N2}",
+                    ["LevelLabel"]        = levelLabel,
+                },
+                CancellationToken.None);
+
+            await emailSender.SendAsync(inv.CustomerEmail!, subject, body, CancellationToken.None, context: "sales.dunning");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to send dunning email for invoice {InvoiceId}.", inv.Id);
+        }
     }
 
     private async Task SendQuotationEmailAsync(SalesQuotationDto q, CancellationToken ct)
@@ -487,6 +556,28 @@ public class SalesController : ControllerBase
     public async Task<IActionResult> AssignTicket(Guid id, [FromBody] AssignTicketRequest request, CancellationToken ct)
     {
         await _sales.AssignTicket(id, request.AssignedTo, ct);
+        var ticket = await _sales.GetTicket(id, ct);
+        if (ticket is not null)
+        {
+            var assignerName = _currentUser.DisplayName ?? "A team member";
+            var ticketUrl    = $"{Request.Scheme}://{Request.Host}/sales/tickets";
+            _ = SendTicketNotificationAsync(ticket, request.AssignedTo, assignerName,
+                $"Ticket {ticket.TicketNumber} assigned to you",
+                $"{assignerName} assigned ticket {ticket.TicketNumber} ({ticket.Subject}) to you.",
+                EmailTemplateCatalog.TicketAssigned,
+                new Dictionary<string, string>
+                {
+                    ["AssigneeName"] = request.AssignedTo,
+                    ["AssignedBy"]   = assignerName,
+                    ["Priority"]     = ticket.Priority,
+                    ["UpdateType"]   = "Assigned",
+                    ["Status"]       = ticket.Status,
+                    ["Comment"]      = "",
+                    ["UpdatedBy"]    = assignerName,
+                    ["TicketUrl"]    = ticketUrl,
+                },
+                _tenant.TenantId);
+        }
         return NoContent();
     }
 
@@ -494,6 +585,26 @@ public class SalesController : ControllerBase
     public async Task<IActionResult> ResolveTicket(Guid id, CancellationToken ct)
     {
         await _sales.ResolveTicket(id, ct);
+        var ticket = await _sales.GetTicket(id, ct);
+        if (ticket?.AssignedTo is not null)
+        {
+            var resolverName = _currentUser.DisplayName ?? "A team member";
+            var ticketUrl    = $"{Request.Scheme}://{Request.Host}/sales/tickets";
+            _ = SendTicketNotificationAsync(ticket, ticket.AssignedTo, resolverName,
+                $"Ticket {ticket.TicketNumber} resolved",
+                $"Ticket {ticket.TicketNumber} ({ticket.Subject}) has been marked as resolved.",
+                EmailTemplateCatalog.TicketUpdated,
+                new Dictionary<string, string>
+                {
+                    ["RecipientName"] = ticket.AssignedTo,
+                    ["UpdateType"]    = "Resolved",
+                    ["Status"]        = "Resolved",
+                    ["Comment"]       = "",
+                    ["UpdatedBy"]     = resolverName,
+                    ["TicketUrl"]     = ticketUrl,
+                },
+                _tenant.TenantId);
+        }
         return NoContent();
     }
 
@@ -515,7 +626,161 @@ public class SalesController : ControllerBase
     public async Task<IActionResult> AddComment(Guid id, [FromBody] AddCommentRequest request, CancellationToken ct)
     {
         await _sales.AddComment(_tenant.TenantId, id, request.Author, request.Content, ct);
+        var ticket = await _sales.GetTicket(id, ct);
+        if (ticket?.AssignedTo is not null && ticket.AssignedTo != request.Author)
+        {
+            var ticketUrl = $"{Request.Scheme}://{Request.Host}/sales/tickets";
+            _ = SendTicketNotificationAsync(ticket, ticket.AssignedTo, request.Author,
+                $"New comment on ticket {ticket.TicketNumber}",
+                $"{request.Author} added a comment on ticket {ticket.TicketNumber} ({ticket.Subject}).",
+                EmailTemplateCatalog.TicketUpdated,
+                new Dictionary<string, string>
+                {
+                    ["RecipientName"] = ticket.AssignedTo,
+                    ["UpdateType"]    = "New comment",
+                    ["Status"]        = ticket.Status,
+                    ["Comment"]       = request.Content,
+                    ["UpdatedBy"]     = request.Author,
+                    ["TicketUrl"]     = ticketUrl,
+                },
+                _tenant.TenantId);
+        }
         return NoContent();
+    }
+
+    [HttpPost("tickets/{id:guid}/escalate")]
+    public async Task<IActionResult> EscalateTicket(Guid id, CancellationToken ct)
+    {
+        await _sales.EscalateTicket(id, ct);
+        var ticket = await _sales.GetTicket(id, ct);
+        if (ticket?.AssignedTo is not null)
+        {
+            var escalatorName = _currentUser.DisplayName ?? "A team member";
+            var ticketUrl     = $"{Request.Scheme}://{Request.Host}/sales/tickets";
+            _ = SendTicketNotificationAsync(ticket, ticket.AssignedTo, escalatorName,
+                $"Ticket {ticket.TicketNumber} escalated",
+                $"Ticket {ticket.TicketNumber} ({ticket.Subject}) has been escalated (level {ticket.EscalationLevel}).",
+                EmailTemplateCatalog.TicketUpdated,
+                new Dictionary<string, string>
+                {
+                    ["RecipientName"] = ticket.AssignedTo,
+                    ["UpdateType"]    = $"Escalated to level {ticket.EscalationLevel}",
+                    ["Status"]        = ticket.Status,
+                    ["Comment"]       = "",
+                    ["UpdatedBy"]     = escalatorName,
+                    ["TicketUrl"]     = ticketUrl,
+                },
+                _tenant.TenantId);
+        }
+        return NoContent();
+    }
+
+    private async Task SendTicketNotificationAsync(
+        SupportTicketDetailDto ticket, string assigneeName, string actorName,
+        string notifTitle, string notifBody,
+        string templateCode, Dictionary<string, string> extraVars,
+        Guid tenantId)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var userService    = scope.ServiceProvider.GetRequiredService<IUserService>();
+            var notifications  = scope.ServiceProvider.GetRequiredService<INotificationService>();
+            var emailTemplates = scope.ServiceProvider.GetRequiredService<IEmailTemplateService>();
+            var emailSender    = scope.ServiceProvider.GetRequiredService<IEmailSender>();
+
+            var orgUsers = await userService.GetForOrganisation(tenantId, CancellationToken.None);
+            var assignee = orgUsers.FirstOrDefault(u =>
+                $"{u.FirstName} {u.LastName}".Equals(assigneeName, StringComparison.OrdinalIgnoreCase));
+            if (assignee is null) return;
+
+            await notifications.Create(tenantId, assignee.Id,
+                notifTitle, notifBody, "/sales/tickets", NotificationCategory.TicketAssigned,
+                CancellationToken.None);
+
+            var vars = new Dictionary<string, string>(extraVars)
+            {
+                ["TicketNumber"] = ticket.TicketNumber,
+                ["CustomerName"] = ticket.CustomerName,
+                ["Subject"]      = ticket.Subject,
+            };
+
+            var (subject, body) = await emailTemplates.Render(
+                tenantId, templateCode, vars, CancellationToken.None);
+
+            await emailSender.SendAsync(assignee.Email, subject, body,
+                CancellationToken.None, context: "sales.tickets");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to send ticket notification for {TicketNumber}.", ticket.TicketNumber);
+        }
+    }
+
+    // ── Sales Returns ─────────────────────────────────────────────────────────
+
+    [HttpGet("returns")]
+    public async Task<IActionResult> GetReturns(CancellationToken ct) => Ok(await _sales.GetReturns(ct));
+
+    [HttpPost("returns")]
+    public async Task<IActionResult> CreateReturn([FromBody] CreateSalesReturnRequest request, CancellationToken ct)
+    {
+        var id = await _sales.CreateReturn(_tenant.TenantId, request, ct);
+        return CreatedAtAction(nameof(GetReturns), new { id }, new { id });
+    }
+
+    [HttpPost("returns/{id:guid}/approve")]
+    public async Task<IActionResult> ApproveReturn(Guid id, CancellationToken ct)
+    {
+        await _sales.ApproveReturn(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("returns/{id:guid}/receive")]
+    public async Task<IActionResult> ReceiveReturn(Guid id, CancellationToken ct)
+    {
+        var ret = (await _sales.GetReturns(ct)).FirstOrDefault(r => r.Id == id);
+        if (ret is not null)
+        {
+            foreach (var line in ret.Lines)
+            {
+                try { await _inventory.AdjustStock(line.ProductId, new AdjustStockRequest("In", line.Qty, $"Sales return {ret.ReturnNumber}"), ct); }
+                catch { }
+            }
+        }
+        await _sales.ReceiveReturn(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("returns/{id:guid}/cancel")]
+    public async Task<IActionResult> CancelReturn(Guid id, CancellationToken ct)
+    {
+        await _sales.CancelReturn(id, ct);
+        return NoContent();
+    }
+
+    // ── Dunning ───────────────────────────────────────────────────────────────
+
+    [HttpGet("dunning/overdue")]
+    public async Task<IActionResult> GetOverdueInvoices(CancellationToken ct) => Ok(await _sales.GetOverdueInvoices(ct));
+
+    [HttpGet("dunning/notices")]
+    public async Task<IActionResult> GetDunningNotices(CancellationToken ct) => Ok(await _sales.GetDunningNotices(ct));
+
+    [HttpPost("dunning/notices")]
+    public async Task<IActionResult> CreateDunningNotice([FromBody] CreateDunningNoticeRequest request, CancellationToken ct)
+    {
+        var id = await _sales.CreateDunningNotice(_tenant.TenantId, request.InvoiceId, ct);
+
+        // Capture data while request scope is alive before firing off background task
+        var inv = await _sales.GetInvoice(request.InvoiceId, ct);
+        var notices = await _sales.GetDunningNotices(ct);
+        var notice = notices.FirstOrDefault(n => n.Id == id);
+
+        if (inv is not null && !string.IsNullOrWhiteSpace(inv.CustomerEmail) && notice is not null)
+            _ = SendDunningEmailAsync(inv, notice.Level, _tenant.TenantId);
+
+        return CreatedAtAction(nameof(GetDunningNotices), new { id }, new { id });
     }
 
     // ── GST Summary ───────────────────────────────────────────────────────────
@@ -601,5 +866,22 @@ public class SalesController : ControllerBase
     {
         var price = await _sales.GetProductPrice(id, productId, ct);
         return price is null ? NotFound() : Ok(new { unitPrice = price });
+    }
+
+    // ── AR Aging ──────────────────────────────────────────────────────────────
+
+    [HttpGet("ar-aging")]
+    public async Task<IActionResult> GetArAging([FromQuery] DateTime? asOf, [FromQuery] DateTime? fromDate, CancellationToken ct)
+        => Ok(await _sales.GetArAging(asOf, fromDate, ct));
+
+    // ── Proforma Invoice PDF ──────────────────────────────────────────────────
+
+    [HttpGet("orders/{id:guid}/proforma-pdf")]
+    public async Task<IActionResult> GetProformaPdf(Guid id, CancellationToken ct)
+    {
+        var result = await _salesOrderPdf.Build(id, ct, isProforma: true);
+        if (result is null) return NotFound();
+        var (pdf, soNumber) = result.Value;
+        return File(pdf, "application/pdf", $"Proforma-{soNumber}.pdf");
     }
 }

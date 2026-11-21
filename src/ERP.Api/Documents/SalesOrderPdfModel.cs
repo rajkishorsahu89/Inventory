@@ -26,4 +26,5 @@ public record SalesOrderPdfModel(
     decimal GrandTotal,
     string Status,
     string? Notes,
-    string Currency = "INR");
+    string Currency = "INR",
+    bool IsProforma = false);

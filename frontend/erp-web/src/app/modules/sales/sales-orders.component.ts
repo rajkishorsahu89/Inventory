@@ -1,6 +1,7 @@
 ﻿import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe, DatePipe } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
@@ -16,6 +17,7 @@ import { ToastService } from '../../core/toast/toast.service';
 import { SalesService, SalesOrder, Customer, CreateSoLineRequest, PriceList } from './sales.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
 import { WorkflowsService, WorkflowInstance } from '../workflows/workflows.service';
+import { AccountService } from '../../core/auth/account.service';
 
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
@@ -33,6 +35,10 @@ export class SalesOrdersComponent implements OnInit {
   private readonly inventoryService = inject(InventoryService);
   private readonly toast = inject(ToastService);
   private readonly workflowsSvc = inject(WorkflowsService);
+  private readonly accountSvc = inject(AccountService);
+  private readonly route = inject(ActivatedRoute);
+
+  currentUserName = signal('');
 
   orders = signal<SalesOrder[]>([]);
   pendingWorkflowIds = signal<Set<string>>(new Set());
@@ -42,6 +48,7 @@ export class SalesOrdersComponent implements OnInit {
   loading = signal(true);
   actingId = signal<string | null>(null);
   expandedId = signal<string | null>(null);
+  selectedOrder = signal<SalesOrder | null>(null);
   search = signal('');
   rejectingId = signal<string | null>(null);
   rejectReason = '';
@@ -50,7 +57,7 @@ export class SalesOrdersComponent implements OnInit {
   saving = signal(false);
   modalError = signal('');
 
-  form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '', currency: 'INR', exchangeRate: 1, priceListId: '' };
+  form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '', currency: 'INR', exchangeRate: 1, priceListId: '', salesPerson: '' };
 
   priceListOptions = computed<SelectOption[]>(() => [
     { value: '', label: '— No price list (use default prices) —' },
@@ -127,15 +134,29 @@ export class SalesOrdersComponent implements OnInit {
   lineTotal(line: typeof this.formLines[0]) { return line.qty * line.unitPrice; }
 
   async ngOnInit() {
-    const [, customers, products, priceLists] = await Promise.all([
+    const [, customers, products, priceLists, profile] = await Promise.all([
       this.load(),
       this.service.getCustomers(),
       this.inventoryService.getAll(),
       this.service.getPriceLists(),
+      this.accountSvc.getProfile().catch(() => null),
     ]);
     this.customers.set(customers);
     this.products.set(products);
     this.priceLists.set(priceLists);
+    if (profile) this.currentUserName.set(`${profile.firstName} ${profile.lastName}`.trim());
+
+    const qp = this.route.snapshot.queryParamMap;
+    if (qp.get('createForCrm') === '1') {
+      this.form.customerName = qp.get('customerName') ?? '';
+      this.form.customerEmail = qp.get('customerEmail') ?? '';
+      this.form.customerPhone = qp.get('customerPhone') ?? '';
+      this.form.notes = qp.get('opportunityTitle') ? `From CRM opportunity: ${qp.get('opportunityTitle')}` : '';
+      this.form.salesPerson = this.currentUserName();
+      this.formLines = [{ productId: '', productName: qp.get('opportunityTitle') ?? '', qty: 1, unitPrice: Number(qp.get('estimatedValue') ?? 0), taxRate: '0' }];
+      this.modalError.set('');
+      this.showModal.set(true);
+    }
   }
 
   private async load() {
@@ -168,6 +189,18 @@ export class SalesOrdersComponent implements OnInit {
     if (this.expandedId() === id) this.loadWorkflowInstance(id);
   }
 
+  openDetail(o: SalesOrder) {
+    this.selectedOrder.set(o);
+    this.loadWorkflowInstance(o.id);
+  }
+
+  closeDetail() { this.selectedOrder.set(null); }
+
+  refreshDetail(id: string) {
+    const updated = this.orders().find(o => o.id === id);
+    if (updated) this.selectedOrder.set(updated);
+  }
+
   onPriceListChange(plId: string) {
     const pl = plId ? this.priceLists().find(p => p.id === plId) : null;
     for (const line of this.formLines) {
@@ -178,7 +211,7 @@ export class SalesOrdersComponent implements OnInit {
   }
 
   openAdd() {
-    this.form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '', currency: 'INR', exchangeRate: 1, priceListId: '' };
+    this.form = { customerId: '', customerName: '', customerEmail: '', customerPhone: '', notes: '', currency: 'INR', exchangeRate: 1, priceListId: '', salesPerson: this.currentUserName() };
     this.formLines = [{ productId: '', productName: '', qty: 1, unitPrice: 0, taxRate: '0' }];
     this.modalError.set('');
     this.showModal.set(true);
@@ -227,6 +260,7 @@ export class SalesOrdersComponent implements OnInit {
         customerPhone: this.form.customerPhone || null, notes: this.form.notes || null,
         lines: this.formLines.map(l => ({ ...l, taxRatePercent: parseFloat(l.taxRate) || 0 })),
         currency: this.form.currency || 'INR', exchangeRate: this.form.exchangeRate || 1,
+        salesPerson: this.form.salesPerson.trim() || null,
       });
       await this.load(); this.closeModal();
     } catch { this.modalError.set('Failed to create order.'); } finally { this.saving.set(false); }
@@ -234,7 +268,7 @@ export class SalesOrdersComponent implements OnInit {
 
   async action(id: string, fn: () => Promise<void>) {
     this.actingId.set(id);
-    try { await fn(); await this.load(); } catch { } finally { this.actingId.set(null); }
+    try { await fn(); await this.load(); this.refreshDetail(id); } catch { } finally { this.actingId.set(null); }
   }
 
   // Auto-invoice after fulfill
@@ -263,6 +297,7 @@ export class SalesOrdersComponent implements OnInit {
   }
 
   printingOrderId = signal<string | null>(null);
+  proformaPrintingId = signal<string | null>(null);
 
   async openPrint(order: SalesOrder) {
     this.printingOrderId.set(order.id);
@@ -281,16 +316,86 @@ export class SalesOrdersComponent implements OnInit {
     }
   }
 
-  submit$ = (id: string) => this.action(id, () => this.service.submitOrder(id));
+  async downloadProforma(order: SalesOrder) {
+    this.proformaPrintingId.set(order.id);
+    try {
+      const blob = await this.service.downloadProformaPdf(order.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Proforma-${order.soNumber}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch {
+      // silent
+    } finally {
+      this.proformaPrintingId.set(null);
+    }
+  }
+
+  creditWarning = signal<{ orderId: string; creditLimit: number; outstanding: number; orderTotal: number } | null>(null);
+
+  submit$ = async (id: string) => {
+    this.actingId.set(id);
+    try {
+      await this.service.submitOrder(id, false);
+      await this.load();
+      this.refreshDetail(id);
+    } catch (err: any) {
+      const body = err?.error;
+      if (body?.code === 'CREDIT_LIMIT_EXCEEDED') {
+        this.creditWarning.set({ orderId: id, creditLimit: body.creditLimit, outstanding: body.outstanding, orderTotal: body.orderTotal });
+      }
+    } finally {
+      this.actingId.set(null);
+    }
+  };
+
+  async overrideAndSubmit() {
+    const w = this.creditWarning();
+    if (!w) return;
+    this.creditWarning.set(null);
+    this.actingId.set(w.orderId);
+    try { await this.service.submitOrder(w.orderId, true); await this.load(); }
+    catch { } finally { this.actingId.set(null); }
+  }
   confirm$ = (id: string) => this.action(id, () => this.service.confirmOrder(id));
   startReject(id: string) { this.rejectingId.set(id); this.rejectReason = ''; }
   cancelReject() { this.rejectingId.set(null); this.rejectReason = ''; }
   async reject$(id: string) {
     if (!this.rejectReason.trim()) return;
     this.actingId.set(id);
-    try { await this.service.rejectOrder(id, this.rejectReason); await this.load(); }
+    try { await this.service.rejectOrder(id, this.rejectReason); await this.load(); this.refreshDetail(id); }
     catch { } finally { this.actingId.set(null); this.rejectingId.set(null); this.rejectReason = ''; }
   }
+  // Partial fulfill
+  partialFulfillOrder = signal<SalesOrder | null>(null);
+  partialFulfillLines: { lineId: string; productName: string; orderedQty: number; fulfilledQty: number }[] = [];
+  partialFulfillSaving = signal(false);
+
+  openPartialFulfill(o: SalesOrder) {
+    this.partialFulfillOrder.set(o);
+    this.partialFulfillLines = o.lines.map(l => ({ lineId: l.id, productName: l.productName, orderedQty: l.qty, fulfilledQty: l.qty }));
+  }
+
+  async submitPartialFulfill() {
+    const o = this.partialFulfillOrder();
+    if (!o) return;
+    this.partialFulfillSaving.set(true);
+    try {
+      await this.service.partialFulfillOrder(o.id, this.partialFulfillLines.map(l => ({ lineId: l.lineId, fulfilledQty: l.fulfilledQty })));
+      await this.load();
+      this.partialFulfillOrder.set(null);
+      this.refreshDetail(o.id);
+      const updated = this.orders().find(x => x.id === o.id);
+      if (updated && updated.status === 'Fulfilled') {
+        this.autoInvoiceForm = { dueDate: '' };
+        this.autoInvoiceError.set('');
+        this.autoInvoiceOrder.set(updated);
+      }
+    } catch { } finally { this.partialFulfillSaving.set(false); }
+  }
+
   fulfill$ = async (id: string) => {
     const order = this.orders().find(o => o.id === id) ?? null;
     await this.action(id, () => this.service.fulfillOrder(id));

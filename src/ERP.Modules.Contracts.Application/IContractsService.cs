@@ -81,6 +81,27 @@ public record ContractHistoryDto(
 
 public record DecideApprovalRequest(string? Notes, string? DecidedByName, string? SignatureType, string? SignatureName, string? SignatureData);
 
+// ── Amendment & Clause DTOs ───────────────────────────────────────────────────
+
+public record ContractAmendmentDto(Guid Id, int VersionNumber, string Description, string ChangeType, string? AmendedBy, DateTime AmendedAt);
+
+public record AmendContractRequest(
+    string Description, string ChangeType, string? AmendedBy,
+    string? Title, string? Notes, decimal? Value, DateTime? EndDate);
+
+public record ContractClauseDto(Guid Id, string Title, string Content, string Category, DateTime CreatedAt);
+
+public record SaveClauseRequest(string Title, string Content, string Category);
+
+// ── Bulk / Integration DTOs ───────────────────────────────────────────────────
+
+public record BulkPartyRequest(Guid? PartyId, string PartyName);
+
+public record BulkCreateContractsRequest(
+    Guid? TemplateId, string ContractType, DateTime StartDate, DateTime? EndDate,
+    decimal Value, int RenewalAlertDays, string? Notes, string PartyType,
+    List<BulkPartyRequest> Parties, List<ContractLineRequest> Lines);
+
 // ── Interface ─────────────────────────────────────────────────────────────────
 
 public interface IContractsService
@@ -113,4 +134,17 @@ public interface IContractsService
     Task<IReadOnlyList<ContractApprovalDto>> GetApprovalHistory(CancellationToken ct);
     Task ApproveContract(Guid contractId, DecideApprovalRequest request, CancellationToken ct);
     Task RejectContract(Guid contractId, DecideApprovalRequest request, CancellationToken ct);
+
+    // Amendment tracking
+    Task<Guid> AmendContract(Guid contractId, Guid tenantId, AmendContractRequest request, CancellationToken ct);
+    Task<IReadOnlyList<ContractAmendmentDto>> GetAmendments(Guid contractId, CancellationToken ct);
+
+    // Clause library
+    Task<IReadOnlyList<ContractClauseDto>> GetAllClauses(CancellationToken ct);
+    Task<Guid> CreateClause(Guid tenantId, SaveClauseRequest request, CancellationToken ct);
+    Task UpdateClause(Guid id, SaveClauseRequest request, CancellationToken ct);
+    Task DeleteClause(Guid id, CancellationToken ct);
+
+    // Bulk generation
+    Task<IReadOnlyList<Guid>> BulkCreate(Guid tenantId, BulkCreateContractsRequest request, CancellationToken ct);
 }

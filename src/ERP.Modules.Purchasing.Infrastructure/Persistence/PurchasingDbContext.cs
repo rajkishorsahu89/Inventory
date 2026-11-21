@@ -24,6 +24,9 @@ public class PurchasingDbContext : DbContext
     public DbSet<PurchaseRequisitionLine> PurchaseRequisitionLines => Set<PurchaseRequisitionLine>();
     public DbSet<SupplierLoginToken> SupplierLoginTokens => Set<SupplierLoginToken>();
     public DbSet<LandedCost> LandedCosts => Set<LandedCost>();
+    public DbSet<SupplierRating> SupplierRatings => Set<SupplierRating>();
+    public DbSet<SupplierPaymentSchedule> SupplierPaymentSchedules => Set<SupplierPaymentSchedule>();
+    public DbSet<PurchaseBudget> PurchaseBudgets => Set<PurchaseBudget>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -166,6 +169,46 @@ public class PurchasingDbContext : DbContext
             e.Property(l => l.Notes).HasMaxLength(500);
             e.HasIndex(l => l.PoId);
             e.HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<Supplier>(e =>
+        {
+            e.Property(s => s.AverageRating).HasColumnType("float");
+        });
+
+        modelBuilder.Entity<PurchaseOrder>(e =>
+        {
+            e.Property(o => o.AcknowledgementNote).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<SupplierRating>(e =>
+        {
+            e.HasKey(r => r.Id);
+            e.Property(r => r.SupplierName).HasMaxLength(200).IsRequired();
+            e.Property(r => r.GrnNumber).HasMaxLength(50).IsRequired();
+            e.Property(r => r.Comment).HasMaxLength(1000);
+            e.HasIndex(r => r.SupplierId);
+            e.HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<SupplierPaymentSchedule>(e =>
+        {
+            e.HasKey(s => s.Id);
+            e.Property(s => s.InvoiceNumber).HasMaxLength(100).IsRequired();
+            e.Property(s => s.SupplierName).HasMaxLength(200).IsRequired();
+            e.Property(s => s.Amount).HasColumnType("decimal(18,4)");
+            e.Property(s => s.Status).HasMaxLength(30).IsRequired();
+            e.Property(s => s.Notes).HasMaxLength(500);
+            e.HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<PurchaseBudget>(e =>
+        {
+            e.HasKey(b => b.Id);
+            e.Property(b => b.BudgetAmount).HasColumnType("decimal(18,4)");
+            e.Property(b => b.Notes).HasMaxLength(500);
+            e.HasIndex(b => new { b.TenantId, b.Year, b.Month }).IsUnique();
+            e.HasQueryFilter(b => b.TenantId == _tenantContext.TenantId);
         });
     }
 }
