@@ -191,6 +191,51 @@ public class PosController : ControllerBase
         return Ok(await _pos.GetProfitLoss(f, t, ct));
     }
 
+    // ── Discount rules ────────────────────────────────────────────────────────
+
+    [HttpGet("discount-rules")]
+    public async Task<IActionResult> GetDiscountRules(CancellationToken ct)
+        => Ok(await _pos.GetDiscountRules(ct));
+
+    [HttpGet("discount-rules/applicable")]
+    public async Task<IActionResult> GetApplicableDiscounts([FromQuery] string[] categories, [FromQuery] decimal cartValue, CancellationToken ct)
+        => Ok(await _pos.GetApplicableDiscounts(_tenant.TenantId, categories, cartValue, ct));
+
+    [HttpPost("discount-rules")]
+    [RequirePermission("Pos.Manage")]
+    public async Task<IActionResult> CreateDiscountRule([FromBody] SaveDiscountRuleRequest request, CancellationToken ct)
+        => Ok(new { id = await _pos.CreateDiscountRule(_tenant.TenantId, request, ct) });
+
+    [HttpPut("discount-rules/{id:guid}")]
+    [RequirePermission("Pos.Manage")]
+    public async Task<IActionResult> UpdateDiscountRule(Guid id, [FromBody] SaveDiscountRuleRequest request, CancellationToken ct)
+    {
+        await _pos.UpdateDiscountRule(id, _tenant.TenantId, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("discount-rules/{id:guid}")]
+    [RequirePermission("Pos.Manage")]
+    public async Task<IActionResult> DeleteDiscountRule(Guid id, CancellationToken ct)
+    {
+        await _pos.DeleteDiscountRule(id, _tenant.TenantId, ct);
+        return NoContent();
+    }
+
+    // ── Hardware settings ─────────────────────────────────────────────────────
+
+    [HttpGet("settings/hardware")]
+    public async Task<IActionResult> GetHardwareSettings(CancellationToken ct)
+        => Ok(await _pos.GetHardwareSettings(_tenant.TenantId, ct));
+
+    [HttpPut("settings/hardware")]
+    [RequirePermission("Pos.Manage")]
+    public async Task<IActionResult> SaveHardwareSettings([FromBody] SaveHardwareSettingsRequest request, CancellationToken ct)
+    {
+        await _pos.SaveHardwareSettings(_tenant.TenantId, request, ct);
+        return NoContent();
+    }
+
     [HttpGet("customers")]
     public async Task<IActionResult> GetCustomers(CancellationToken ct)
     {

@@ -19,6 +19,20 @@ public class BroadcastCampaignConfiguration : IEntityTypeConfiguration<Broadcast
     }
 }
 
+public class BroadcastAutomationConfiguration : IEntityTypeConfiguration<BroadcastAutomation>
+{
+    public void Configure(EntityTypeBuilder<BroadcastAutomation> builder)
+    {
+        builder.ToTable("BroadcastAutomations");
+        builder.HasKey(a => a.Id);
+        builder.Property(a => a.Name).HasMaxLength(200).IsRequired();
+        builder.Property(a => a.Channel).HasMaxLength(50).IsRequired().HasDefaultValue("WhatsApp");
+        builder.Property(a => a.TemplateName).HasMaxLength(200).IsRequired();
+        builder.Property(a => a.AgentScript);
+        builder.HasIndex(a => a.TenantId);
+    }
+}
+
 public class BroadcastRecipientConfiguration : IEntityTypeConfiguration<BroadcastRecipient>
 {
     public void Configure(EntityTypeBuilder<BroadcastRecipient> builder)

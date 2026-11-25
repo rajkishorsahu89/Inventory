@@ -15,6 +15,7 @@ public class GetBroadcastRecipientsQueryHandler : IRequestHandler<GetBroadcastRe
     {
         var recipients = await _repo.GetAllRecipientsAsync(request.BroadcastId, ct);
         return recipients.Select(r => new BroadcastRecipientDto(
-            r.Id, r.Phone, r.ContactName, r.Status.ToString(), r.ErrorMessage, r.SentAt)).ToList();
+            r.Id, r.Phone, r.ContactName, r.Status.ToString(), r.ErrorMessage, r.SentAt,
+            r.DeliveredAt, r.ReadAt, r.IsOptedOut)).ToList();
     }
 }

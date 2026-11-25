@@ -1127,6 +1127,18 @@ export const routes: Routes = [
             path: 'production/reports',
             loadComponent: () => import('./modules/production/production-reports.component').then((m) => m.ProductionReportsComponent),
           },
+          {
+            path: 'production/work-centers',
+            loadComponent: () => import('./modules/production/production-work-centers.component').then((m) => m.ProductionWorkCentersComponent),
+          },
+          {
+            path: 'production/capacity',
+            loadComponent: () => import('./modules/production/production-capacity.component').then((m) => m.ProductionCapacityComponent),
+          },
+          {
+            path: 'production/mrp',
+            loadComponent: () => import('./modules/production/production-mrp.component').then((m) => m.ProductionMrpComponent),
+          },
         ],
       }, // end PRODUCTION
 
@@ -1196,6 +1208,14 @@ export const routes: Routes = [
           {
             path: 'pos/profit-loss',
             loadComponent: () => import('./modules/pos/pos-profit-loss.component').then((m) => m.PosProfitLossComponent),
+          },
+          {
+            path: 'pos/discount-rules',
+            loadComponent: () => import('./modules/pos/pos-discount-rules.component').then((m) => m.PosDiscountRulesComponent),
+          },
+          {
+            path: 'pos/settings',
+            loadComponent: () => import('./modules/pos/pos-settings.component').then((m) => m.PosSettingsComponent),
           },
         ],
       }, // end POS
@@ -1306,6 +1326,106 @@ export const routes: Routes = [
           },
         ],
       }, // end SUBSCRIPTIONS
+
+      // ── MARKETING module ─────────────────────────────────────────────────
+      {
+        path: '',
+        canActivate: [moduleGuard, permissionGuard],
+        data: { requiresModule: 'CRM', requiresPermission: 'Lead.Manage' },
+        children: [
+          {
+            path: 'marketing/dashboard',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-dashboard.component').then((m) => m.MarketingDashboardComponent),
+          },
+          {
+            path: 'marketing/campaigns',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-campaigns.component').then((m) => m.MarketingCampaignsComponent),
+          },
+          {
+            path: 'marketing/templates',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-templates.component').then((m) => m.MarketingTemplatesComponent),
+          },
+          {
+            path: 'marketing/campaigns/:id',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-campaign-detail.component').then((m) => m.MarketingCampaignDetailComponent),
+          },
+          {
+            path: 'marketing/segments',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-segments.component').then((m) => m.MarketingSegmentsComponent),
+          },
+          {
+            path: 'marketing/analytics',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-analytics.component').then((m) => m.MarketingAnalyticsComponent),
+          },
+          {
+            path: 'marketing/automations',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-automations.component').then((m) => m.MarketingAutomationsComponent),
+          },
+          {
+            path: 'marketing/automations/whatsapp',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-channel-automations.component').then((m) => m.MarketingChannelAutomationsComponent),
+            data: { channel: 'WhatsApp' },
+          },
+          {
+            path: 'marketing/automations/facebook',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-channel-automations.component').then((m) => m.MarketingChannelAutomationsComponent),
+            data: { channel: 'FacebookMessenger' },
+          },
+          {
+            path: 'marketing/automations/instagram',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-channel-automations.component').then((m) => m.MarketingChannelAutomationsComponent),
+            data: { channel: 'Instagram' },
+          },
+          {
+            path: 'marketing/automations/ai-call',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-ai-call-agents.component').then((m) => m.MarketingAiCallAgentsComponent),
+          },
+          {
+            path: 'marketing/automations/whatsapp/:id',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-flow-editor.component').then((m) => m.MarketingFlowEditorComponent),
+            data: { channelSlug: 'whatsapp' },
+          },
+          {
+            path: 'marketing/automations/facebook/:id',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-flow-editor.component').then((m) => m.MarketingFlowEditorComponent),
+            data: { channelSlug: 'facebook' },
+          },
+          {
+            path: 'marketing/automations/instagram/:id',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-flow-editor.component').then((m) => m.MarketingFlowEditorComponent),
+            data: { channelSlug: 'instagram' },
+          },
+          {
+            path: 'marketing/inbox',
+            loadComponent: () =>
+              import('./modules/crm/inbox/crm-inbox.component').then((m) => m.CrmInboxComponent),
+          },
+          {
+            path: 'marketing/settings/channels',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-channel-settings.component').then((m) => m.MarketingChannelSettingsComponent),
+          },
+          {
+            path: 'marketing/social-pages',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-social-pages.component').then((m) => m.MarketingSocialPagesComponent),
+          },
+        ],
+      }, // end MARKETING
 
       // ── WORKFLOWS module ──────────────────────────────────────────────────
       {

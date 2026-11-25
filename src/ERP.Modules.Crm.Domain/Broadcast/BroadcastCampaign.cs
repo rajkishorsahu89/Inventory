@@ -18,6 +18,8 @@ public class BroadcastCampaign : Entity
     public int TotalCount { get; private set; }
     public int SentCount { get; private set; }
     public int FailedCount { get; private set; }
+    public int DeliveredCount { get; private set; }
+    public int ReadCount { get; private set; }
 
     private BroadcastCampaign() { }
 
@@ -51,6 +53,8 @@ public class BroadcastCampaign : Entity
 
     public void RecordSent() => SentCount++;
     public void RecordFailed() => FailedCount++;
+    public void RecordDelivered() => DeliveredCount++;
+    public void RecordRead() => ReadCount++;
 
     public void MarkCompleted()
     {

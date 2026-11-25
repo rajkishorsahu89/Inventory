@@ -251,20 +251,20 @@
             <div class="fixed left-4 top-[72px] z-[300] w-[228px] rounded-2xl border border-border bg-surface-raised p-2 shadow-[var(--shadow-raised)] lg:left-6">
               <!-- 3-col module grid -->
               <div class="grid grid-cols-3 gap-1">
-                @for (m of visibleModules(); track m.code) {
+                @for (m of visibleModules(); track m.homeRoute) {
                   <button type="button" (click)="goToModule(m)"
                     class="flex flex-col items-center gap-1.5 rounded-lg p-2 text-center transition-colors hover:bg-surface-hover"
-                    [class.bg-primary-bg]="module.code === m.code"
-                    [class.ring-1]="module.code === m.code"
-                    [class.ring-inset]="module.code === m.code"
-                    [class.ring-primary]="module.code === m.code">
+                    [class.bg-primary-bg]="module.homeRoute === m.homeRoute"
+                    [class.ring-1]="module.homeRoute === m.homeRoute"
+                    [class.ring-inset]="module.homeRoute === m.homeRoute"
+                    [class.ring-primary]="module.homeRoute === m.homeRoute">
                     <div [class]="'flex size-9 items-center justify-center rounded-xl text-white ' + toneClasses[m.tone]">
                       <app-icon [name]="m.icon" [size]="4" />
                     </div>
                     <span class="w-full truncate text-[10.5px] font-medium leading-tight"
-                      [class.text-primary]="module.code === m.code"
-                      [class.font-semibold]="module.code === m.code"
-                      [class.text-fg-muted]="module.code !== m.code">{{ m.title }}</span>
+                      [class.text-primary]="module.homeRoute === m.homeRoute"
+                      [class.font-semibold]="module.homeRoute === m.homeRoute"
+                      [class.text-fg-muted]="module.homeRoute !== m.homeRoute">{{ m.title }}</span>
                   </button>
                 }
                 <!-- Organisation — admin only -->
@@ -467,7 +467,7 @@
   }
 
   @if (showAiPanel()) {
-    <app-ai-report-panel [initialModuleId]="currentModule()?.code ?? null" (closed)="showAiPanel.set(false)" />
+    <app-ai-report-panel [initialModuleId]="(currentModule()?.aiModuleId ?? currentModule()?.code) ?? null" (closed)="showAiPanel.set(false)" />
   }
 
   <!-- Profile dropdown — at root to avoid header z-10 stacking context -->

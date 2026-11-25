@@ -14,6 +14,12 @@ public class WhatsAppTemplateRepository : IWhatsAppTemplateRepository
                     .OrderBy(t => t.Name)
                     .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<WhatsAppMessageTemplate>> GetByChannelAsync(string channel, CancellationToken ct)
+        => await _db.WhatsAppMessageTemplates
+                    .Where(t => t.Channel == channel)
+                    .OrderBy(t => t.Name)
+                    .ToListAsync(ct);
+
     public Task<WhatsAppMessageTemplate?> GetByIdAsync(Guid id, CancellationToken ct)
         => _db.WhatsAppMessageTemplates.FirstOrDefaultAsync(t => t.Id == id, ct);
 

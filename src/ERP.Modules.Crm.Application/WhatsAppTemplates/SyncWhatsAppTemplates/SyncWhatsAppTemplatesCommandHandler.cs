@@ -30,6 +30,11 @@ public class SyncWhatsAppTemplatesCommandHandler : IRequestHandler<SyncWhatsAppT
 
     public async Task<SyncWhatsAppTemplatesResult> Handle(SyncWhatsAppTemplatesCommand request, CancellationToken ct)
     {
+        if (request.Channel is "FacebookMessenger" or "Instagram")
+            throw new DomainException(
+                $"Meta does not provide pre-approved template sync for {(request.Channel == "Instagram" ? "Instagram" : "Messenger")}. " +
+                "Create templates manually using the New Template button.");
+
         var setting = await _settingRepo.GetByChannelAsync(Channel.WhatsApp, ct)
             ?? throw new DomainException("WhatsApp channel is not configured.");
 
@@ -48,7 +53,7 @@ public class SyncWhatsAppTemplatesCommandHandler : IRequestHandler<SyncWhatsAppT
             var existing = await _templateRepo.GetByMetaIdAsync(mt.Id, ct);
             if (existing is null)
             {
-                var tpl = WhatsAppMessageTemplate.Create(_tenant.TenantId, mt.Name, mt.Language, mt.Category, mt.BodyText);
+                var tpl = WhatsAppMessageTemplate.Create(_tenant.TenantId, "WhatsApp", mt.Name, mt.Language, mt.Category, mt.BodyText);
                 tpl.SyncFromMeta(mt.Id, mt.Name, mt.Language, mt.Category, mt.BodyText, mt.ButtonsJson);
                 await _templateRepo.AddAsync(tpl, ct);
                 added++;

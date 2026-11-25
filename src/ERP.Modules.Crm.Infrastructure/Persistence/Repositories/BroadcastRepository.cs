@@ -82,4 +82,17 @@ public class BroadcastRepository : IBroadcastRepository
         if (contactId == Guid.Empty) return [];
         return await GetByContactIdAsync(contactId, ct);
     }
+
+    public async Task<(BroadcastCampaign? Campaign, BroadcastRecipient? Recipient)> GetRecipientByMetaMessageIdAsync(string metaMessageId, CancellationToken ct)
+    {
+        var recipient = await _db.Set<BroadcastRecipient>()
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(r => r.MetaMessageId == metaMessageId, ct);
+        if (recipient is null) return (null, null);
+
+        var campaign = await _db.Set<BroadcastCampaign>()
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(c => c.Id == recipient.BroadcastId, ct);
+        return (campaign, recipient);
+    }
 }

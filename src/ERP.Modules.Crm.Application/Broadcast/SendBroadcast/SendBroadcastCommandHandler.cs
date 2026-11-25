@@ -48,7 +48,7 @@ public class SendBroadcastCommandHandler : IRequestHandler<SendBroadcastCommand>
 
         foreach (var recipient in recipients)
         {
-            var (_, error) = await _delivery.DeliverAsync(
+            var (externalId, error) = await _delivery.DeliverAsync(
                 channel,
                 recipient.Phone,
                 template.BodyText,
@@ -58,7 +58,7 @@ public class SendBroadcastCommandHandler : IRequestHandler<SendBroadcastCommand>
                 template.Language,
                 ct);
 
-            if (error is null) { recipient.MarkSent(); campaign.RecordSent(); }
+            if (error is null) { recipient.MarkSent(externalId); campaign.RecordSent(); }
             else { recipient.MarkFailed(error); campaign.RecordFailed(); }
 
             // Save progress in batches to avoid long transactions

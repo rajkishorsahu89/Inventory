@@ -56,7 +56,7 @@ public class RetryBroadcastCommandHandler : IRequestHandler<RetryBroadcastComman
 
         foreach (var recipient in pending)
         {
-            var (_, error) = await _delivery.DeliverAsync(
+            var (externalId, error) = await _delivery.DeliverAsync(
                 channel,
                 recipient.Phone,
                 template.BodyText,
@@ -66,7 +66,7 @@ public class RetryBroadcastCommandHandler : IRequestHandler<RetryBroadcastComman
                 template.Language,
                 ct);
 
-            if (error is null) { recipient.MarkSent(); campaign.RecordSent(); }
+            if (error is null) { recipient.MarkSent(externalId); campaign.RecordSent(); }
             else { recipient.MarkFailed(error); campaign.RecordFailed(); }
 
             if ((campaign.SentCount + campaign.FailedCount) % 10 == 0)

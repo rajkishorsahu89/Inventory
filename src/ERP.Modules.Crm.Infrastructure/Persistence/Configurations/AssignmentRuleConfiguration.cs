@@ -1,5 +1,6 @@
 using ERP.Modules.Crm.Domain.Conversations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System.Text.Json;
 
@@ -21,7 +22,12 @@ public class AssignmentRuleConfiguration : IEntityTypeConfiguration<AssignmentRu
             .HasColumnType("nvarchar(max)")
             .HasConversion(
                 v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                v => JsonSerializer.Deserialize<List<AssignmentRuleAgent>>(v, (JsonSerializerOptions?)null) ?? new()
-            );
+                v => (IReadOnlyList<AssignmentRuleAgent>)(JsonSerializer.Deserialize<List<AssignmentRuleAgent>>(v, (JsonSerializerOptions?)null) ?? new())
+            )
+            .Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<AssignmentRuleAgent>>(
+                (a, b) => JsonSerializer.Serialize(a, (JsonSerializerOptions?)null) == JsonSerializer.Serialize(b, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null).GetHashCode(),
+                v => (IReadOnlyList<AssignmentRuleAgent>)(JsonSerializer.Deserialize<List<AssignmentRuleAgent>>(JsonSerializer.Serialize(v, (JsonSerializerOptions?)null), (JsonSerializerOptions?)null) ?? new())
+            ));
     }
 }

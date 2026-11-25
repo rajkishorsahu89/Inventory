@@ -61,6 +61,7 @@ export const ALL_MODULE_CODES = [
   'FINANCE', 'PROJECTS', 'PRODUCTION', 'POS',
   'QUALITY', 'ASSETS',
   'CONTRACTS', 'MAINTENANCE', 'SUBSCRIPTIONS', 'WORKFLOWS',
+  'MARKETING',
 ] as const;
 
 @Injectable({ providedIn: 'root' })

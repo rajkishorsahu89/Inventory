@@ -18,13 +18,21 @@ public class InstagramDeliveryService
     public async Task<(string? MessageId, string? Error)> SendAsync(InboxChannelSetting setting, string recipientIgId, string body, CancellationToken ct,
         string? attachmentUrl = null)
     {
-        if (string.IsNullOrWhiteSpace(setting.AccessToken))
+        if (string.IsNullOrWhiteSpace(setting.AccessToken) || string.IsNullOrWhiteSpace(setting.PageId))
         {
             _log.LogWarning("Instagram not configured — message not delivered to {IgId}", recipientIgId);
-            return (null, "Instagram channel is not fully configured (missing AccessToken).");
+            return (null, "Instagram channel is not fully configured (missing AccessToken or PageId).");
         }
 
-        var url = $"https://graph.facebook.com/v22.0/me/messages?access_token={setting.AccessToken}";
+        // Instagram PSIDs are numeric strings. Non-numeric IDs come from comments/story-mentions
+        // which cannot receive DMs — surface a clear error rather than a cryptic Meta 400.
+        if (!System.Text.RegularExpressions.Regex.IsMatch(recipientIgId, @"^\d+$"))
+        {
+            _log.LogWarning("Instagram DM skipped — ExternalId '{IgId}' is not a valid PSID (may be a comment/mention)", recipientIgId);
+            return (null, $"Cannot send Instagram DM: the conversation ID '{recipientIgId}' is not a valid Instagram user ID. Instagram DMs can only be sent to users who have messaged you first.");
+        }
+
+        var url = $"https://graph.facebook.com/v22.0/{setting.PageId}/messages?access_token={setting.AccessToken}";
 
         object payload = !string.IsNullOrWhiteSpace(attachmentUrl)
             ? new

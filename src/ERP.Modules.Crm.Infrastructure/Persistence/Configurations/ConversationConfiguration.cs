@@ -69,6 +69,7 @@ public class WhatsAppMessageTemplateConfiguration : IEntityTypeConfiguration<Wha
     {
         builder.ToTable("WhatsAppMessageTemplates");
         builder.HasKey(t => t.Id);
+        builder.Property(t => t.Channel).HasMaxLength(30).IsRequired().HasDefaultValue("WhatsApp");
         builder.Property(t => t.Name).HasMaxLength(200).IsRequired();
         builder.Property(t => t.Language).HasMaxLength(20).IsRequired();
         builder.Property(t => t.Category).HasMaxLength(30).IsRequired();
@@ -77,6 +78,7 @@ public class WhatsAppMessageTemplateConfiguration : IEntityTypeConfiguration<Wha
         builder.Property(t => t.ButtonsJson).HasMaxLength(2000);
         builder.Property(t => t.LastSyncedAt);
         builder.HasIndex(t => t.TenantId);
+        builder.HasIndex(t => new { t.TenantId, t.Channel });
         builder.HasIndex(t => new { t.TenantId, t.MetaTemplateId });
     }
 }

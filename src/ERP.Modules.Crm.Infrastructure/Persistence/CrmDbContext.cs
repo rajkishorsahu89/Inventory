@@ -1,6 +1,7 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Crm.Domain.Activities;
 using ERP.Modules.Crm.Domain.AiCalls;
+using ERP.Modules.Crm.Domain.AudienceSegments;
 using ERP.Modules.Crm.Domain.Automation;
 using ERP.Modules.Crm.Domain.Broadcast;
 using ERP.Modules.Crm.Domain.CannedResponses;
@@ -12,6 +13,7 @@ using ERP.Modules.Crm.Domain.Leads;
 using ERP.Modules.Crm.Domain.Opportunities;
 using ERP.Modules.Crm.Domain.Pipeline;
 using ERP.Modules.Crm.Domain.SalesGoals;
+using ERP.Modules.Crm.Domain.SocialPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Modules.Crm.Infrastructure.Persistence;
@@ -49,7 +51,11 @@ public class CrmDbContext : DbContext
     public DbSet<AiCallLog> AiCallLogs => Set<AiCallLog>();
     public DbSet<BroadcastCampaign> BroadcastCampaigns => Set<BroadcastCampaign>();
     public DbSet<BroadcastRecipient> BroadcastRecipients => Set<BroadcastRecipient>();
+    public DbSet<BroadcastAutomation> BroadcastAutomations => Set<BroadcastAutomation>();
     public DbSet<StageExitCriteria> StageExitCriteria => Set<StageExitCriteria>();
+    public DbSet<AudienceSegment> AudienceSegments => Set<AudienceSegment>();
+    public DbSet<AudienceSegmentMember> AudienceSegmentMembers => Set<AudienceSegmentMember>();
+    public DbSet<SocialPageConnection> SocialPageConnections => Set<SocialPageConnection>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -78,6 +84,10 @@ public class CrmDbContext : DbContext
         modelBuilder.Entity<AiCallLog>().HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<BroadcastCampaign>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<BroadcastRecipient>().HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<BroadcastAutomation>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<StageExitCriteria>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<AudienceSegment>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<AudienceSegmentMember>().HasQueryFilter(m => m.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<SocialPageConnection>().HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
     }
 }

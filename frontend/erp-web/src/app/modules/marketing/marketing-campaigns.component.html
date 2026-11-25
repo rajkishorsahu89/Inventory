@@ -1,0 +1,348 @@
+<div class="space-y-6">
+  <app-page-header title="Campaigns" subtitle="Create and manage bulk broadcast campaigns.">
+    @if (!loading() && campaigns().length > 0) {
+      <app-button variant="secondary" (click)="showAnalytics.update(v => !v)">
+        <app-icon name="chart-bar" [size]="3.5" />
+        {{ showAnalytics() ? 'View Campaigns' : 'Analytics' }}
+      </app-button>
+    }
+    <app-button (click)="showCreate.set(true)">
+      <app-icon name="megaphone" [size]="3.5" />
+      New Campaign
+    </app-button>
+  </app-page-header>
+
+  <!-- Stats row -->
+  @if (!loading() && campaigns().length > 0) {
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <app-stat-card label="Campaigns"  [value]="stats().total"     icon="megaphone"      tone="primary" />
+      <app-stat-card label="Completed"  [value]="stats().completed" icon="check-circle"   tone="success" />
+      <app-stat-card label="Sending"    [value]="stats().sending"   icon="paper-airplane" tone="accent" />
+      <app-stat-card label="Total Sent" [value]="stats().totalSent" icon="users"          tone="warning" />
+    </div>
+  }
+
+  <!-- Analytics view -->
+  @if (showAnalytics() && aggregateAnalytics(); as agg) {
+    <div class="space-y-5">
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)]">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">Total messages</p>
+          <p class="mt-1 text-2xl font-bold text-fg">{{ agg.totalMessages }}</p>
+        </div>
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)]">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">Sent</p>
+          <p class="mt-1 text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ agg.totalSent }}</p>
+        </div>
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)]">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">Failed</p>
+          <p class="mt-1 text-2xl font-bold text-red-500">{{ agg.totalFailed }}</p>
+        </div>
+        <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)]">
+          <p class="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">Delivery rate</p>
+          <p class="mt-1 text-2xl font-bold text-fg">{{ agg.deliveryRate }}%</p>
+          <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-hover">
+            <div class="h-full rounded-full bg-emerald-500 transition-all" [style.width.%]="agg.deliveryRate"></div>
+          </div>
+        </div>
+      </div>
+
+      <app-card>
+        <div class="p-5">
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Campaign comparison</h2>
+          <div class="space-y-3">
+            @for (row of agg.campaignRows; track row.name) {
+              <div>
+                <div class="mb-1 flex items-center justify-between gap-2">
+                  <span class="min-w-0 flex-1 truncate text-[12px] font-medium text-fg">{{ row.name }}</span>
+                  <div class="flex shrink-0 items-center gap-3 text-[11px]">
+                    <span class="text-emerald-600 dark:text-emerald-400">{{ row.sent }} sent</span>
+                    @if (row.failed > 0) {
+                      <span class="text-red-500">{{ row.failed }} failed</span>
+                    }
+                    <span class="font-semibold text-fg">{{ row.rate }}%</span>
+                  </div>
+                </div>
+                <div class="flex h-2 overflow-hidden rounded-full bg-surface-hover">
+                  <div class="h-full bg-emerald-500 transition-all" [style.width.%]="row.total > 0 ? (row.sent / row.total) * 100 : 0"></div>
+                  <div class="h-full bg-red-400 transition-all" [style.width.%]="row.total > 0 ? (row.failed / row.total) * 100 : 0"></div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+    </div>
+  }
+
+  <!-- Search + filter bar -->
+  @if (!loading() && campaigns().length > 0 && !showAnalytics()) {
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="relative min-w-[180px] flex-1">
+        <app-icon name="search" [size]="4" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" />
+        <input
+          [ngModel]="search()"
+          (ngModelChange)="onSearchChange($event)"
+          placeholder="Search campaigns or templates…"
+          class="w-full rounded-[5px] border border-border bg-surface py-2 pl-9 pr-3 text-[13px] text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none" />
+      </div>
+      <div class="flex items-center gap-1 rounded-[5px] border border-border bg-surface p-1">
+        @for (opt of statusOptions; track opt) {
+          <button
+            class="rounded px-3 py-1 text-[12px] font-medium transition-colors"
+            [class.bg-primary]="statusFilter() === opt"
+            [class.text-white]="statusFilter() === opt"
+            [class.text-fg-muted]="statusFilter() !== opt"
+            [class.hover:bg-surface-hover]="statusFilter() !== opt"
+            (click)="onFilterChange(opt)">
+            {{ opt }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Campaign cards (hidden in analytics view) -->
+  @if (!showAnalytics()) {
+    @if (loading()) {
+      <div class="space-y-3">
+        @for (i of [1,2,3]; track i) {
+          <app-card><app-skeleton [rows]="3" /></app-card>
+        }
+      </div>
+    } @else if (campaigns().length === 0) {
+      <app-card>
+        <div class="p-12">
+          <app-empty-state
+            icon="megaphone"
+            title="No campaigns yet"
+            description="Create a campaign to send bulk messages to your contacts using an approved template.">
+            <app-button (click)="showCreate.set(true)">Create first campaign</app-button>
+          </app-empty-state>
+        </div>
+      </app-card>
+    } @else if (filtered().length === 0) {
+      <app-card>
+        <div class="p-10 text-center text-[13px] text-fg-muted">
+          No campaigns match your search or filter.
+          <button class="ml-1 text-primary underline" (click)="onSearchChange(''); onFilterChange('All')">Clear</button>
+        </div>
+      </app-card>
+    } @else {
+      <div class="space-y-3">
+        @for (c of paginated(); track c.id) {
+          <div class="flex overflow-hidden rounded-[5px] border border-border bg-surface shadow-[var(--shadow-xs)]">
+            <!-- Left status accent bar -->
+            <div class="w-1 flex-none"
+              [class.bg-fg-muted/30]="c.status === 'Draft'"
+              [class.bg-primary]="c.status === 'Sending'"
+              [class.bg-emerald-500]="c.status === 'Completed'"
+              [class.bg-red-500]="c.status === 'Failed'">
+            </div>
+
+            <div class="flex flex-1 flex-wrap items-start justify-between gap-4 p-4">
+              <!-- Left: name + meta -->
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[14px] font-semibold text-fg">{{ c.name }}</span>
+                  <app-badge [tone]="statusTone(c.status)">{{ c.status }}</app-badge>
+                  <span class="text-[11px] text-fg-muted">{{ c.channel }}</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[12px] text-fg-muted">
+                  <span>Template: <span class="font-medium text-fg">{{ c.templateName }}</span></span>
+                  <span>Created {{ c.createdAt | date:'mediumDate' }}</span>
+                  @if (c.scheduledAt && c.status === 'Draft') {
+                    <span class="flex items-center gap-1 text-primary">
+                      <app-icon name="calendar" [size]="3.5" />
+                      Scheduled {{ c.scheduledAt | date:'medium' }}
+                    </span>
+                  }
+                  @if (c.completedAt) {
+                    <span>Completed {{ c.completedAt | date:'mediumDate' }}</span>
+                  }
+                </div>
+
+                @if (c.failedCount > 0) {
+                  <div class="flex items-center gap-2 text-[12px] text-red-600 dark:text-red-400">
+                    <app-icon name="alert-circle" [size]="3.5" />
+                    <span>{{ c.failedCount }} message{{ c.failedCount !== 1 ? 's' : '' }} failed to deliver</span>
+                    <button class="underline underline-offset-2 hover:no-underline" (click)="viewRecipients(c.id)">View details</button>
+                  </div>
+                }
+              </div>
+
+              <!-- Right: progress + actions -->
+              <div class="flex flex-col items-end gap-3">
+                @if (c.totalCount > 0) {
+                  <div class="text-right">
+                    <div class="text-[13px] font-semibold text-fg">{{ c.sentCount }} / {{ c.totalCount }}</div>
+                    <div class="text-[11px] text-fg-muted">{{ sentRate(c) }}% sent</div>
+                    <div class="mt-1.5 h-1.5 w-28 overflow-hidden rounded-full bg-surface-hover">
+                      <div
+                        class="h-full rounded-full transition-all"
+                        [class.bg-red-500]="c.status === 'Failed'"
+                        [class.bg-primary]="c.status !== 'Failed'"
+                        [style.width.%]="sentRate(c)">
+                      </div>
+                    </div>
+                  </div>
+                }
+
+                <div class="flex items-center gap-2">
+                  <a [routerLink]="['/marketing/campaigns', c.id]">
+                    <app-button size="sm" variant="secondary">
+                      <app-icon name="eye" [size]="3.5" />
+                      Details
+                    </app-button>
+                  </a>
+                  @if (c.status === 'Draft') {
+                    <app-button size="sm"
+                      [loading]="launchingId() === c.id"
+                      (click)="confirmLaunch(c.id)">
+                      <app-icon name="paper-airplane" [size]="3.5" />
+                      Launch
+                    </app-button>
+                  }
+                  @if (c.failedCount > 0 && c.status !== 'Sending') {
+                    <app-button size="sm" variant="secondary"
+                      [loading]="retryingId() === c.id"
+                      (click)="retry(c.id)">
+                      <app-icon name="refresh" [size]="3.5" />
+                      Retry Failed
+                    </app-button>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Pagination -->
+      @if (totalPages() > 1) {
+        <div class="flex items-center justify-between text-[12px] text-fg-muted">
+          <span>Showing {{ (currentPage() - 1) * 15 + 1 }}–{{ pageEnd() }} of {{ filtered().length }}</span>
+          <div class="flex items-center gap-1">
+            <button
+              class="rounded border border-border px-2 py-1 hover:bg-surface-hover disabled:opacity-40"
+              [disabled]="currentPage() === 1"
+              (click)="currentPage.set(currentPage() - 1)">
+              <app-icon name="chevron-left" [size]="3.5" />
+            </button>
+            @for (p of pageNumbers(); track p) {
+              <button
+                class="min-w-[28px] rounded border px-2 py-1 transition-colors"
+                [class.border-primary]="currentPage() === p"
+                [class.bg-primary]="currentPage() === p"
+                [class.text-white]="currentPage() === p"
+                [class.border-border]="currentPage() !== p"
+                [class.hover:bg-surface-hover]="currentPage() !== p"
+                (click)="currentPage.set(p)">
+                {{ p }}
+              </button>
+            }
+            <button
+              class="rounded border border-border px-2 py-1 hover:bg-surface-hover disabled:opacity-40"
+              [disabled]="currentPage() === totalPages()"
+              (click)="currentPage.set(currentPage() + 1)">
+              <app-icon name="chevron-right" [size]="3.5" />
+            </button>
+          </div>
+        </div>
+      }
+    }
+  }
+</div>
+
+<!-- Recipients / delivery analytics modal -->
+@if (viewRecipientsId()) {
+  <app-modal title="Delivery Analytics" (close)="viewRecipientsId.set(null); recipientFilter.set('All')">
+    @if (recipientsLoading()) {
+      <app-skeleton [rows]="5" />
+    } @else {
+      <div class="mb-4 grid grid-cols-3 gap-2">
+        <div class="rounded-[5px] border border-border bg-surface-hover p-3 text-center">
+          <p class="text-[11px] font-medium uppercase tracking-wide text-fg-muted">Sent</p>
+          <p class="mt-0.5 text-xl font-bold text-emerald-600 dark:text-emerald-400">{{ recipientStats().sent }}</p>
+        </div>
+        <div class="rounded-[5px] border border-border bg-surface-hover p-3 text-center">
+          <p class="text-[11px] font-medium uppercase tracking-wide text-fg-muted">Failed</p>
+          <p class="mt-0.5 text-xl font-bold text-red-500">{{ recipientStats().failed }}</p>
+        </div>
+        <div class="rounded-[5px] border border-border bg-surface-hover p-3 text-center">
+          <p class="text-[11px] font-medium uppercase tracking-wide text-fg-muted">Delivery Rate</p>
+          <p class="mt-0.5 text-xl font-bold text-fg">{{ recipientStats().rate }}%</p>
+        </div>
+      </div>
+
+      @if (recipients().length > 0) {
+        <div class="mb-4 h-2 overflow-hidden rounded-full bg-surface-hover">
+          <div class="h-full rounded-full bg-emerald-500 transition-all" [style.width.%]="recipientStats().rate"></div>
+        </div>
+      }
+
+      <div class="mb-3 flex items-center gap-1 rounded-[5px] border border-border bg-surface p-1">
+        @for (opt of ['All','Sent','Failed','Pending']; track opt) {
+          <button
+            class="rounded px-3 py-1 text-[11px] font-medium transition-colors"
+            [class.bg-primary]="recipientFilter() === opt"
+            [class.text-white]="recipientFilter() === opt"
+            [class.text-fg-muted]="recipientFilter() !== opt"
+            [class.hover:bg-surface-hover]="recipientFilter() !== opt"
+            (click)="recipientFilter.set(opt)">
+            {{ opt }}
+          </button>
+        }
+      </div>
+
+      <div class="max-h-64 overflow-y-auto rounded-[5px] border border-border">
+        <table class="w-full text-[13px]">
+          <thead class="sticky top-0 bg-surface">
+            <tr class="border-b border-border text-left text-[11px] font-medium uppercase tracking-wide text-fg-muted">
+              <th class="px-3 py-2">Contact</th>
+              <th class="px-3 py-2">Phone</th>
+              <th class="px-3 py-2">Status</th>
+              <th class="px-3 py-2">Error</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            @for (r of filteredRecipients(); track r.id) {
+              <tr class="hover:bg-surface-hover">
+                <td class="px-3 py-2 font-medium text-fg">{{ r.contactName }}</td>
+                <td class="px-3 py-2 text-fg-muted">{{ r.phone }}</td>
+                <td class="px-3 py-2">
+                  <app-badge [tone]="r.status === 'Sent' ? 'success' : r.status === 'Failed' ? 'danger' : 'neutral'">{{ r.status }}</app-badge>
+                </td>
+                <td class="px-3 py-2 text-[12px] text-red-600 dark:text-red-400">{{ r.errorMessage ?? '—' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4" class="px-3 py-6 text-center text-[13px] text-fg-muted">No recipients match this filter.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="mt-4 flex justify-end">
+      <app-button variant="secondary" (click)="viewRecipientsId.set(null); recipientFilter.set('All')">Close</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Confirm launch modal -->
+@if (confirmLaunchId()) {
+  <app-modal title="Launch Campaign?" (close)="confirmLaunchId.set(null)">
+    <p class="text-[13px] text-fg-muted">
+      This will immediately start sending messages to all recipients. This action cannot be undone.
+    </p>
+    <div class="mt-4 flex justify-end gap-2">
+      <app-button variant="secondary" (click)="confirmLaunchId.set(null)">Cancel</app-button>
+      <app-button (click)="launch(confirmLaunchId()!)">Yes, Launch</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Create campaign modal -->
+@if (showCreate()) {
+  <app-marketing-create-campaign-modal (closed)="showCreate.set(false)" (created)="onCreated()" />
+}

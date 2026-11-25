@@ -33,6 +33,10 @@ export interface ModuleDef {
    *  Undefined = visible to all authenticated users of an entitled org. */
   requiresPermission?: string;
   navItems: ModuleNavItem[];
+  /** Override the module id used for AI report provider lookup.
+   *  Needed when two modules share the same entitlement code (e.g. CRM and Marketing
+   *  both use code 'CRM') but should show different AI report providers. */
+  aiModuleId?: string;
 }
 
 // One entry per module with real, working pages behind it. The org's actual
@@ -346,7 +350,10 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/production/dashboard', icon: 'home', label: 'Dashboard', group: 'Overview' },
       { routerLink: '/production/bom', icon: 'clipboard-list', label: 'Bills of Materials', group: 'Manufacturing' },
       { routerLink: '/production/work-orders', icon: 'settings', label: 'Work Orders' },
+      { routerLink: '/production/work-centers', icon: 'settings', label: 'Work Centers' },
       { routerLink: '/production/gantt', icon: 'calendar', label: 'Gantt Schedule' },
+      { routerLink: '/production/mrp', icon: 'package', label: 'MRP', group: 'Planning' },
+      { routerLink: '/production/capacity', icon: 'bar-chart', label: 'Capacity Planning' },
       { routerLink: '/production/reports', icon: 'trending-up', label: 'Reports', group: 'Reports' },
     ],
   },
@@ -365,6 +372,8 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/pos/gst-report', icon: 'file-text', label: 'GST Summary' },
       { routerLink: '/pos/shift-close', icon: 'calendar', label: 'Shift Close' },
       { routerLink: '/pos/profit-loss', icon: 'trending-up', label: 'Profit & Loss' },
+      { routerLink: '/pos/discount-rules', icon: 'percent', label: 'Discount Rules', group: 'Configuration', requiresPermission: 'Pos.Manage' },
+      { routerLink: '/pos/settings', icon: 'settings', label: 'POS Settings', requiresPermission: 'Pos.Manage' },
     ],
   },
   {
@@ -427,6 +436,29 @@ export const MODULES: ModuleDef[] = [
       { routerLink: '/subscriptions/plans', icon: 'tag', label: 'Plans', group: 'Setup' },
       { routerLink: '/subscriptions/list', icon: 'users', label: 'Subscribers', group: 'Billing' },
       { routerLink: '/subscriptions/reports', icon: 'bar-chart', label: 'Reports', group: 'Reports' },
+    ],
+  },
+  {
+    code: 'CRM',
+    title: 'Marketing',
+    icon: 'megaphone',
+    tone: 'accent',
+    homeRoute: '/marketing/dashboard',
+    requiresPermission: 'Lead.Manage',
+    aiModuleId: 'Marketing',
+    navItems: [
+      { routerLink: '/marketing/dashboard',              icon: 'home',                  label: 'Dashboard',        group: 'Overview',    requiresPermission: 'Lead.Manage' },
+      { routerLink: '/marketing/campaigns',              icon: 'megaphone',             label: 'Campaigns',                              requiresPermission: 'Lead.Manage' },
+      { routerLink: '/marketing/inbox',                  icon: 'inbox',                 label: 'Inbox',                                  requiresPermission: 'Lead.Manage' },
+      { routerLink: '/marketing/segments',               icon: 'users',                 label: 'Segments',                               requiresPermission: 'Lead.Manage' },
+      { routerLink: '/marketing/analytics',              icon: 'chart-bar',             label: 'Analytics',                              requiresPermission: 'Lead.Manage' },
+      { routerLink: '/marketing/templates',              icon: 'file-text',             label: 'Templates',                              requiresPermission: 'Lead.Manage' },
+      { routerLink: '/marketing/automations/whatsapp',   icon: 'chat-bubble-left-right',label: 'WA Automation',    group: 'Automation',  requiresPermission: 'Lead.Manage' },
+      { routerLink: '/marketing/automations/facebook',   icon: 'users',                 label: 'FB Automation',                          requiresPermission: 'Lead.Manage' },
+      { routerLink: '/marketing/automations/instagram',  icon: 'photo',                 label: 'IG Automation',                          requiresPermission: 'Lead.Manage' },
+      { routerLink: '/marketing/automations/ai-call',    icon: 'phone',                 label: 'AI Call Agents',                         requiresPermission: 'Lead.Manage' },
+      { routerLink: '/marketing/social-pages',            icon: 'megaphone',             label: 'Social Pages',     group: 'Publish',     requiresPermission: 'Lead.Manage' },
+      { routerLink: '/marketing/settings/channels',      icon: 'settings',              label: 'Channels',         group: 'Settings',    requiresPermission: 'Lead.Manage' },
     ],
   },
   {

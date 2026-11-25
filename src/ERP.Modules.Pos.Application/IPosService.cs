@@ -4,7 +4,7 @@ namespace ERP.Modules.Pos.Application;
 
 public record PosSaleLineDto(Guid Id, string ProductCode, string ProductName, int Quantity, decimal UnitPrice, decimal DiscountPct, decimal LineTotal);
 public record PosSaleSummaryDto(Guid Id, string ReceiptNumber, DateTime SaleDate, string? CustomerName, string? CustomerPhone, decimal TotalAmount, string PaymentMethod, string Status, DateTime CreatedAt);
-public record PosSaleDetailDto(Guid Id, string ReceiptNumber, DateTime SaleDate, string? CustomerName, string? CustomerPhone, string? CustomerAddress, decimal SubTotal, decimal DiscountAmount, decimal TaxAmount, decimal TotalAmount, string PaymentMethod, string Status, string? Notes, DateTime CreatedAt, IReadOnlyList<PosSaleLineDto> Lines);
+public record PosSaleDetailDto(Guid Id, string ReceiptNumber, DateTime SaleDate, string? CustomerName, string? CustomerPhone, string? CustomerAddress, decimal SubTotal, decimal DiscountAmount, decimal TaxAmount, decimal TotalAmount, string PaymentMethod, string Status, string? Notes, DateTime CreatedAt, IReadOnlyList<PosSaleLineDto> Lines, IReadOnlyList<PosSalePaymentDto>? Payments = null);
 
 // ── Dashboard DTOs ────────────────────────────────────────────────────────────
 
@@ -52,7 +52,14 @@ public record CustomerLoyaltyDto(string Name, int TotalOrders, decimal TotalSpen
 // ── Requests ─────────────────────────────────────────────────────────────────
 
 public record CreatePosSaleLineRequest(string ProductCode, string ProductName, int Quantity, decimal UnitPrice, decimal DiscountPct, Guid? ProductId = null);
-public record CreatePosSaleRequest(DateTime SaleDate, string? CustomerName, string? CustomerPhone, string? CustomerAddress, decimal DiscountAmount, decimal TaxAmount, string PaymentMethod, string? Notes, List<CreatePosSaleLineRequest> Lines, int LoyaltyPointsUsed = 0);
+public record PosSalePaymentDto(string Method, decimal Amount);
+public record PosSalePaymentRequest(string Method, decimal Amount);
+public record PosDiscountRuleDto(Guid Id, string Category, decimal DiscountPct, decimal? MinCartValue, DateTime? ValidFrom, DateTime? ValidTo, bool IsActive);
+public record SaveDiscountRuleRequest(string Category, decimal DiscountPct, decimal? MinCartValue, DateTime? ValidFrom, DateTime? ValidTo, bool IsActive);
+public record PosHardwareSettingsDto(string? CashDrawerWebhookUrl, string? ReceiptPrinterWebhookUrl, bool PrintReceiptOnSale);
+public record SaveHardwareSettingsRequest(string? CashDrawerWebhookUrl, string? ReceiptPrinterWebhookUrl, bool PrintReceiptOnSale);
+
+public record CreatePosSaleRequest(DateTime SaleDate, string? CustomerName, string? CustomerPhone, string? CustomerAddress, decimal DiscountAmount, decimal TaxAmount, string PaymentMethod, string? Notes, List<CreatePosSaleLineRequest> Lines, int LoyaltyPointsUsed = 0, List<PosSalePaymentRequest>? Payments = null);
 public record CreateSaleResult(Guid Id, string ReceiptNumber);
 
 public record ReturnLineRequest(Guid SaleLineId, int ReturnQty);
@@ -118,4 +125,11 @@ public interface IPosService
     Task<Guid> SaveShiftClose(Guid tenantId, string closedBy, SaveShiftCloseRequest request, CancellationToken ct);
     Task<IReadOnlyList<ShiftCloseHistoryItemDto>> GetShiftCloseHistory(DateTime? from, DateTime? to, int limit, CancellationToken ct);
     Task<ProfitLossDto> GetProfitLoss(DateTime from, DateTime to, CancellationToken ct);
+    Task<IReadOnlyList<PosDiscountRuleDto>> GetDiscountRules(CancellationToken ct);
+    Task<Guid> CreateDiscountRule(Guid tenantId, SaveDiscountRuleRequest request, CancellationToken ct);
+    Task UpdateDiscountRule(Guid id, Guid tenantId, SaveDiscountRuleRequest request, CancellationToken ct);
+    Task DeleteDiscountRule(Guid id, Guid tenantId, CancellationToken ct);
+    Task<IReadOnlyList<PosDiscountRuleDto>> GetApplicableDiscounts(Guid tenantId, string[] categories, decimal cartValue, CancellationToken ct);
+    Task<PosHardwareSettingsDto> GetHardwareSettings(Guid tenantId, CancellationToken ct);
+    Task SaveHardwareSettings(Guid tenantId, SaveHardwareSettingsRequest request, CancellationToken ct);
 }

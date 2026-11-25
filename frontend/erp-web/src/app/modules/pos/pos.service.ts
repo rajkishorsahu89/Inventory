@@ -61,6 +61,7 @@ export interface PosSaleDetailDto {
   notes: string | null;
   createdAt: string;
   lines: PosSaleLineDto[];
+  payments?: PosSalePaymentDto[];
 }
 
 export interface PosCustomerDto {
@@ -117,6 +118,12 @@ export interface CreatePosSaleLineRequest {
   productId?: string | null;
 }
 
+export interface PosSalePaymentDto { method: string; amount: number; }
+export interface PosSalePaymentRequest { method: string; amount: number; }
+export interface PosDiscountRuleDto { id: string; category: string; discountPct: number; minCartValue: number | null; validFrom: string | null; validTo: string | null; isActive: boolean; }
+export interface SaveDiscountRuleRequest { category: string; discountPct: number; minCartValue: number | null; validFrom: string | null; validTo: string | null; isActive: boolean; }
+export interface PosHardwareSettingsDto { cashDrawerWebhookUrl: string | null; receiptPrinterWebhookUrl: string | null; printReceiptOnSale: boolean; }
+
 export interface CreatePosSaleRequest {
   saleDate: string;
   customerName: string | null;
@@ -128,6 +135,7 @@ export interface CreatePosSaleRequest {
   notes: string | null;
   lines: CreatePosSaleLineRequest[];
   loyaltyPointsUsed?: number;
+  payments?: PosSalePaymentRequest[];
 }
 
 export interface ReturnLineRequest { saleLineId: string; returnQty: number; }
@@ -266,5 +274,29 @@ export class PosService {
     if (from) params['from'] = from;
     if (to) params['to'] = to;
     return firstValueFrom(this.http.get<ProfitLossDto>(`${this.base}/reports/profit-loss`, { params }));
+  }
+
+  getDiscountRules(): Promise<PosDiscountRuleDto[]> {
+    return firstValueFrom(this.http.get<PosDiscountRuleDto[]>(`${this.base}/discount-rules`));
+  }
+  createDiscountRule(r: SaveDiscountRuleRequest): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/discount-rules`, r));
+  }
+  updateDiscountRule(id: string, r: SaveDiscountRuleRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.base}/discount-rules/${id}`, r));
+  }
+  deleteDiscountRule(id: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.base}/discount-rules/${id}`));
+  }
+  getApplicableDiscounts(categories: string[], cartValue: number): Promise<PosDiscountRuleDto[]> {
+    const params: Record<string, string | string[]> = { cartValue: String(cartValue) };
+    if (categories.length) params['categories'] = categories;
+    return firstValueFrom(this.http.get<PosDiscountRuleDto[]>(`${this.base}/discount-rules/applicable`, { params }));
+  }
+  getHardwareSettings(): Promise<PosHardwareSettingsDto> {
+    return firstValueFrom(this.http.get<PosHardwareSettingsDto>(`${this.base}/settings/hardware`));
+  }
+  saveHardwareSettings(s: PosHardwareSettingsDto): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.base}/settings/hardware`, s));
   }
 }

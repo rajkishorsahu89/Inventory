@@ -17,6 +17,8 @@ using ERP.Modules.Crm.Domain.CannedResponses;
 using ERP.Modules.Crm.Domain.Contacts;
 using ERP.Modules.Crm.Domain.Conversations;
 using ERP.Modules.Crm.Domain.InboxSettings;
+using ERP.Modules.Crm.Domain.AudienceSegments;
+using ERP.Modules.Crm.Domain.SocialPages;
 using ERP.Modules.Crm.Domain.Broadcast;
 using ERP.Modules.Crm.Domain.Leads;
 using ERP.Modules.Crm.Domain.Opportunities;
@@ -56,6 +58,9 @@ public static class DependencyInjection
         services.AddScoped<ICannedResponseRepository, CannedResponseRepository>();
         services.AddScoped<IWhatsAppTemplateRepository, WhatsAppTemplateRepository>();
         services.AddScoped<IBroadcastRepository, BroadcastRepository>();
+        services.AddScoped<IBroadcastAutomationRepository, BroadcastAutomationRepository>();
+        services.AddScoped<IAudienceSegmentRepository, AudienceSegmentRepository>();
+        services.AddScoped<ISocialPageRepository, SocialPageRepository>();
 
         services.AddScoped<ILeadReadService, LeadReadService>();
         services.AddScoped<IContactReadService, ContactReadService>();

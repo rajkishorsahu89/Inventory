@@ -13,7 +13,9 @@ public record BroadcastDto(
     DateTime? CompletedAt,
     int TotalCount,
     int SentCount,
-    int FailedCount);
+    int FailedCount,
+    int DeliveredCount,
+    int ReadCount);
 
 public record BroadcastRecipientDto(
     Guid Id,
@@ -21,4 +23,20 @@ public record BroadcastRecipientDto(
     string ContactName,
     string Status,
     string? ErrorMessage,
-    DateTime? SentAt);
+    DateTime? SentAt,
+    DateTime? DeliveredAt,
+    DateTime? ReadAt,
+    bool IsOptedOut);
+
+public record BroadcastAutomationDto(
+    Guid Id,
+    string Name,
+    string Channel,
+    string TriggerEvent,
+    Guid TemplateId,
+    string TemplateName,
+    string? AgentScript,
+    bool IsActive,
+    int TotalFired,
+    DateTime? LastFiredAt,
+    DateTime CreatedAt);

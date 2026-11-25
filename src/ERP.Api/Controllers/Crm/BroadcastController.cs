@@ -1,5 +1,6 @@
 using ERP.Modules.Crm.Application.Broadcast;
 using ERP.Modules.Crm.Application.Broadcast.CreateBroadcast;
+using ERP.Modules.Crm.Application.Broadcast.GetBroadcastById;
 using ERP.Modules.Crm.Application.Broadcast.GetBroadcastRecipients;
 using ERP.Modules.Crm.Application.Broadcast.GetBroadcasts;
 using ERP.Modules.Crm.Application.Broadcast.RetryBroadcast;
@@ -25,6 +26,11 @@ public class BroadcastController : ControllerBase
     [RequirePermission("Lead.View")]
     public async Task<ActionResult<IReadOnlyList<BroadcastDto>>> GetAll(CancellationToken ct) =>
         Ok(await _mediator.Send(new GetBroadcastsQuery(), ct));
+
+    [HttpGet("{id:guid}")]
+    [RequirePermission("Lead.View")]
+    public async Task<ActionResult<BroadcastDto>> GetById(Guid id, CancellationToken ct) =>
+        Ok(await _mediator.Send(new GetBroadcastByIdQuery(id), ct));
 
     [HttpPost]
     [RequirePermission("Lead.Manage")]

@@ -19,6 +19,7 @@ import { SubscriptionsReportProvider } from './modules/subscriptions/subscriptio
 import { FinanceReportProvider } from './modules/finance/finance-report.provider';
 import { ProductionReportProvider } from './modules/production/production-report.provider';
 import { ContractsReportProvider } from './modules/contracts/contracts-report.provider';
+import { MarketingReportProvider } from './modules/marketing/marketing-report.provider';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -28,6 +29,7 @@ export const appConfig: ApplicationConfig = {
     provideCharts(withDefaultRegisterables()),
     { provide: TitleStrategy, useClass: ErpTitleStrategy },
     { provide: AI_REPORT_PROVIDERS, useClass: CrmReportProvider, multi: true },
+    { provide: AI_REPORT_PROVIDERS, useClass: MarketingReportProvider, multi: true },
     { provide: AI_REPORT_PROVIDERS, useClass: HrReportProvider, multi: true },
     { provide: AI_REPORT_PROVIDERS, useClass: PayrollReportProvider, multi: true },
     { provide: AI_REPORT_PROVIDERS, useClass: ProjectsReportProvider, multi: true },

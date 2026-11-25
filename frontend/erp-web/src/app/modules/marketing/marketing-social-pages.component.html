@@ -1,0 +1,344 @@
+<div class="space-y-6">
+  <app-page-header
+    title="Social Pages"
+    description="Publish and manage posts on your connected Facebook and Instagram pages."
+    [breadcrumbs]="[{label:'Marketing'},{label:'Social Pages'}]">
+  </app-page-header>
+
+  <!-- Network tabs -->
+  <div class="flex gap-1 p-1 bg-surface-hover rounded-lg w-fit">
+    @for (tab of networkTabs; track tab.id) {
+      <button
+        (click)="selectNetwork(tab.id)"
+        class="flex items-center gap-2 px-4 py-1.5 text-sm font-medium rounded-md transition-all"
+        [class.bg-surface-raised]="activeNetwork() === tab.id"
+        [class.shadow-sm]="activeNetwork() === tab.id"
+        [class.text-fg]="activeNetwork() === tab.id"
+        [class.text-fg-muted]="activeNetwork() !== tab.id">
+        @if (tab.id === 'Facebook') {
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+        } @else {
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="ig-tab" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f09433"/><stop offset="40%" stop-color="#dc2743"/><stop offset="100%" stop-color="#bc1888"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5" fill="url(#ig-tab)"/><circle cx="12" cy="12" r="4" stroke="white" stroke-width="1.6" fill="none"/><circle cx="17.5" cy="6.5" r="1.1" fill="white"/></svg>
+        }
+        {{ tab.label }}
+      </button>
+    }
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6 items-start">
+
+    <!-- Left: pages panel -->
+    <div class="rounded-xl border border-border bg-surface-raised overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-border">
+        <span class="text-sm font-semibold text-fg">Connected Pages</span>
+        <app-button variant="ghost" size="sm" (click)="openConnect()">
+          <app-icon name="plus" [size]="3.5" />Add
+        </app-button>
+      </div>
+
+      <div class="divide-y divide-border">
+        @if (loadingPages()) {
+          @for (i of [1,2]; track i) {
+            <div class="px-4 py-3">
+              <app-skeleton class="h-4 w-32 mb-1 rounded" />
+              <app-skeleton class="h-3 w-20 rounded" />
+            </div>
+          }
+        } @else if (activePages().length === 0) {
+          <div class="px-4 py-10 text-center">
+            <div class="mb-2">
+            @if (activeNetwork() === 'Facebook') {
+              <svg class="w-10 h-10 mx-auto" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+            } @else {
+              <svg class="w-10 h-10 mx-auto" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="ig-es" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f09433"/><stop offset="40%" stop-color="#dc2743"/><stop offset="100%" stop-color="#bc1888"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5" fill="url(#ig-es)"/><circle cx="12" cy="12" r="4" stroke="white" stroke-width="1.6" fill="none"/><circle cx="17.5" cy="6.5" r="1.1" fill="white"/></svg>
+            }
+          </div>
+            <p class="text-sm font-medium text-fg mb-1">No pages connected</p>
+            <p class="text-xs text-fg-muted mb-4">Connect your {{ activeNetwork() }} page to start publishing.</p>
+            <app-button variant="primary" size="sm" (click)="openConnect()">
+              <app-icon name="plus" [size]="3.5" />Connect Page
+            </app-button>
+          </div>
+        } @else {
+          @for (page of activePages(); track page.id) {
+            <button
+              class="w-full text-left px-4 py-3 transition-colors hover:bg-surface-hover"
+              [class.bg-primary/5]="activePage()?.id === page.id"
+              (click)="selectPage(page)">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="shrink-0">
+                    @if (page.socialNetwork === 'Facebook') {
+                      <svg class="w-7 h-7" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                    } @else {
+                      <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="ig-list" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f09433"/><stop offset="40%" stop-color="#dc2743"/><stop offset="100%" stop-color="#bc1888"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5" fill="url(#ig-list)"/><circle cx="12" cy="12" r="4" stroke="white" stroke-width="1.6" fill="none"/><circle cx="17.5" cy="6.5" r="1.1" fill="white"/></svg>
+                    }
+                  </span>
+                  <div class="min-w-0">
+                    <p class="text-sm font-medium text-fg truncate">{{ page.pageName }}</p>
+                    <p class="text-xs text-fg-muted truncate">ID {{ page.pageId }}</p>
+                  </div>
+                </div>
+                @if (activePage()?.id === page.id) {
+                  <span class="shrink-0 w-1.5 h-1.5 rounded-full bg-primary ml-2"></span>
+                }
+              </div>
+            </button>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Right: posts panel -->
+    <div>
+      @if (!activePage()) {
+        <div class="rounded-xl border border-dashed border-border flex flex-col items-center justify-center py-20 text-center px-6">
+          <app-icon name="photo" class="w-10 h-10 text-fg-muted mb-3" />
+          <p class="text-sm font-medium text-fg mb-1">Select a page</p>
+          <p class="text-xs text-fg-muted">Pick a connected page on the left to view and manage its posts.</p>
+        </div>
+      } @else {
+        <div class="space-y-4">
+          <!-- Page header bar -->
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="shrink-0">
+                @if (activePage()!.socialNetwork === 'Facebook') {
+                  <svg class="w-8 h-8" viewBox="0 0 24 24" fill="#1877F2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                } @else {
+                  <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="ig-hdr" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f09433"/><stop offset="40%" stop-color="#dc2743"/><stop offset="100%" stop-color="#bc1888"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5" fill="url(#ig-hdr)"/><circle cx="12" cy="12" r="4" stroke="white" stroke-width="1.6" fill="none"/><circle cx="17.5" cy="6.5" r="1.1" fill="white"/></svg>
+                }
+              </span>
+              <div>
+                <p class="font-semibold text-fg">{{ activePage()!.pageName }}</p>
+                <p class="text-xs text-fg-muted">{{ activePage()!.socialNetwork }} Page</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <app-button variant="ghost" size="sm" (click)="confirmDisconnect.set(activePage()!)">
+                <app-icon name="x" [size]="3.5" />Disconnect
+              </app-button>
+              <app-button variant="primary" size="sm" (click)="openCreatePost()">
+                <app-icon name="plus" [size]="3.5" />New Post
+              </app-button>
+            </div>
+          </div>
+
+          <!-- Posts -->
+          @if (loadingPosts()) {
+            @for (i of [1,2,3]; track i) {
+              <app-skeleton class="h-28 rounded-xl" />
+            }
+          } @else if (posts().length === 0) {
+            <app-empty-state
+              icon="file-text"
+              title="No posts yet"
+              description="Publish your first post using the New Post button above.">
+            </app-empty-state>
+          } @else {
+            @for (post of posts(); track post.id) {
+              <app-card>
+                <div class="p-4 space-y-3">
+                  @if (post.imageUrl) {
+                    <img [src]="post.imageUrl" alt="Post image" class="rounded-lg max-h-52 w-full object-cover" />
+                  }
+                  <p class="text-sm text-fg whitespace-pre-line leading-relaxed">{{ post.message || '(no caption)' }}</p>
+                  <div class="flex items-center justify-between pt-1 border-t border-border">
+                    <div class="flex gap-4 text-xs text-fg-muted">
+                      <span class="flex items-center gap-1">❤️ {{ post.likes }}</span>
+                      <span class="flex items-center gap-1">💬 {{ post.comments }}</span>
+                      <span class="flex items-center gap-1">🔄 {{ post.shares }}</span>
+                      @if (post.isScheduled) {
+                        <app-badge tone="warning">Scheduled {{ formatDate(post.scheduledAt!) }}</app-badge>
+                      }
+                    </div>
+                    <div class="flex items-center gap-3 text-xs text-fg-muted">
+                      <span>{{ formatDate(post.createdAt) }}</span>
+                      @if (post.link) {
+                        <a [href]="post.link" target="_blank" class="text-primary hover:underline flex items-center gap-1">
+                          <app-icon name="link" class="w-3 h-3" />View
+                        </a>
+                      }
+                      <button
+                        class="text-fg-muted hover:text-danger transition-colors"
+                        (click)="confirmDeletePost.set(post)"
+                        title="Delete post">
+                        <app-icon name="trash" class="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </app-card>
+            }
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- ── Connect Page Modal ─────────────────────────────────────────────────── -->
+@if (showConnectModal()) {
+<app-modal [title]="'Connect ' + activeNetwork() + ' Page'" (close)="showConnectModal.set(false)" maxWidth="560px">
+
+  <!-- Step guide -->
+  <div class="rounded-lg border border-border bg-surface-hover p-4 mb-5">
+    <p class="text-xs font-bold uppercase tracking-widest text-fg-muted mb-3">How to get these credentials</p>
+    <ol class="space-y-2 text-sm text-fg-muted">
+      <li class="flex gap-2">
+        <span class="shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-primary text-white text-[10px] font-bold mt-0.5">1</span>
+        <span>Open <strong class="text-fg">Meta for Developers</strong> → Your App → <strong class="text-fg">Tools → Graph API Explorer</strong></span>
+      </li>
+      <li class="flex gap-2">
+        <span class="shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-primary text-white text-[10px] font-bold mt-0.5">2</span>
+        <span>Select your <strong class="text-fg">{{ activeNetwork() }} Page</strong> from the top dropdown</span>
+      </li>
+      <li class="flex gap-2">
+        <span class="shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-primary text-white text-[10px] font-bold mt-0.5">3</span>
+        <span>Add permission <code class="bg-surface-raised px-1.5 py-0.5 rounded text-xs font-mono">pages_manage_posts</code> and generate a token</span>
+      </li>
+      <li class="flex gap-2">
+        <span class="shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-primary text-white text-[10px] font-bold mt-0.5">4</span>
+        <span>Paste the Page ID and token below — extend to a long-lived token for 60-day expiry</span>
+      </li>
+    </ol>
+  </div>
+
+  <div class="space-y-4">
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <label class="mb-1 block text-[12px] font-medium text-fg-muted">Page ID <span class="text-danger">*</span></label>
+        <input [(ngModel)]="connectForm.pageId"
+          class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none"
+          placeholder="123456789012345" />
+        <p class="mt-1 text-[11px] text-fg-muted">Found in Page Settings → About</p>
+      </div>
+      <div>
+        <label class="mb-1 block text-[12px] font-medium text-fg-muted">Display Name <span class="text-danger">*</span></label>
+        <input [(ngModel)]="connectForm.pageName"
+          class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none"
+          placeholder="My Business Page" />
+        <p class="mt-1 text-[11px] text-fg-muted">Just for your reference</p>
+      </div>
+    </div>
+
+    <div>
+      <label class="mb-1 block text-[12px] font-medium text-fg-muted">Page Access Token <span class="text-danger">*</span></label>
+      <textarea
+        [(ngModel)]="connectForm.pageAccessToken"
+        rows="4"
+        class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] font-mono text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none resize-none"
+        placeholder="EAAxxxxxxxxxxxxxxxxxx…"></textarea>
+      <p class="mt-1 text-[11px] text-fg-muted">Long-lived tokens start with <code class="font-mono bg-surface-hover px-1 rounded">EAA</code> and last ~60 days. Store this safely.</p>
+    </div>
+
+    @if (connectError()) {
+      <div class="flex items-start gap-2 rounded-lg bg-danger-bg p-3 text-sm text-danger">
+        <app-icon name="alert-circle" class="w-4 h-4 mt-0.5 shrink-0" />
+        {{ connectError() }}
+      </div>
+    }
+  </div>
+
+  <div class="flex justify-end gap-3 mt-6">
+    <app-button variant="ghost" (click)="showConnectModal.set(false)">Cancel</app-button>
+    <app-button variant="primary" [loading]="connecting()" (click)="connect()">Connect Page</app-button>
+  </div>
+</app-modal>
+}
+
+<!-- ── New Post Modal ─────────────────────────────────────────────────────── -->
+@if (showPostModal()) {
+<app-modal [title]="'New Post — ' + activePage()!.pageName" (close)="showPostModal.set(false)" maxWidth="520px">
+  <div class="space-y-4">
+    <div>
+      <label class="block text-sm font-medium text-fg mb-1.5">
+        {{ isInstagram() ? 'Caption' : 'Post Message' }} <span class="text-danger">*</span>
+      </label>
+      <textarea
+        [(ngModel)]="postForm.message"
+        rows="5"
+        class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none resize-none"
+        placeholder="{{ isInstagram() ? 'Write a caption…' : 'What\'s on your mind?' }}"></textarea>
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-fg mb-1.5">
+        Image URL
+        @if (isInstagram()) { <span class="text-danger">*</span> }
+        @else { <span class="text-xs font-normal text-fg-muted ml-1">(optional)</span> }
+      </label>
+      <input [(ngModel)]="postForm.imageUrl"
+        class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:border-primary focus:outline-none"
+        placeholder="https://example.com/image.jpg" />
+      <p class="text-xs text-fg-muted mt-1">
+        {{ isInstagram() ? 'Instagram requires a publicly accessible image URL.' : 'Attach an image by providing a public URL.' }}
+      </p>
+    </div>
+
+    @if (!isInstagram()) {
+      <div>
+        <label class="block text-sm font-medium text-fg mb-1.5">
+          Schedule <span class="text-xs font-normal text-fg-muted ml-1">(optional)</span>
+        </label>
+        <input type="datetime-local" [(ngModel)]="postForm.scheduledAt"
+          class="w-full rounded-[5px] border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:border-primary focus:outline-none" />
+        <p class="text-xs text-fg-muted mt-1">Leave blank to publish immediately.</p>
+      </div>
+    }
+
+    @if (postError()) {
+      <div class="flex items-start gap-2 rounded-lg bg-danger-bg p-3 text-sm text-danger">
+        <app-icon name="alert-circle" class="w-4 h-4 mt-0.5 shrink-0" />
+        {{ postError() }}
+      </div>
+    }
+  </div>
+
+  <div class="flex justify-end gap-3 mt-6">
+    <app-button variant="ghost" (click)="showPostModal.set(false)">Cancel</app-button>
+    <app-button variant="primary" [loading]="posting()" (click)="createPost()">
+      <app-icon [name]="postForm.scheduledAt ? 'calendar' : 'paper-airplane'" [size]="3.5" />
+      {{ postForm.scheduledAt ? 'Schedule Post' : 'Publish Now' }}
+    </app-button>
+  </div>
+</app-modal>
+}
+
+<!-- ── Disconnect confirm ──────────────────────────────────────────────────── -->
+@if (confirmDisconnect()) {
+  <app-modal title="Disconnect Page" (close)="confirmDisconnect.set(null)">
+    <div class="flex gap-3">
+      <div class="shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-danger-bg text-danger">
+        <app-icon name="x-circle" class="w-5 h-5" />
+      </div>
+      <div>
+        <p class="text-sm font-medium text-fg mb-1">Disconnect <strong>{{ confirmDisconnect()!.pageName }}</strong>?</p>
+        <p class="text-sm text-fg-muted">This removes the stored access token. Posts already published on the page are not affected.</p>
+      </div>
+    </div>
+    <div class="flex justify-end gap-3 mt-6">
+      <app-button variant="ghost" (click)="confirmDisconnect.set(null)">Cancel</app-button>
+      <app-button variant="danger" [loading]="disconnecting()" (click)="disconnect(confirmDisconnect()!)">Disconnect</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- ── Delete post confirm ────────────────────────────────────────────────── -->
+@if (confirmDeletePost()) {
+  <app-modal title="Delete Post" (close)="confirmDeletePost.set(null)">
+    <div class="flex gap-3">
+      <div class="shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-danger-bg text-danger">
+        <app-icon name="trash" class="w-5 h-5" />
+      </div>
+      <div>
+        <p class="text-sm font-medium text-fg mb-1">Delete this post permanently?</p>
+        <p class="text-sm text-fg-muted">This will remove the post from {{ activePage()!.socialNetwork }} and cannot be undone.</p>
+      </div>
+    </div>
+    <div class="flex justify-end gap-3 mt-6">
+      <app-button variant="ghost" (click)="confirmDeletePost.set(null)">Cancel</app-button>
+      <app-button variant="danger" [loading]="deletingPostId() !== null" (click)="deletePost(confirmDeletePost()!)">Delete Post</app-button>
+    </div>
+  </app-modal>
+}

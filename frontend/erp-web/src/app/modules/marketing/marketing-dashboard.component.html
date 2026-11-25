@@ -1,0 +1,214 @@
+<div class="space-y-6">
+  <app-page-header title="Marketing" subtitle="Manage broadcast campaigns, templates, and audience reach.">
+    <app-button (click)="showCreate.set(true)">
+      <app-icon name="megaphone" [size]="3.5" />
+      New Campaign
+    </app-button>
+  </app-page-header>
+
+  <!-- KPI Stats -->
+  @if (loading()) {
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      @for (_ of [1,2,3,4]; track _) { <app-skeleton height="88px" /> }
+    </div>
+  } @else {
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <app-stat-card label="Total Campaigns"  [value]="stats().total"               icon="megaphone"      tone="primary" />
+      <app-stat-card label="Completed"         [value]="stats().completed"           icon="check-circle"   tone="success" />
+      <app-stat-card label="Total Sent"        [value]="stats().totalSent"           icon="paper-airplane" tone="accent" />
+      <app-stat-card label="Delivery Rate"     [value]="stats().deliveryRate + '%'"  icon="trending-up"    tone="warning" />
+    </div>
+  }
+
+  @if (!loading() && campaigns().length > 0) {
+    <!-- Delivery rate + channel breakdown row -->
+    <div class="grid gap-4 lg:grid-cols-3">
+      <!-- Delivery gauge -->
+      <app-card class="lg:col-span-2">
+        <div class="p-5">
+          <p class="mb-3 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Overall Delivery Health</p>
+          <div class="mb-2 flex items-end justify-between">
+            <span class="text-3xl font-bold text-fg">{{ stats().deliveryRate }}%</span>
+            <span class="text-[12px] text-fg-muted">{{ stats().totalSent | number }} of {{ totalRecipients() | number }} delivered</span>
+          </div>
+          <!-- Stacked bar: sent + failed -->
+          <div class="flex h-3 w-full overflow-hidden rounded-full bg-surface-hover">
+            <div class="h-full bg-emerald-500 transition-all" [style.width.%]="stats().deliveryRate"></div>
+            @if (stats().deliveryRate < 100) {
+              <div class="h-full bg-red-400 transition-all" [style.width.%]="100 - stats().deliveryRate"></div>
+            }
+          </div>
+          <div class="mt-2 flex gap-6 text-[11px] text-fg-muted">
+            <span class="flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-sm bg-emerald-500"></span>Delivered</span>
+            <span class="flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-sm bg-red-400"></span>Failed</span>
+            <span class="ml-auto">{{ stats().sending }} currently sending</span>
+          </div>
+
+          <!-- Per-campaign mini bars -->
+          @if (recentCampaigns().length > 0) {
+            <div class="mt-5 space-y-2.5 border-t border-border pt-4">
+              <p class="mb-3 text-[10px] font-semibold uppercase tracking-wide text-fg-muted">Recent campaign delivery</p>
+              @for (c of recentCampaigns().slice(0, 5); track c.id) {
+                <div>
+                  <div class="mb-1 flex items-center justify-between gap-2">
+                    <span class="min-w-0 flex-1 truncate text-[12px] font-medium text-fg">{{ c.name }}</span>
+                    <div class="flex shrink-0 items-center gap-3 text-[11px]">
+                      <app-badge [tone]="statusTone(c.status)">{{ c.status }}</app-badge>
+                      @if (c.totalCount > 0) {
+                        <span class="font-semibold text-fg">{{ sentRate(c) }}%</span>
+                      }
+                    </div>
+                  </div>
+                  @if (c.totalCount > 0) {
+                    <div class="flex h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                      <div class="h-full bg-emerald-500 transition-all" [style.width.%]="sentRate(c)"></div>
+                      @if (c.failedCount > 0) {
+                        <div class="h-full bg-red-400 transition-all"
+                             [style.width.%]="c.totalCount > 0 ? (c.failedCount / c.totalCount) * 100 : 0"></div>
+                      }
+                    </div>
+                  } @else {
+                    <div class="h-1.5 w-full rounded-full bg-surface-hover"></div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </app-card>
+
+      <!-- Channel breakdown -->
+      <app-card>
+        <div class="p-5">
+          <p class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Channel Mix</p>
+          @if (channelBreakdown().length === 0) {
+            <p class="py-8 text-center text-[12px] text-fg-muted">No campaigns yet.</p>
+          } @else {
+            <div class="space-y-3">
+              @for (ch of channelBreakdown(); track ch.channel) {
+                @let chRate = ch.total > 0 ? Math.round((ch.sent / ch.total) * 100) : 0;
+                @let maxCount = channelBreakdown()[0].count;
+                <div>
+                  <div class="mb-1 flex items-center justify-between gap-2 text-[12px]">
+                    <span class="font-medium text-fg">{{ ch.channel }}</span>
+                    <span class="text-fg-muted">{{ ch.count }} campaign{{ ch.count !== 1 ? 's' : '' }} · {{ chRate }}%</span>
+                  </div>
+                  <div class="h-2 overflow-hidden rounded-full bg-surface-hover">
+                    <div class="h-full rounded-full bg-primary transition-all"
+                         [style.width.%]="maxCount > 0 ? (ch.count / maxCount) * 100 : 0"></div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </app-card>
+    </div>
+
+    <!-- Needs attention + Top performers row -->
+    <div class="grid gap-4 lg:grid-cols-2">
+
+      <!-- Needs attention -->
+      @if (failedCampaigns().length > 0) {
+        <app-card>
+          <div class="flex items-center gap-2 border-b border-border px-5 py-3">
+            <app-icon name="alert-circle" [size]="4" class="text-red-500" />
+            <h2 class="text-[13px] font-semibold text-fg">Needs Attention</h2>
+            <span class="ml-auto rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-500">{{ failedCampaigns().length }}</span>
+          </div>
+          <div class="divide-y divide-border">
+            @for (c of failedCampaigns(); track c.id) {
+              <div class="flex items-center gap-3 px-5 py-3">
+                <div class="flex-1 min-w-0">
+                  <p class="truncate text-[13px] font-medium text-fg">{{ c.name }}</p>
+                  <p class="text-[11px] text-red-500">{{ c.failedCount }} failed · {{ c.channel }}</p>
+                </div>
+                <a [routerLink]="['/marketing/campaigns', c.id]"
+                   class="shrink-0 text-[12px] font-medium text-primary hover:underline">View</a>
+              </div>
+            }
+          </div>
+        </app-card>
+      }
+
+      <!-- Top performers -->
+      @if (topPerformers().length > 0) {
+        <app-card>
+          <div class="flex items-center gap-2 border-b border-border px-5 py-3">
+            <app-icon name="star" [size]="4" class="text-amber-500" />
+            <h2 class="text-[13px] font-semibold text-fg">Top Performing Campaigns</h2>
+          </div>
+          <div class="divide-y divide-border">
+            @for (c of topPerformers(); track c.id; let i = $index) {
+              <div class="flex items-center gap-3 px-5 py-3">
+                <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
+                  [class.bg-amber-500]="i === 0" [class.text-white]="i === 0"
+                  [class.bg-surface-hover]="i > 0" [class.text-fg-muted]="i > 0">
+                  {{ i + 1 }}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-[13px] font-medium text-fg">{{ c.name }}</p>
+                  <div class="mt-1 flex h-1.5 overflow-hidden rounded-full bg-surface-hover">
+                    <div class="h-full rounded-full bg-emerald-500" [style.width.%]="c.rate"></div>
+                  </div>
+                </div>
+                <span class="shrink-0 text-[13px] font-bold text-emerald-600 dark:text-emerald-400">{{ c.rate }}%</span>
+              </div>
+            }
+          </div>
+        </app-card>
+      }
+    </div>
+
+    <!-- Quick links -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <a routerLink="/marketing/campaigns"
+         class="group flex items-center gap-4 rounded-[6px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)] transition-colors hover:border-primary/40 hover:bg-primary/5">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+          <app-icon name="megaphone" [size]="4.5" class="text-primary" />
+        </div>
+        <div>
+          <p class="text-[13px] font-semibold text-fg group-hover:text-primary">Campaigns</p>
+          <p class="text-[11px] text-fg-muted">View and manage all broadcasts</p>
+        </div>
+      </a>
+      <a routerLink="/marketing/templates"
+         class="group flex items-center gap-4 rounded-[6px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)] transition-colors hover:border-primary/40 hover:bg-primary/5">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+          <app-icon name="file-text" [size]="4.5" class="text-primary" />
+        </div>
+        <div>
+          <p class="text-[13px] font-semibold text-fg group-hover:text-primary">Templates</p>
+          <p class="text-[11px] text-fg-muted">Manage message templates</p>
+        </div>
+      </a>
+      <a routerLink="/marketing/analytics"
+         class="group flex items-center gap-4 rounded-[6px] border border-border bg-surface p-4 shadow-[var(--shadow-xs)] transition-colors hover:border-primary/40 hover:bg-primary/5">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+          <app-icon name="chart-bar" [size]="4.5" class="text-primary" />
+        </div>
+        <div>
+          <p class="text-[13px] font-semibold text-fg group-hover:text-primary">Analytics</p>
+          <p class="text-[11px] text-fg-muted">Delivery trends and performance</p>
+        </div>
+      </a>
+    </div>
+  }
+
+  @if (!loading() && campaigns().length === 0) {
+    <app-card>
+      <div class="p-12">
+        <app-empty-state
+          icon="megaphone"
+          title="No campaigns yet"
+          description="Create your first WhatsApp broadcast campaign to get started.">
+          <app-button (click)="showCreate.set(true)">Create first campaign</app-button>
+        </app-empty-state>
+      </div>
+    </app-card>
+  }
+</div>
+
+@if (showCreate()) {
+  <app-marketing-create-campaign-modal (closed)="showCreate.set(false)" (created)="onCreated()" />
+}

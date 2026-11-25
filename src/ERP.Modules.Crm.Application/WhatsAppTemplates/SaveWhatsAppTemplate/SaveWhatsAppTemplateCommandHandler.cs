@@ -32,11 +32,11 @@ public class SaveWhatsAppTemplateCommandHandler : IRequestHandler<SaveWhatsAppTe
         }
         else
         {
-            tpl = WhatsAppMessageTemplate.Create(_tenant.TenantId, request.Name, request.Language, request.Category, request.BodyText);
+            tpl = WhatsAppMessageTemplate.Create(_tenant.TenantId, request.Channel, request.Name, request.Language, request.Category, request.BodyText);
             await _repo.AddAsync(tpl, cancellationToken);
         }
 
         await _uow.SaveChangesAsync(cancellationToken);
-        return new WhatsAppTemplateDto(tpl.Id, tpl.Name, tpl.Language, tpl.Category, tpl.BodyText, tpl.IsActive);
+        return new WhatsAppTemplateDto(tpl.Id, tpl.Channel, tpl.Name, tpl.Language, tpl.Category, tpl.BodyText, tpl.IsActive);
     }
 }

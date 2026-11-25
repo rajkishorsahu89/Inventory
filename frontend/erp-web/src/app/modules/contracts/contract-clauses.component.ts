@@ -9,12 +9,13 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { ModalComponent } from '../../shared/components/modal.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
+import { RichTextEditorComponent } from '../../shared/components/rich-text-editor.component';
 
 @Component({
   selector: 'app-contract-clauses',
   standalone: true,
   imports: [FormsModule, PageHeaderComponent, ButtonComponent, CardComponent,
-    SkeletonComponent, IconComponent, ModalComponent, TableToolbarComponent],
+    SkeletonComponent, IconComponent, ModalComponent, TableToolbarComponent, RichTextEditorComponent],
   template: `
     <div class="space-y-6">
       <app-page-header title="Clause Library" subtitle="Reusable contract clauses you can insert into any contract.">
@@ -89,9 +90,7 @@ import { TableToolbarComponent } from '../../shared/components/table-toolbar.com
           </div>
           <div>
             <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Clause Text *</label>
-            <textarea [(ngModel)]="form.content" rows="8" placeholder="Enter the full clause text. HTML formatting is supported."
-              class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 resize-y font-mono text-[12px]"></textarea>
-            <p class="mt-1 text-[11px] text-fg-muted">HTML formatting supported: &lt;p&gt;, &lt;b&gt;, &lt;ul&gt;, &lt;ol&gt;, etc.</p>
+            <app-rich-text-editor [(ngModel)]="form.content" placeholder="Enter the full clause text…" />
           </div>
         </div>
         <div class="mt-5 flex justify-end gap-2">

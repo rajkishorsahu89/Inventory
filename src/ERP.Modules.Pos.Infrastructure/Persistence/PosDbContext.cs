@@ -18,6 +18,9 @@ public class PosDbContext : DbContext
     public DbSet<PosSaleLine> SaleLines => Set<PosSaleLine>();
     public DbSet<ShiftCloseRecord> ShiftCloseRecords => Set<ShiftCloseRecord>();
     public DbSet<ShiftCloseDenomination> ShiftCloseDenominations => Set<ShiftCloseDenomination>();
+    public DbSet<PosSalePayment> SalePayments => Set<PosSalePayment>();
+    public DbSet<PosDiscountRule> DiscountRules => Set<PosDiscountRule>();
+    public DbSet<PosHardwareSettings> HardwareSettings => Set<PosHardwareSettings>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -74,6 +77,36 @@ public class PosDbContext : DbContext
             e.HasIndex(l => l.SaleId);
             e.HasIndex(l => l.TenantId);
             e.HasQueryFilter(l => l.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<PosSalePayment>(e =>
+        {
+            e.ToTable("PosSalePayments", "pos");
+            e.HasKey(p => p.Id);
+            e.Property(p => p.Method).HasMaxLength(20).IsRequired();
+            e.Property(p => p.Amount).HasColumnType("decimal(18,4)");
+            e.HasIndex(p => p.SaleId);
+            e.HasIndex(p => new { p.TenantId, p.SaleId });
+        });
+
+        modelBuilder.Entity<PosDiscountRule>(e =>
+        {
+            e.ToTable("PosDiscountRules", "pos");
+            e.HasKey(r => r.Id);
+            e.Property(r => r.Category).HasMaxLength(100).IsRequired();
+            e.Property(r => r.DiscountPct).HasColumnType("decimal(5,2)");
+            e.Property(r => r.MinCartValue).HasColumnType("decimal(18,4)");
+            e.HasIndex(r => new { r.TenantId, r.IsActive });
+            e.HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<PosHardwareSettings>(e =>
+        {
+            e.ToTable("PosHardwareSettings", "pos");
+            e.HasKey(s => s.Id);
+            e.Property(s => s.CashDrawerWebhookUrl).HasMaxLength(500);
+            e.Property(s => s.ReceiptPrinterWebhookUrl).HasMaxLength(500);
+            e.HasIndex(s => s.TenantId).IsUnique();
         });
     }
 }

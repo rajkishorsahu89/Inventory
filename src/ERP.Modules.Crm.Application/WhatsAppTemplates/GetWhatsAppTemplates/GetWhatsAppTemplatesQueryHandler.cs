@@ -11,9 +11,12 @@ public class GetWhatsAppTemplatesQueryHandler : IRequestHandler<GetWhatsAppTempl
 
     public async Task<IReadOnlyList<WhatsAppTemplateDto>> Handle(GetWhatsAppTemplatesQuery request, CancellationToken cancellationToken)
     {
-        var templates = await _repo.GetAllAsync(cancellationToken);
+        var templates = string.IsNullOrWhiteSpace(request.Channel)
+            ? await _repo.GetAllAsync(cancellationToken)
+            : await _repo.GetByChannelAsync(request.Channel, cancellationToken);
+
         return templates.Select(t => new WhatsAppTemplateDto(
-            t.Id, t.Name, t.Language, t.Category, t.BodyText, t.IsActive,
+            t.Id, t.Channel, t.Name, t.Language, t.Category, t.BodyText, t.IsActive,
             t.MetaTemplateId,
             ParseButtons(t.ButtonsJson),
             t.LastSyncedAt)).ToList();

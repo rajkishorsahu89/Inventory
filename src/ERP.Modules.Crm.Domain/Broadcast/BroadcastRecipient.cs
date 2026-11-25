@@ -13,6 +13,10 @@ public class BroadcastRecipient : Entity
     public RecipientStatus Status { get; private set; }
     public string? ErrorMessage { get; private set; }
     public DateTime? SentAt { get; private set; }
+    public string? MetaMessageId { get; private set; }
+    public DateTime? DeliveredAt { get; private set; }
+    public DateTime? ReadAt { get; private set; }
+    public bool IsOptedOut { get; private set; }
 
     private BroadcastRecipient() { }
 
@@ -28,7 +32,17 @@ public class BroadcastRecipient : Entity
             Status = RecipientStatus.Pending,
         };
 
-    public void MarkSent() { Status = RecipientStatus.Sent; SentAt = DateTime.UtcNow; }
+    public void MarkSent(string? metaMessageId = null)
+    {
+        Status = RecipientStatus.Sent;
+        SentAt = DateTime.UtcNow;
+        MetaMessageId = metaMessageId;
+    }
+
     public void MarkFailed(string error) { Status = RecipientStatus.Failed; ErrorMessage = error; }
-    public void ResetForRetry() { Status = RecipientStatus.Pending; ErrorMessage = null; }
+    public void ResetForRetry() { Status = RecipientStatus.Pending; ErrorMessage = null; MetaMessageId = null; }
+
+    public void MarkDelivered() { DeliveredAt ??= DateTime.UtcNow; }
+    public void MarkRead() { ReadAt ??= DateTime.UtcNow; DeliveredAt ??= DateTime.UtcNow; }
+    public void MarkOptedOut() { IsOptedOut = true; }
 }

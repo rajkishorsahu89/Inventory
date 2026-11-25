@@ -4,6 +4,7 @@ namespace ERP.Modules.Crm.Domain.InboxSettings;
 
 public class WhatsAppMessageTemplate : Entity
 {
+    public string Channel { get; private set; } = "WhatsApp";
     public string Name { get; private set; } = null!;
     public string Language { get; private set; } = null!;
     public string Category { get; private set; } = null!;
@@ -18,11 +19,12 @@ public class WhatsAppMessageTemplate : Entity
     private WhatsAppMessageTemplate() { }
 
     public static WhatsAppMessageTemplate Create(
-        Guid tenantId, string name, string language, string category, string bodyText)
+        Guid tenantId, string channel, string name, string language, string category, string bodyText)
         => new()
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
+            Channel = channel.Trim(),
             Name = name.Trim(),
             Language = language.Trim(),
             Category = category.Trim(),

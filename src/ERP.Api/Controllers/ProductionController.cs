@@ -103,7 +103,6 @@ public class ProductionController : ControllerBase
 
         if (wo is not null)
         {
-            // Deduct only the un-issued portion of each component (issued materials were already deducted at issue time)
             foreach (var line in wo.Lines)
             {
                 var remaining = line.RequiredQty - line.IssuedQty;
@@ -112,7 +111,6 @@ public class ProductionController : ControllerBase
                     catch { }
             }
 
-            // Add finished goods to inventory
             var bom = await _production.GetBom(wo.BomId, ct);
             if (bom is not null)
             {
@@ -120,7 +118,6 @@ public class ProductionController : ControllerBase
                 catch { }
             }
 
-            // Finance: DR Asset (finished goods), CR Expense (manufacturing cost) — use actual production cost
             var totalCost = wo.LabourCost + wo.MaterialCost;
             if (totalCost > 0)
                 _ = _finance.TryPostAutoJournalAsync(_tenant.TenantId,
@@ -151,9 +148,102 @@ public class ProductionController : ControllerBase
     public async Task<IActionResult> IssueMaterials(Guid id, [FromBody] IssueWorkOrderMaterialsRequest request, CancellationToken ct)
     {
         await _production.IssueMaterials(id, request, ct);
-        // Deduct issued qty from inventory
         try { await _inventory.AdjustStock(request.ComponentProductId, new AdjustStockRequest("Out", (int)request.Qty, $"Issued to work order"), ct); }
         catch { }
         return NoContent();
     }
+
+    [HttpPatch("work-orders/{id:guid}/progress")]
+    public async Task<IActionResult> UpdateWorkOrderProgress(Guid id, [FromBody] UpdateWorkOrderProgressRequest request, CancellationToken ct)
+    {
+        await _production.UpdateWorkOrderProgress(id, request, ct);
+        return NoContent();
+    }
+
+    // Work Centers
+
+    [HttpGet("work-centers")]
+    public async Task<IActionResult> GetWorkCenters(CancellationToken ct) => Ok(await _production.GetWorkCenters(ct));
+
+    [HttpPost("work-centers")]
+    [RequirePermission("Production.Manage")]
+    public async Task<IActionResult> CreateWorkCenter([FromBody] CreateWorkCenterRequest request, CancellationToken ct)
+        => Ok(new { id = await _production.CreateWorkCenter(_tenant.TenantId, request, ct) });
+
+    [HttpPut("work-centers/{id:guid}")]
+    [RequirePermission("Production.Manage")]
+    public async Task<IActionResult> UpdateWorkCenter(Guid id, [FromBody] CreateWorkCenterRequest request, CancellationToken ct)
+    {
+        await _production.UpdateWorkCenter(id, request, ct);
+        return NoContent();
+    }
+
+    [HttpPost("work-centers/{id:guid}/toggle")]
+    [RequirePermission("Production.Manage")]
+    public async Task<IActionResult> ToggleWorkCenter(Guid id, CancellationToken ct)
+    {
+        await _production.ToggleWorkCenter(id, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("work-centers/{id:guid}")]
+    [RequirePermission("Production.Manage")]
+    public async Task<IActionResult> DeleteWorkCenter(Guid id, CancellationToken ct)
+    {
+        await _production.DeleteWorkCenter(id, ct);
+        return NoContent();
+    }
+
+    // Operations
+
+    [HttpGet("work-orders/{woId:guid}/operations")]
+    public async Task<IActionResult> GetWorkOrderOperations(Guid woId, CancellationToken ct)
+        => Ok(await _production.GetWorkOrderOperations(woId, ct));
+
+    [HttpPost("work-orders/{woId:guid}/operations")]
+    [RequirePermission("Production.Manage")]
+    public async Task<IActionResult> AddWorkOrderOperation(Guid woId, [FromBody] AddWorkOrderOperationRequest request, CancellationToken ct)
+        => Ok(new { id = await _production.AddWorkOrderOperation(woId, _tenant.TenantId, request, ct) });
+
+    [HttpPost("work-orders/{woId:guid}/operations/{operationId:guid}/complete")]
+    [RequirePermission("Production.Manage")]
+    public async Task<IActionResult> CompleteOperation(Guid woId, Guid operationId, [FromBody] CompleteOperationRequest request, CancellationToken ct)
+    {
+        await _production.CompleteWorkOrderOperation(woId, operationId, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("work-orders/{woId:guid}/operations/{operationId:guid}")]
+    [RequirePermission("Production.Manage")]
+    public async Task<IActionResult> DeleteOperation(Guid woId, Guid operationId, CancellationToken ct)
+    {
+        await _production.DeleteWorkOrderOperation(woId, operationId, ct);
+        return NoContent();
+    }
+
+    // Scrap / Rework
+
+    [HttpGet("work-orders/{woId:guid}/scraps")]
+    public async Task<IActionResult> GetWorkOrderScraps(Guid woId, CancellationToken ct)
+        => Ok(await _production.GetWorkOrderScraps(woId, ct));
+
+    [HttpPost("work-orders/{woId:guid}/scraps")]
+    [RequirePermission("Production.Manage")]
+    public async Task<IActionResult> RecordScrap(Guid woId, [FromBody] RecordScrapRequest request, CancellationToken ct)
+    {
+        await _production.RecordScrap(woId, _tenant.TenantId, request, ct);
+        return NoContent();
+    }
+
+    // MRP
+
+    [HttpGet("mrp/suggestions")]
+    public async Task<IActionResult> RunMrp(CancellationToken ct)
+        => Ok(await _production.RunMrp(_tenant.TenantId, ct));
+
+    // Capacity
+
+    [HttpGet("capacity")]
+    public async Task<IActionResult> GetCapacityReport(CancellationToken ct)
+        => Ok(await _production.GetCapacityReport(ct));
 }

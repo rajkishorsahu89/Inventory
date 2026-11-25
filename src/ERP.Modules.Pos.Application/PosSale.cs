@@ -1,5 +1,36 @@
 namespace ERP.Modules.Pos.Application;
 
+public class PosSalePayment
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid TenantId { get; set; }
+    public Guid SaleId { get; set; }
+    public string Method { get; set; } = null!;
+    public decimal Amount { get; set; }
+}
+
+public class PosDiscountRule
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid TenantId { get; set; }
+    public string Category { get; set; } = null!;
+    public decimal DiscountPct { get; set; }
+    public decimal? MinCartValue { get; set; }
+    public DateTime? ValidFrom { get; set; }
+    public DateTime? ValidTo { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTime CreatedAt { get; set; }
+}
+
+public class PosHardwareSettings
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid TenantId { get; set; }
+    public string? CashDrawerWebhookUrl { get; set; }
+    public string? ReceiptPrinterWebhookUrl { get; set; }
+    public bool PrintReceiptOnSale { get; set; }
+}
+
 public class ShiftCloseRecord
 {
     public Guid Id { get; private set; }

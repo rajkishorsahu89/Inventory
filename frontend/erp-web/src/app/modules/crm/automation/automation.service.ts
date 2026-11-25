@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../../core/api/api.config';
 
-export type AutomationChannel = 'WhatsApp' | 'Instagram';
+export type AutomationChannel = 'WhatsApp' | 'Instagram' | 'FacebookMessenger' | 'AICallAgent';
 export type FlowStatus = 'Active' | 'Paused' | 'Draft';
 
 export type TriggerType =

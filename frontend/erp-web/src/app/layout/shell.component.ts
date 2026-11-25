@@ -51,11 +51,13 @@ export class ShellComponent implements OnInit, OnDestroy {
   // True only for admins when the current module has a registered AI provider AND is enabled.
   // Employees don't see the AI report panel — it's an admin/power-user feature.
   protected readonly showAiButton = computed(() => {
-    const moduleCode = this.currentModule()?.code ?? '';
+    const mod = this.currentModule();
+    const moduleCode = mod?.code ?? '';
+    const aiId = mod?.aiModuleId ?? moduleCode;
     return (
       this.userPermissions.hasPermission('User.Manage') &&
       this.aiFeature.isEnabled() &&
-      !!this.aiRegistry.get(moduleCode) &&
+      !!this.aiRegistry.get(aiId) &&
       this.aiFeature.isModuleEnabled(moduleCode)
     );
   });

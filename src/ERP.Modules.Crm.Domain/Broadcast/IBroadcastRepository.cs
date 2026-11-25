@@ -12,4 +12,5 @@ public interface IBroadcastRepository
     Task<IReadOnlyList<BroadcastCampaign>> GetDueScheduledAsync(CancellationToken ct);
     Task<IReadOnlyList<(BroadcastCampaign Campaign, BroadcastRecipient Recipient)>> GetByContactIdAsync(Guid contactId, CancellationToken ct);
     Task<IReadOnlyList<(BroadcastCampaign Campaign, BroadcastRecipient Recipient)>> GetByLeadIdAsync(Guid leadId, CancellationToken ct);
+    Task<(BroadcastCampaign? Campaign, BroadcastRecipient? Recipient)> GetRecipientByMetaMessageIdAsync(string metaMessageId, CancellationToken ct);
 }

@@ -1,4 +1,4 @@
-﻿import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener, ElementRef, ViewChild } from '@angular/core';
+﻿import { Component, OnInit, OnDestroy, inject, signal, computed, effect, untracked, HostListener, ElementRef, ViewChild } from '@angular/core';
 import type { IScannerControls } from '@zxing/browser';
 import { DatePipe, DecimalPipe, KeyValuePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +11,8 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
 import { ToastService } from '../../core/toast/toast.service';
 import { ComplianceProfileService, OrganisationComplianceProfile } from '../organisation/compliance-profile/compliance-profile.service';
 import { OrganisationProfile, OrganisationProfileService } from '../organisation/organisation-profile/organisation-profile.service';
-import { CreatePosSaleLineRequest, CustomerLoyaltyDto, PosCustomerDto, PosProductDto, PosVariantDto, PosService, PosSaleDetailDto } from './pos.service';
+import { CreatePosSaleLineRequest, CustomerLoyaltyDto, PosCustomerDto, PosDiscountRuleDto, PosHardwareSettingsDto, PosProductDto, PosVariantDto, PosService, PosSaleDetailDto, PosSalePaymentRequest } from './pos.service';
+import { PosOfflineQueueService } from './pos-offline-queue.service';
 
 interface CartLine {
   productId?: string;
@@ -45,6 +46,7 @@ import { OrgCurrencyService } from '../../core/organisation/org-currency.service
 export class PosSellComponent implements OnInit, OnDestroy {
   private readonly posService = inject(PosService);
   private readonly toast = inject(ToastService);
+  readonly offlineQueue = inject(PosOfflineQueueService);
   readonly orgCurrency = inject(OrgCurrencyService);
   private readonly elRef = inject(ElementRef);
   private readonly complianceService = inject(ComplianceProfileService);
@@ -124,6 +126,37 @@ export class PosSellComponent implements OnInit, OnDestroy {
   paymentMethodStr = signal('Cash');
   get paymentValue(): string { return this.paymentMethodStr(); }
   set paymentValue(v: string) { this.paymentMethodStr.set(v); }
+
+  // Split payment (Gap 3)
+  splitMode = signal(false);
+  splitPayments = signal<{ method: string; amount: number }[]>([]);
+  readonly splitTotal = computed(() => this.splitPayments().reduce((s, p) => s + p.amount, 0));
+  readonly splitRemaining = computed(() => Math.max(0, this.grandTotal() - this.splitTotal()));
+  newSplitMethod = 'Cash';
+  newSplitAmount = 0;
+
+  // Offline queue (Gap 4)
+  readonly offlinePending = computed(() => this.offlineQueue.pendingCount);
+  private onlineHandler = () => this.syncOfflineQueue();
+
+  // Category discounts (Gap 5)
+  applicableDiscounts = signal<PosDiscountRuleDto[]>([]);
+  readonly discountFromRules = computed(() => {
+    const sub = this.subTotal();
+    return this.applicableDiscounts().reduce((best, r) => {
+      const d = sub * (r.discountPct / 100);
+      return d > best ? d : best;
+    }, 0);
+  });
+
+  // Re-fetch applicable discount rules whenever the cart changes
+  private readonly _cartDiscountEffect = effect(() => {
+    this.cart(); // track
+    untracked(() => this.refreshApplicableDiscounts());
+  });
+
+  // Hardware settings (Gap 2)
+  hardwareSettings: PosHardwareSettingsDto | null = null;
 
   gstTypeStr = signal('CGST_SGST');
   get gstType(): string { return this.gstTypeStr(); }
@@ -258,6 +291,7 @@ export class PosSellComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.stopCamera();
     if (this._scanTimer) clearTimeout(this._scanTimer);
+    window.removeEventListener('online', this.onlineHandler);
   }
 
   lookupBarcode(barcode: string): void {
@@ -375,17 +409,19 @@ export class PosSellComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit(): Promise<void> {
-    const [products, customers, compliance, profile, dashboard] = await Promise.all([
+    const [products, customers, compliance, profile, dashboard, hwSettings] = await Promise.all([
       this.posService.getProducts().catch(() => []),
       this.posService.getCustomers().catch(() => []),
       this.complianceService.get().catch(() => null),
       this.profileService.get().catch(() => null),
       this.posService.getDashboard().catch(() => null),
+      this.posService.getHardwareSettings().catch(() => null),
     ]);
     this.products.set(products);
     this.customers.set(customers);
     this.orgCompliance = compliance;
     this.orgProfile = profile;
+    this.hardwareSettings = hwSettings;
     if (compliance?.defaultGstPct != null) {
       this.taxPct = compliance.defaultGstPct;
       const def = compliance.defaultGstPct;
@@ -399,6 +435,9 @@ export class PosSellComponent implements OnInit, OnDestroy {
       this.todayAvgOrder.set(dashboard.avgSaleToday);
       this.todayItems.set(dashboard.itemsSoldToday);
     }
+    window.addEventListener('online', this.onlineHandler);
+    if (this.offlineQueue.pendingCount > 0 && this.offlineQueue.isOnline)
+      this.syncOfflineQueue();
   }
 
   // Hardware barcode scanner buffer — USB HID scanners emit keystrokes at < 30ms intervals
@@ -912,32 +951,105 @@ ${d.notes ? `<div class="dashed"></div><div style="font-size:10.5px;color:#444;p
     if (w) { w.document.write(html); w.document.close(); }
   }
 
+  toggleSplitMode(): void {
+    this.splitMode.update(v => !v);
+    if (!this.splitMode()) this.splitPayments.set([]);
+  }
+
+  addSplitPayment(): void {
+    const amount = Number(this.newSplitAmount) || 0;
+    if (!this.newSplitMethod || amount <= 0) return;
+    this.splitPayments.update(ps => [...ps, { method: this.newSplitMethod, amount }]);
+    this.newSplitAmount = 0;
+  }
+
+  removeSplitPayment(i: number): void {
+    this.splitPayments.update(ps => ps.filter((_, idx) => idx !== i));
+  }
+
+  async refreshApplicableDiscounts(): Promise<void> {
+    const cart = this.cart();
+    if (!cart.length) { this.applicableDiscounts.set([]); return; }
+    const cats = [...new Set(cart.map(l => {
+      const p = this.products().find(pr => pr.id === l.productId);
+      return p?.category ?? '';
+    }).filter(Boolean))];
+    if (!cats.length) { this.applicableDiscounts.set([]); return; }
+    try {
+      const rules = await this.posService.getApplicableDiscounts(cats, this.subTotal());
+      this.applicableDiscounts.set(rules);
+      // Auto-apply best matching rule discount (overrides manual only when rules apply)
+      const best = this.discountFromRules();
+      if (best > 0) this._discountAmount.set(best);
+      else if (!this.loyaltyApplied()) this._discountAmount.set(0);
+    } catch { this.applicableDiscounts.set([]); }
+  }
+
+  async syncOfflineQueue(): Promise<void> {
+    const pending = this.offlineQueue.getPending();
+    if (!pending.length) return;
+    let synced = 0;
+    for (let i = pending.length - 1; i >= 0; i--) {
+      try {
+        await this.posService.createSale(pending[i].sale);
+        this.offlineQueue.dequeue(i);
+        synced++;
+      } catch { break; }
+    }
+    if (synced > 0) this.toast.success(`${synced} offline sale${synced > 1 ? 's' : ''} synced.`);
+  }
+
+  private buildSaleRequest(): Parameters<PosService['createSale']>[0] {
+    const lines: CreatePosSaleLineRequest[] = this.cart().map((l) => ({
+      productId: l.productId ?? null,
+      productCode: l.productCode,
+      productName: l.productName,
+      quantity: l.quantity,
+      unitPrice: l.unitPrice,
+      discountPct: l.discountPct,
+    }));
+    const payments: PosSalePaymentRequest[] | undefined = this.splitMode() && this.splitPayments().length > 0
+      ? this.splitPayments().map(p => ({ method: p.method, amount: p.amount }))
+      : undefined;
+    return {
+      saleDate: new Date().toISOString(),
+      customerName: this.customerName.trim() || null,
+      customerPhone: this.customerPhone.trim() || null,
+      customerAddress: this.customerAddress.trim() || null,
+      discountAmount: this.discountAmount + this.effectivePointsDiscount(),
+      taxAmount: this.taxAmount(),
+      paymentMethod: this.paymentMethodStr(),
+      notes: this.notes.trim() || null,
+      lines,
+      payments,
+    };
+  }
+
   async completeSale(): Promise<void> {
     if (this.cart().length === 0) { this.error.set('Add at least one item.'); return; }
     this.saving.set(true);
     this.error.set('');
     this.success.set('');
-    try {
-      const lines: CreatePosSaleLineRequest[] = this.cart().map((l) => ({
-        productId: l.productId ?? null,
-        productCode: l.productCode,
-        productName: l.productName,
-        quantity: l.quantity,
-        unitPrice: l.unitPrice,
-        discountPct: l.discountPct,
-      }));
 
-      const result = await this.posService.createSale({
-        saleDate: new Date().toISOString(),
-        customerName: this.customerName.trim() || null,
-        customerPhone: this.customerPhone.trim() || null,
-        customerAddress: this.customerAddress.trim() || null,
-        discountAmount: this.discountAmount + this.effectivePointsDiscount(),
-        taxAmount: this.taxAmount(),
-        paymentMethod: this.paymentMethodStr(),
-        notes: this.notes.trim() || null,
-        lines,
-      });
+    const saleRequest = this.buildSaleRequest();
+
+    // Offline fallback
+    if (!this.offlineQueue.isOnline) {
+      this.offlineQueue.enqueue(saleRequest);
+      this.toast.warning('Saved offline. Will sync when connection is restored.');
+      this.clearCart();
+      this.saving.set(false);
+      return;
+    }
+
+    try {
+      const result = await this.posService.createSale(saleRequest);
+
+      // Cash drawer webhook (Gap 2)
+      const drawerUrl = this.hardwareSettings?.cashDrawerWebhookUrl;
+      if (drawerUrl) {
+        fetch(drawerUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ receiptNumber: result.receiptNumber, totalAmount: this.grandTotal() }) }).catch(() => {});
+      }
 
       this.success.set(`Sale recorded — receipt ${result.receiptNumber}`);
       this.toast.success('Sale completed!');
@@ -950,13 +1062,25 @@ ${d.notes ? `<div class="dashed"></div><div style="font-size:10.5px;color:#444;p
       this.sessionItems.update(v => v + saleItemCount);
       this.todayItems.update(v => v + saleItemCount);
       this.clearCart();
-      // Restore lastSale after clearCart resets it (clearCart clears success too so we reset)
       this.success.set(`Sale recorded — receipt ${result.receiptNumber}`);
-      if (saleDetail) this.lastSale.set(saleDetail);
+      if (saleDetail) {
+        this.lastSale.set(saleDetail);
+        // Auto-print receipt (Gap 2)
+        if (this.hardwareSettings?.printReceiptOnSale) {
+          setTimeout(() => this.printLastReceipt(), 300);
+        }
+      }
       this.posService.getProducts().then(p => this.products.set(p)).catch(() => {});
       this.posService.getCustomers().then(c => this.customers.set(c)).catch(() => {});
-    } catch {
-      this.error.set('Could not record sale. Please try again.');
+    } catch (err: unknown) {
+      const isNetworkError = !navigator.onLine || (err as any)?.status === 0;
+      if (isNetworkError) {
+        this.offlineQueue.enqueue(saleRequest);
+        this.toast.warning('Saved offline. Will sync when connection is restored.');
+        this.clearCart();
+      } else {
+        this.error.set('Could not record sale. Please try again.');
+      }
     } finally {
       this.saving.set(false);
     }

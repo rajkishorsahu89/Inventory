@@ -13,7 +13,7 @@ import { ModalComponent } from '../../shared/components/modal.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { ToastService } from '../../core/toast/toast.service';
-import { ProductionService, WorkOrder, WorkOrderLine, Bom } from './production.service';
+import { ProductionService, WorkOrder, WorkOrderLine, WorkOrderOperation, WorkCenter, Bom, RecordScrapRequest } from './production.service';
 import { InventoryService, Product } from '../inventory/inventory.service';
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
@@ -49,7 +49,33 @@ export class ProductionWorkOrdersComponent implements OnInit {
   completingId = signal<string | null>(null);
   completingActualQty = 0;
 
-  form = { bomId: '', plannedQty: 1, plannedStartDate: '', plannedEndDate: '', notes: '', priority: 'Normal' };
+  form = { bomId: '', plannedQty: 1, plannedStartDate: '', plannedEndDate: '', notes: '', priority: 'Normal', isSubcontracted: false, subcontractorName: '', subcontractPORef: '' };
+
+  // Work Centers (for operation form)
+  workCenters = signal<WorkCenter[]>([]);
+
+  // Progress update
+  progressWo = signal<WorkOrder | null>(null);
+  progressValue = 0;
+  showProgressModal = signal(false);
+
+  // Operations
+  showOpsModal = signal(false);
+  opsWo = signal<WorkOrder | null>(null);
+  opForm = { workCenterId: '', operationName: '', plannedDurationHrs: 1, sequence: 1 };
+  savingOp = signal(false);
+  deletingOpId = signal<string | null>(null);
+
+  // Scrap / Rework
+  showScrapModal = signal(false);
+  scrapWo = signal<WorkOrder | null>(null);
+  scrapForm: RecordScrapRequest = { productId: '', productName: '', qty: 1, reason: '', isRework: false };
+  savingScrap = signal(false);
+
+  workCenterOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Select work center' },
+    ...this.workCenters().filter(w => w.isActive).map(w => ({ value: w.id, label: w.name })),
+  ]);
 
   bomOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'Select BOM' },
@@ -204,19 +230,21 @@ export class ProductionWorkOrdersComponent implements OnInit {
   }
 
   async ngOnInit() {
-    const [workOrders, boms, products] = await Promise.all([
+    const [workOrders, boms, products, wcs] = await Promise.all([
       this.service.getWorkOrders(),
       this.service.getBoms(),
       this.inventoryService.getAll(),
+      this.service.getWorkCenters().catch(() => [] as WorkCenter[]),
     ]);
     this.workOrders.set(workOrders);
     this.boms.set(boms);
     this.products.set(products);
+    this.workCenters.set(wcs);
     this.loading.set(false);
   }
 
   openCreate() {
-    this.form = { bomId: '', plannedQty: 1, plannedStartDate: '', plannedEndDate: '', notes: '', priority: 'Normal' };
+    this.form = { bomId: '', plannedQty: 1, plannedStartDate: '', plannedEndDate: '', notes: '', priority: 'Normal', isSubcontracted: false, subcontractorName: '', subcontractPORef: '' };
     this.modalError.set('');
     this.showModal.set(true);
   }
@@ -234,6 +262,9 @@ export class ProductionWorkOrdersComponent implements OnInit {
         plannedEndDate: this.form.plannedEndDate,
         notes: this.form.notes || null,
         priority: this.form.priority,
+        isSubcontracted: this.form.isSubcontracted,
+        subcontractorName: this.form.isSubcontracted ? (this.form.subcontractorName || null) : null,
+        subcontractPORef: this.form.isSubcontracted ? (this.form.subcontractPORef || null) : null,
       });
       this.workOrders.set(await this.service.getWorkOrders());
       this.showModal.set(false);
@@ -302,6 +333,91 @@ export class ProductionWorkOrdersComponent implements OnInit {
 
   toggleExpand(id: string) {
     this.expandedId.set(this.expandedId() === id ? null : id);
+  }
+
+  // Progress
+  openProgress(wo: WorkOrder) {
+    this.progressWo.set(wo);
+    this.progressValue = wo.progressPct ?? 0;
+    this.showProgressModal.set(true);
+  }
+
+  async saveProgress() {
+    const wo = this.progressWo();
+    if (!wo) return;
+    this.saving.set(true);
+    try {
+      await this.service.updateWorkOrderProgress(wo.id, this.progressValue);
+      this.workOrders.set(await this.service.getWorkOrders());
+      this.showProgressModal.set(false);
+      this.toast.success('Progress updated.');
+    } catch { this.toast.error('Failed to update progress.'); }
+    finally { this.saving.set(false); }
+  }
+
+  // Operations
+  openOps(wo: WorkOrder) {
+    this.opsWo.set(wo);
+    this.opForm = { workCenterId: '', operationName: '', plannedDurationHrs: 1, sequence: (wo.operations?.length ?? 0) + 1 };
+    this.showOpsModal.set(true);
+  }
+
+  async saveOp() {
+    const wo = this.opsWo();
+    if (!wo || !this.opForm.workCenterId || !this.opForm.operationName) return;
+    this.savingOp.set(true);
+    try {
+      await this.service.addOperation(wo.id, {
+        workCenterId: this.opForm.workCenterId,
+        operationName: this.opForm.operationName,
+        plannedDurationHrs: this.opForm.plannedDurationHrs,
+        sequence: this.opForm.sequence,
+      });
+      this.workOrders.set(await this.service.getWorkOrders());
+      const updated = this.workOrders().find(w => w.id === wo.id);
+      if (updated) this.opsWo.set(updated);
+      this.opForm = { workCenterId: '', operationName: '', plannedDurationHrs: 1, sequence: (updated?.operations?.length ?? 0) + 1 };
+      this.toast.success('Operation added.');
+    } catch { this.toast.error('Failed to add operation.'); }
+    finally { this.savingOp.set(false); }
+  }
+
+  async deleteOp(wo: WorkOrder, opId: string) {
+    this.deletingOpId.set(opId);
+    try {
+      await this.service.deleteOperation(wo.id, opId);
+      this.workOrders.set(await this.service.getWorkOrders());
+      const updated = this.workOrders().find(w => w.id === wo.id);
+      if (updated) this.opsWo.set(updated);
+      this.toast.success('Operation removed.');
+    } catch { this.toast.error('Failed to delete operation.'); }
+    finally { this.deletingOpId.set(null); }
+  }
+
+  // Scrap
+  openScrap(wo: WorkOrder) {
+    this.scrapWo.set(wo);
+    this.scrapForm = { productId: '', productName: '', qty: 1, reason: '', isRework: false };
+    this.showScrapModal.set(true);
+  }
+
+  async saveScrap() {
+    const wo = this.scrapWo();
+    if (!wo || !this.scrapForm.productName || !this.scrapForm.reason) return;
+    this.savingScrap.set(true);
+    try {
+      await this.service.recordScrap(wo.id, { ...this.scrapForm });
+      this.workOrders.set(await this.service.getWorkOrders());
+      this.showScrapModal.set(false);
+      this.toast.success('Scrap/Rework recorded.');
+    } catch { this.toast.error('Failed to record scrap.'); }
+    finally { this.savingScrap.set(false); }
+  }
+
+  opStatusTone(status: string): BadgeTone {
+    if (status === 'Completed') return 'success';
+    if (status === 'InProgress') return 'primary';
+    return 'neutral';
   }
 
   exportCsv(): void {

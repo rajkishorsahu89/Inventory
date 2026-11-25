@@ -102,21 +102,35 @@ public class PosService : IPosService
     {
         var sale = await _db.Sales.AsNoTracking().Include(s => s.Lines)
             .SingleOrDefaultAsync(s => s.Id == id, ct);
-        return sale is null ? null : ToDetailDto(sale);
+        if (sale is null) return null;
+        var payments = await _db.SalePayments.AsNoTracking()
+            .Where(p => p.SaleId == id)
+            .Select(p => new PosSalePaymentDto(p.Method, p.Amount))
+            .ToListAsync(ct);
+        return ToDetailDto(sale, payments.Count > 0 ? payments : null);
     }
 
     public async Task<CreateSaleResult> CreateSale(Guid tenantId, CreatePosSaleRequest request, CancellationToken ct)
     {
         var receiptNumber = await GenerateReceiptNumber("POS", ct);
         var subTotal = request.Lines.Sum(l => l.Quantity * l.UnitPrice * (1 - l.DiscountPct / 100m));
+        var paymentMethod = (request.Payments?.Count ?? 0) > 1 ? "Split" : request.PaymentMethod;
         var sale = PosSale.Create(tenantId, receiptNumber, request.SaleDate,
             request.CustomerName, request.CustomerPhone, request.CustomerAddress,
             subTotal, request.DiscountAmount, request.TaxAmount,
-            request.PaymentMethod, request.Notes, request.LoyaltyPointsUsed);
+            paymentMethod, request.Notes, request.LoyaltyPointsUsed);
         foreach (var l in request.Lines)
             sale.AddLine(tenantId, l.ProductCode, l.ProductName, l.Quantity, l.UnitPrice, l.DiscountPct);
         _db.Sales.Add(sale);
         await _db.SaveChangesAsync(ct);
+
+        if (request.Payments is { Count: > 0 })
+        {
+            foreach (var p in request.Payments)
+                _db.SalePayments.Add(new PosSalePayment { TenantId = tenantId, SaleId = sale.Id, Method = p.Method, Amount = p.Amount });
+            await _db.SaveChangesAsync(ct);
+        }
+
         return new CreateSaleResult(sale.Id, sale.ReceiptNumber);
     }
 
@@ -420,9 +434,100 @@ public class PosService : IPosService
         return $"{prefix}/{fyLabel}/{seq:D5}";
     }
 
-    private static PosSaleDetailDto ToDetailDto(PosSale s)
+    private static PosSaleDetailDto ToDetailDto(PosSale s, IReadOnlyList<PosSalePaymentDto>? payments = null)
         => new(s.Id, s.ReceiptNumber, s.SaleDate, s.CustomerName, s.CustomerPhone, s.CustomerAddress,
             s.SubTotal, s.DiscountAmount, s.TaxAmount, s.TotalAmount,
             s.PaymentMethod, s.Status, s.Notes, s.CreatedAt,
-            s.Lines.Select(l => new PosSaleLineDto(l.Id, l.ProductCode, l.ProductName, l.Quantity, l.UnitPrice, l.DiscountPct, l.LineTotal)).ToList());
+            s.Lines.Select(l => new PosSaleLineDto(l.Id, l.ProductCode, l.ProductName, l.Quantity, l.UnitPrice, l.DiscountPct, l.LineTotal)).ToList(),
+            payments);
+
+    public async Task<IReadOnlyList<PosDiscountRuleDto>> GetDiscountRules(CancellationToken ct)
+    {
+        return await _db.DiscountRules.AsNoTracking()
+            .OrderBy(r => r.Category)
+            .Select(r => new PosDiscountRuleDto(r.Id, r.Category, r.DiscountPct, r.MinCartValue, r.ValidFrom, r.ValidTo, r.IsActive))
+            .ToListAsync(ct);
+    }
+
+    public async Task<Guid> CreateDiscountRule(Guid tenantId, SaveDiscountRuleRequest request, CancellationToken ct)
+    {
+        var rule = new PosDiscountRule
+        {
+            TenantId = tenantId,
+            Category = request.Category,
+            DiscountPct = request.DiscountPct,
+            MinCartValue = request.MinCartValue,
+            ValidFrom = request.ValidFrom,
+            ValidTo = request.ValidTo,
+            IsActive = request.IsActive,
+            CreatedAt = DateTime.UtcNow,
+        };
+        _db.DiscountRules.Add(rule);
+        await _db.SaveChangesAsync(ct);
+        return rule.Id;
+    }
+
+    public async Task UpdateDiscountRule(Guid id, Guid tenantId, SaveDiscountRuleRequest request, CancellationToken ct)
+    {
+        var rule = await _db.DiscountRules.FirstOrDefaultAsync(r => r.Id == id && r.TenantId == tenantId, ct)
+                   ?? throw new InvalidOperationException("Rule not found");
+        rule.Category = request.Category;
+        rule.DiscountPct = request.DiscountPct;
+        rule.MinCartValue = request.MinCartValue;
+        rule.ValidFrom = request.ValidFrom;
+        rule.ValidTo = request.ValidTo;
+        rule.IsActive = request.IsActive;
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteDiscountRule(Guid id, Guid tenantId, CancellationToken ct)
+    {
+        var rule = await _db.DiscountRules.FirstOrDefaultAsync(r => r.Id == id && r.TenantId == tenantId, ct);
+        if (rule is null) return;
+        _db.DiscountRules.Remove(rule);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<PosDiscountRuleDto>> GetApplicableDiscounts(Guid tenantId, string[] categories, decimal cartValue, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        return await _db.DiscountRules.AsNoTracking()
+            .Where(r => r.TenantId == tenantId && r.IsActive
+                        && categories.Contains(r.Category)
+                        && (r.MinCartValue == null || cartValue >= r.MinCartValue)
+                        && (r.ValidFrom == null || r.ValidFrom <= now)
+                        && (r.ValidTo == null || r.ValidTo >= now))
+            .Select(r => new PosDiscountRuleDto(r.Id, r.Category, r.DiscountPct, r.MinCartValue, r.ValidFrom, r.ValidTo, r.IsActive))
+            .ToListAsync(ct);
+    }
+
+    public async Task<PosHardwareSettingsDto> GetHardwareSettings(Guid tenantId, CancellationToken ct)
+    {
+        var s = await _db.HardwareSettings.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.TenantId == tenantId, ct);
+        if (s is null) return new PosHardwareSettingsDto(null, null, false);
+        return new PosHardwareSettingsDto(s.CashDrawerWebhookUrl, s.ReceiptPrinterWebhookUrl, s.PrintReceiptOnSale);
+    }
+
+    public async Task SaveHardwareSettings(Guid tenantId, SaveHardwareSettingsRequest request, CancellationToken ct)
+    {
+        var existing = await _db.HardwareSettings.FirstOrDefaultAsync(x => x.TenantId == tenantId, ct);
+        if (existing is null)
+        {
+            _db.HardwareSettings.Add(new PosHardwareSettings
+            {
+                TenantId = tenantId,
+                CashDrawerWebhookUrl = request.CashDrawerWebhookUrl,
+                ReceiptPrinterWebhookUrl = request.ReceiptPrinterWebhookUrl,
+                PrintReceiptOnSale = request.PrintReceiptOnSale,
+            });
+        }
+        else
+        {
+            existing.CashDrawerWebhookUrl = request.CashDrawerWebhookUrl;
+            existing.ReceiptPrinterWebhookUrl = request.ReceiptPrinterWebhookUrl;
+            existing.PrintReceiptOnSale = request.PrintReceiptOnSale;
+        }
+        await _db.SaveChangesAsync(ct);
+    }
 }

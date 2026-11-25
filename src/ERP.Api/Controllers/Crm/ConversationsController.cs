@@ -275,8 +275,9 @@ public class WhatsAppTemplatesController : ControllerBase
 
     [HttpGet]
     [RequirePermission("Lead.View")]
-    public async Task<ActionResult<IReadOnlyList<ERP.Modules.Crm.Application.WhatsAppTemplates.WhatsAppTemplateDto>>> GetAll(CancellationToken ct)
-        => Ok(await _mediator.Send(new GetWhatsAppTemplatesQuery(), ct));
+    public async Task<ActionResult<IReadOnlyList<ERP.Modules.Crm.Application.WhatsAppTemplates.WhatsAppTemplateDto>>> GetAll(
+        [FromQuery] string? channel, CancellationToken ct)
+        => Ok(await _mediator.Send(new GetWhatsAppTemplatesQuery(channel), ct));
 
     [HttpPost]
     [RequirePermission("Lead.Manage")]
@@ -284,7 +285,7 @@ public class WhatsAppTemplatesController : ControllerBase
         [FromBody] SaveTemplateRequest req, CancellationToken ct)
     {
         var result = await _mediator.Send(new SaveWhatsAppTemplateCommand(
-            req.Id, req.Name, req.Language, req.Category, req.BodyText, req.IsActive), ct);
+            req.Id, req.Channel ?? "WhatsApp", req.Name, req.Language, req.Category, req.BodyText, req.IsActive), ct);
         return Ok(result);
     }
 
@@ -298,9 +299,10 @@ public class WhatsAppTemplatesController : ControllerBase
 
     [HttpPost("sync")]
     [RequirePermission("Lead.Manage")]
-    public async Task<ActionResult<SyncWhatsAppTemplatesResult>> Sync(CancellationToken ct)
+    public async Task<ActionResult<SyncWhatsAppTemplatesResult>> Sync(
+        [FromQuery] string channel = "WhatsApp", CancellationToken ct = default)
     {
-        var result = await _mediator.Send(new SyncWhatsAppTemplatesCommand(), ct);
+        var result = await _mediator.Send(new SyncWhatsAppTemplatesCommand(channel), ct);
         return Ok(result);
     }
 }
@@ -555,8 +557,9 @@ public class InboxWebhooksController : ControllerBase
                     foreach (var status in val.Statuses)
                     {
                         if (status.Id is null || status.Status is null) continue;
+                        var errorCode = status.Errors?.FirstOrDefault()?.Code;
                         await _mediator.Send(
-                            new UpdateDeliveryStatusCommand(status.Id, status.Status),
+                            new UpdateDeliveryStatusCommand(status.Id, status.Status, errorCode),
                             ct);
                     }
                 }
@@ -609,7 +612,9 @@ public class InboxWebhooksController : ControllerBase
             foreach (var ev in entry.Messaging ?? [])
             {
                 if (ev.Message?.Text is null) continue;
-                var senderId = ev.Sender?.Id ?? "unknown";
+                var senderId = ev.Sender?.Id;
+                // Skip messages with no valid sender PSID — can't reply without it
+                if (string.IsNullOrWhiteSpace(senderId)) continue;
                 await _mediator.Send(
                     new RecordInboundMessageCommand(Channel.Instagram, senderId, senderId, ev.Message.Text),
                     ct);
@@ -702,6 +707,7 @@ public record UpsertLabelRequest(Guid? Id, string Name, string Color);
 
 public record SaveTemplateRequest(
     Guid? Id,
+    string? Channel,
     string Name,
     string Language,
     string Category,
@@ -802,6 +808,12 @@ public class WhatsAppStatus
     public string? Id { get; set; }
     public string? Status { get; set; }
     [JsonPropertyName("recipient_id")] public string? RecipientId { get; set; }
+    public List<WhatsAppStatusError>? Errors { get; set; }
+}
+
+public class WhatsAppStatusError
+{
+    public int Code { get; set; }
 }
 
 public class WhatsAppText { public string? Body { get; set; } }
