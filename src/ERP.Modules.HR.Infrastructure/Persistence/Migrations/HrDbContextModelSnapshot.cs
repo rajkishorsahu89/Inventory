@@ -146,6 +146,9 @@ namespace ERP.Modules.HR.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("CurrentEmployeeId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("AcknowledgedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset?>("IssuedAt")
                         .HasColumnType("datetimeoffset");
 

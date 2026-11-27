@@ -1,0 +1,92 @@
+<div class="space-y-6">
+  <app-page-header title="My Onboarding" subtitle="Complete your onboarding tasks to get started." />
+
+  @if (loading()) {
+    <app-skeleton [rows]="4" />
+  } @else {
+    @if (tasks().length > 0) {
+      <div class="grid gap-4 sm:grid-cols-3">
+        <app-stat-card label="Total tasks" [value]="tasks().length" icon="clipboard-list" tone="primary" />
+        <app-stat-card label="Completed" [value]="completed().length" icon="check-circle" tone="success" />
+        <app-stat-card label="Remaining" [value]="pending().length" icon="clock" tone="warning" />
+      </div>
+
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden p-5">
+        <div class="mb-3 flex items-center justify-between">
+          <p class="text-[13px] font-medium text-fg">Overall progress</p>
+          <span class="text-[13px] font-semibold text-fg">{{ progressPct() }}%</span>
+        </div>
+        <div class="h-2.5 overflow-hidden rounded-full bg-surface-hover">
+          <div class="h-full rounded-full bg-primary transition-all duration-500" [style.width.%]="progressPct()"></div>
+        </div>
+      </div>
+    }
+
+    @if (pending().length > 0) {
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+        <div class="border-b border-border px-5 py-4">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Pending tasks</h2>
+        </div>
+        <div class="divide-y divide-border">
+          @for (task of pending(); track task.id) {
+            <div class="flex items-center justify-between gap-4 px-5 py-3.5">
+              <div class="flex min-w-0 items-center gap-3">
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning-bg text-warning" [title]="task.category">
+                  <app-icon name="clock" [size]="4.5" />
+                </span>
+                <div class="min-w-0">
+                  <p class="truncate text-[13px] font-medium text-fg">{{ task.title }}</p>
+                  <p class="truncate text-[11px] text-fg-muted">{{ task.category }}</p>
+                  @if (task.dueDate) {
+                    <p class="text-[11px] text-fg-subtle">Due {{ task.dueDate | date: 'mediumDate' }}</p>
+                  }
+                </div>
+              </div>
+              <div class="flex shrink-0 items-center gap-3">
+                <app-badge [tone]="statusTone(task.status)">{{ task.status }}</app-badge>
+                <app-button
+                  variant="secondary"
+                  [loading]="completingId() === task.id"
+                  (click)="complete(task)"
+                >
+                  <app-icon name="check" [size]="3.5" />
+                  Mark done
+                </app-button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (completed().length > 0) {
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+        <div class="border-b border-border px-5 py-4">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Completed</h2>
+        </div>
+        <div class="divide-y divide-border">
+          @for (task of completed(); track task.id) {
+            <div class="flex items-center gap-4 px-5 py-3.5 opacity-70">
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+                <app-icon name="check-circle" [size]="4.5" />
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-[13px] font-medium text-fg line-through decoration-fg-subtle/50">{{ task.title }}</p>
+                @if (task.completedAt) {
+                  <p class="text-[11px] text-fg-muted">Completed {{ task.completedAt | date: 'mediumDate' }}</p>
+                }
+              </div>
+              <app-badge tone="success">Done</app-badge>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (tasks().length === 0) {
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+        <app-empty-state icon="clipboard-list" title="No onboarding tasks" description="Your HR team hasn't assigned any onboarding tasks yet." />
+      </div>
+    }
+  }
+</div>

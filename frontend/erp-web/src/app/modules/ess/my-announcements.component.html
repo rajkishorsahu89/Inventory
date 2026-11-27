@@ -1,0 +1,57 @@
+<div class="space-y-6">
+  <app-page-header title="Announcements" subtitle="Company-wide news and notices from your organisation." />
+
+  @if (loading()) {
+    <app-skeleton [rows]="4" />
+  } @else {
+    <app-table-toolbar searchPlaceholder="Search announcements…" [(searchValue)]="search" />
+
+    @if (filtered().length === 0) {
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+        <app-empty-state icon="inbox" title="No announcements" description="When your organisation publishes something it will appear here." />
+      </div>
+    } @else {
+      <div class="space-y-3">
+        @for (a of filtered(); track a.id) {
+          <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+            <button
+              type="button"
+              (click)="toggle(a.id)"
+              class="flex w-full items-start gap-4 px-5 py-4 text-left hover:bg-surface-hover"
+            >
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary mt-0.5">
+                <app-icon name="inbox" [size]="4.5" />
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-start justify-between gap-3">
+                  <p class="text-[13px] font-semibold text-fg">{{ a.title }}</p>
+                  <div class="flex shrink-0 items-center gap-2">
+                    @if (isExpired(a)) {
+                      <span class="rounded-full bg-fg-subtle/15 px-2 py-0.5 text-[10px] font-medium text-fg-subtle">Expired</span>
+                    }
+                    <app-icon [name]="expandedId() === a.id ? 'chevron-up' : 'chevron-down'" [size]="4" class="text-fg-subtle" />
+                  </div>
+                </div>
+                <p class="mt-0.5 text-[11px] text-fg-muted">
+                  {{ a.publishedAt | date: 'MMMM d, y' }}
+                  @if (a.expiresOn) {
+                    · expires {{ a.expiresOn | date: 'mediumDate' }}
+                  }
+                </p>
+                @if (expandedId() !== a.id) {
+                  <p class="mt-1.5 line-clamp-2 text-[13px] text-fg-muted">{{ a.body }}</p>
+                }
+              </div>
+            </button>
+
+            @if (expandedId() === a.id) {
+              <div class="border-t border-border px-5 py-4">
+                <p class="whitespace-pre-wrap text-[13px] leading-relaxed text-fg-muted">{{ a.body }}</p>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

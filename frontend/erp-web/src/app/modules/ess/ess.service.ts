@@ -355,6 +355,28 @@ export interface RaiseCaseRequest {
   relatedParty: string | null;
 }
 
+export interface OnboardingTask {
+  id: string;
+  employeeId: string;
+  title: string;
+  category: string;
+  status: string;
+  dueDate: string | null;
+  completedAt: string | null;
+  createdAt: string;
+}
+
+export interface TeamMember {
+  id: string;
+  employeeCode: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  designationName: string | null;
+  departmentName: string | null;
+  status: string;
+}
+
 export interface Goal {
   id: string;
   employeeId: string;
@@ -673,6 +695,22 @@ export class EssService {
 
   getMyAssets(): Promise<Asset[]> {
     return firstValueFrom(this.http.get<Asset[]>(`${this.baseUrl}/assets`));
+  }
+
+  acknowledgeAsset(assetId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/assets/${assetId}/acknowledge`, {}));
+  }
+
+  getMyOnboardingTasks(): Promise<OnboardingTask[]> {
+    return firstValueFrom(this.http.get<OnboardingTask[]>(`${this.baseUrl}/onboarding-tasks`));
+  }
+
+  completeOnboardingTask(taskId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/onboarding-tasks/${taskId}/complete`, {}));
+  }
+
+  getMyTeamMembers(): Promise<TeamMember[]> {
+    return firstValueFrom(this.http.get<TeamMember[]>(`${this.baseUrl}/team-members`));
   }
 
   getMySkills(): Promise<EmployeeSkill[]> {

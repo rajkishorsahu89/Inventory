@@ -11,7 +11,9 @@ using ERP.Modules.HR.Application.Attendance.CheckIn;
 using ERP.Modules.HR.Application.Attendance.CheckOut;
 using ERP.Modules.HR.Application.Attendance.GetAttendanceForEmployee;
 using ERP.Modules.HR.Application.Assets;
+using ERP.Modules.HR.Application.Assets.AcknowledgeAsset;
 using ERP.Modules.HR.Application.Assets.GetAssetsForEmployee;
+using ERP.Modules.HR.Application.Onboarding;
 using ERP.Modules.HR.Application.Certifications;
 using ERP.Modules.HR.Application.Certifications.AddCertification;
 using ERP.Modules.HR.Application.Certifications.DeleteCertification;
@@ -746,6 +748,58 @@ public class EssController : ControllerBase
     {
         var me = await ResolveMe(cancellationToken);
         return Ok(await _mediator.Send(new GetAssetsForEmployeeQuery(me.Id), cancellationToken));
+    }
+
+    [HttpPost("assets/{assetId:guid}/acknowledge")]
+    [RequirePermission("ESS.View")]
+    public async Task<IActionResult> AcknowledgeAsset(Guid assetId, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        await _mediator.Send(new AcknowledgeAssetCommand(assetId, me.Id), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("onboarding-tasks")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<IReadOnlyList<OnboardingTaskDto>>> GetMyOnboardingTasks(
+        [FromServices] IOnboardingTaskReadService readService,
+        CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        return Ok(await readService.GetForEmployee(me.Id, cancellationToken));
+    }
+
+    [HttpPost("onboarding-tasks/{taskId:guid}/complete")]
+    [RequirePermission("ESS.View")]
+    public async Task<IActionResult> CompleteMyOnboardingTask(Guid taskId, CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        await _mediator.Send(new CompleteOnboardingTaskCommand(me.Id, taskId), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("team-members")]
+    [RequirePermission("ESS.View")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeDto>>> GetMyTeamMembers(
+        [FromServices] IEmployeeReadService employeeReadService,
+        CancellationToken cancellationToken)
+    {
+        var me = await ResolveMe(cancellationToken);
+        // If the caller is a manager, return their direct reports.
+        // Also return colleagues (same department, same manager).
+        var sameManager = me.ManagerId.HasValue
+            ? await employeeReadService.GetByManagerId(me.ManagerId.Value, cancellationToken)
+            : new List<EmployeeDto>();
+
+        var myDirectReports = await employeeReadService.GetByManagerId(me.Id, cancellationToken);
+
+        var combined = sameManager.Concat(myDirectReports)
+            .DistinctBy(e => e.Id)
+            .Where(e => e.Id != me.Id)
+            .OrderBy(e => e.FirstName)
+            .ToList();
+
+        return Ok(combined);
     }
 
     [HttpGet("skills")]

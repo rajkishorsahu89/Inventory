@@ -18,6 +18,7 @@ public class Asset : Entity
     public AssetStatus Status { get; private set; }
     public Guid? CurrentEmployeeId { get; private set; }
     public DateTimeOffset? IssuedAt { get; private set; }
+    public DateTimeOffset? AcknowledgedAt { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
     private Asset()
@@ -55,6 +56,14 @@ public class Asset : Entity
         CurrentEmployeeId = employeeId;
         Status = AssetStatus.Issued;
         IssuedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void Acknowledge(Guid employeeId)
+    {
+        if (Status != AssetStatus.Issued || CurrentEmployeeId != employeeId)
+            throw new DomainException("You can only acknowledge an asset currently issued to you.");
+
+        AcknowledgedAt = DateTimeOffset.UtcNow;
     }
 
     public void Return(AssetCondition conditionOnReturn)

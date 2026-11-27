@@ -36,6 +36,6 @@ public class AssetReadService : IAssetReadService
             a.Id, a.AssetTag, a.Name, a.Category.ToString(), a.SerialNumber, a.Condition.ToString(), a.Status.ToString(),
             a.CurrentEmployeeId,
             a.CurrentEmployeeId is not null && employeeNames.TryGetValue(a.CurrentEmployeeId.Value, out var name) ? name : null,
-            a.IssuedAt, a.CreatedAt)).ToList();
+            a.IssuedAt, a.AcknowledgedAt, a.CreatedAt)).ToList();
     }
 }

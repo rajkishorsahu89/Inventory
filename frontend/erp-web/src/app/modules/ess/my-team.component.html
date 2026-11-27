@@ -1,0 +1,36 @@
+<div class="space-y-6">
+  <app-page-header title="My Team" subtitle="Your colleagues and direct reports." />
+
+  @if (loading()) {
+    <app-skeleton [rows]="5" />
+  } @else {
+    <app-table-toolbar searchPlaceholder="Search by name, role, department…" [(searchValue)]="search" />
+
+    @if (filtered().length === 0) {
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+        @if (members().length === 0) {
+          <app-empty-state icon="users" title="No team members" description="Colleagues and direct reports will appear here once you are assigned to a manager or manage someone." />
+        } @else {
+          <app-empty-state icon="search" title="No matches" description="Try a different search term." />
+        }
+      </div>
+    } @else {
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+        <div class="grid divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-3">
+          @for (m of filtered(); track m.id) {
+            <div class="flex items-center gap-3 p-4">
+              <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-[13px] font-semibold text-white">
+                {{ initials(m) }}
+              </span>
+              <div class="min-w-0">
+                <p class="truncate text-[13px] font-medium text-fg">{{ m.firstName }} {{ m.lastName }}</p>
+                <p class="truncate text-[11px] text-fg-muted">{{ m.designationName ?? '—' }}</p>
+                <p class="truncate text-[11px] text-fg-subtle">{{ m.departmentName ?? '' }}</p>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+</div>

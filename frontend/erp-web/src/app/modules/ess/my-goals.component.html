@@ -1,0 +1,199 @@
+<div class="space-y-6">
+  <app-page-header title="My Goals" subtitle="Set and track personal goals independent of your review cycle.">
+    <app-button (click)="openCreate()">
+      <app-icon name="plus" [size]="4" />
+      New goal
+    </app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <app-skeleton [rows]="4" />
+  } @else {
+    @if (goals().length > 0) {
+      <div class="grid gap-4 sm:grid-cols-3">
+        <app-stat-card label="Active" [value]="activeGoals().length" icon="target" tone="primary" />
+        <app-stat-card label="Completed" [value]="completedGoals().length" icon="check-circle" tone="success" />
+        <app-stat-card label="Cancelled" [value]="cancelledGoals().length" icon="x-circle" tone="warning" />
+      </div>
+    }
+
+    @if (activeGoals().length > 0) {
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+        <div class="border-b border-border px-5 py-4">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Active goals</h2>
+        </div>
+        <div class="divide-y divide-border">
+          @for (g of activeGoals(); track g.id) {
+            <div class="px-5 py-4">
+              <div class="mb-3 flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-[13px] font-semibold text-fg">{{ g.title }}</p>
+                  @if (g.description) {
+                    <p class="mt-0.5 text-[11px] text-fg-muted">{{ g.description }}</p>
+                  }
+                  @if (g.dueDate) {
+                    <p class="mt-0.5 text-[11px] text-fg-subtle">Due {{ g.dueDate | date: 'mediumDate' }}</p>
+                  }
+                </div>
+                <div class="flex shrink-0 items-center gap-2">
+                  <app-badge [tone]="statusTone(g.status)">{{ g.status }}</app-badge>
+                  <button
+                    type="button"
+                    [disabled]="cancellingId() === g.id"
+                    (click)="cancel(g)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger disabled:opacity-40"
+                    title="Cancel goal"
+                  >
+                    <app-icon name="x" [size]="3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <div class="relative flex-1">
+                  <div class="h-2.5 overflow-hidden rounded-full bg-surface-hover">
+                    <div class="h-full rounded-full bg-primary transition-all duration-300" [style.width.%]="g.progressPercent"></div>
+                  </div>
+                </div>
+                <span class="w-9 text-right text-[11px] font-semibold text-fg-muted">{{ g.progressPercent }}%</span>
+                <button
+                  type="button"
+                  (click)="openProgress(g)"
+                  class="rounded-[5px] border border-border px-2.5 py-1 text-[11px] font-medium text-fg-muted hover:border-primary hover:bg-primary-bg hover:text-primary"
+                >
+                  Update
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (completedGoals().length > 0) {
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+        <div class="border-b border-border px-5 py-4">
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Completed</h2>
+        </div>
+        <div class="divide-y divide-border">
+          @for (g of completedGoals(); track g.id) {
+            <div class="flex items-center gap-4 px-5 py-3.5 opacity-75">
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-success-bg text-success">
+                <app-icon name="check-circle" [size]="4.5" />
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-[13px] font-medium text-fg">{{ g.title }}</p>
+                @if (g.dueDate) {
+                  <p class="text-[11px] text-fg-subtle">Due {{ g.dueDate | date: 'mediumDate' }}</p>
+                }
+              </div>
+              <app-badge tone="success">Completed</app-badge>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (goals().length === 0) {
+      <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+        <app-empty-state icon="target" title="No goals yet" description="Set a goal to start tracking your personal progress.">
+          <app-button (click)="openCreate()">
+            <app-icon name="plus" [size]="4" />
+            New goal
+          </app-button>
+        </app-empty-state>
+      </div>
+    }
+  }
+</div>
+
+@if (showForm()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="showForm.set(false)">
+    <div class="w-full max-w-md rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="flex items-center gap-3 border-b border-border px-6 py-4">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
+          <app-icon name="target" [size]="4.5" />
+        </span>
+        <div>
+          <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">New goal</h2>
+          <p class="text-[11px] text-fg-muted">Track something you're working toward.</p>
+        </div>
+      </div>
+
+      <div class="grid gap-4 p-6">
+        <div>
+          <label class="mb-1.5 block text-[13px] font-medium text-fg">Title <span class="text-danger">*</span></label>
+          <input
+            type="text"
+            [value]="form().title"
+            (input)="form.update(f => ({ ...f, title: $any($event.target).value }))"
+            placeholder="e.g. Complete advanced certification"
+            class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+        </div>
+        <div>
+          <label class="mb-1.5 block text-[13px] font-medium text-fg">Description</label>
+          <textarea
+            [value]="form().description"
+            (input)="form.update(f => ({ ...f, description: $any($event.target).value }))"
+            rows="2"
+            placeholder="Optional detail or success criteria"
+            class="w-full rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+          ></textarea>
+        </div>
+        <div>
+          <label class="mb-1.5 block text-[13px] font-medium text-fg">Due date (optional)</label>
+          <input
+            type="date"
+            [value]="form().dueDate"
+            [min]="todayIso"
+            (input)="form.update(f => ({ ...f, dueDate: $any($event.target).value }))"
+            class="rounded-xl border border-transparent bg-surface-hover px-3 py-2 text-[13px] text-fg focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+        </div>
+        @if (formError()) {
+          <p class="text-[13px] text-danger">{{ formError() }}</p>
+        }
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="showForm.set(false)">Cancel</app-button>
+        <app-button [loading]="saving()" [disabled]="!form().title.trim()" (click)="save()">Save goal</app-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showProgressModal()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-sm" (click)="showProgressModal.set(false)">
+    <div class="w-full max-w-sm rounded-[5px] bg-surface shadow-[var(--shadow-raised)]" (click)="$event.stopPropagation()">
+      <div class="border-b border-border px-6 py-4">
+        <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Update progress</h2>
+        <p class="mt-0.5 truncate text-[13px] font-medium text-fg">{{ selectedGoal()?.title }}</p>
+      </div>
+
+      <div class="p-6">
+        <div class="flex items-center gap-4">
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="5"
+            [value]="progressDraft()"
+            (input)="progressDraft.set($any($event.target).valueAsNumber)"
+            class="flex-1 cursor-pointer accent-primary"
+          />
+          <span class="w-10 text-right text-[15px] font-bold text-fg">{{ progressDraft() }}%</span>
+        </div>
+        <div class="mt-3 h-2.5 overflow-hidden rounded-full bg-surface-hover">
+          <div class="h-full rounded-full bg-primary transition-all duration-200" [style.width.%]="progressDraft()"></div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <app-button variant="secondary" (click)="showProgressModal.set(false)">Cancel</app-button>
+        <app-button [loading]="updatingProgress()" (click)="updateProgress()">Save</app-button>
+      </div>
+    </div>
+  </div>
+}

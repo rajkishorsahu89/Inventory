@@ -11,4 +11,5 @@ public record AssetDto(
     Guid? CurrentEmployeeId,
     string? CurrentEmployeeName,
     DateTimeOffset? IssuedAt,
+    DateTimeOffset? AcknowledgedAt,
     DateTimeOffset CreatedAt);

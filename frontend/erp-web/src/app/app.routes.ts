@@ -298,6 +298,26 @@ export const routes: Routes = [
         loadComponent: () => import('./modules/ess/my-reimbursements.component').then((m) => m.MyReimbursementsComponent),
       },
       {
+        path: 'my-expense-claims',
+        loadComponent: () => import('./modules/ess/my-expense-claims.component').then((m) => m.MyExpenseClaimsComponent),
+      },
+      {
+        path: 'my-announcements',
+        loadComponent: () => import('./modules/ess/my-announcements.component').then((m) => m.MyAnnouncementsComponent),
+      },
+      {
+        path: 'my-onboarding',
+        loadComponent: () => import('./modules/ess/my-onboarding.component').then((m) => m.MyOnboardingComponent),
+      },
+      {
+        path: 'my-team',
+        loadComponent: () => import('./modules/ess/my-team.component').then((m) => m.MyTeamComponent),
+      },
+      {
+        path: 'my-goals',
+        loadComponent: () => import('./modules/ess/my-goals.component').then((m) => m.MyGoalsComponent),
+      },
+      {
         path: 'my-insurance',
         loadComponent: () => import('./modules/ess/my-insurance.component').then((m) => m.MyInsuranceComponent),
       },
