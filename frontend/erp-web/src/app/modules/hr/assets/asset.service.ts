@@ -14,6 +14,7 @@ export interface Asset {
   currentEmployeeId: string | null;
   currentEmployeeName: string | null;
   issuedAt: string | null;
+  acknowledgedAt: string | null;
   createdAt: string;
 }
 

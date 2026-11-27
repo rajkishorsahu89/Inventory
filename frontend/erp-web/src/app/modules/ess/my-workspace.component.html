@@ -230,10 +230,24 @@
                     <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-bg text-primary">
                       <app-icon name="briefcase" [size]="4" />
                     </span>
-                    <div>
-                      <p class="text-[13px] font-medium text-fg">{{ asset.name }} <span class="text-fg-subtle">· {{ asset.assetTag }}</span></p>
-                      <p class="text-[11px] text-fg-muted">{{ asset.category }} · issued {{ asset.issuedAt | date: 'mediumDate' }}</p>
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate text-[13px] font-medium text-fg">{{ asset.name }} <span class="text-fg-subtle">· {{ asset.assetTag }}</span></p>
+                      <p class="truncate text-[11px] text-fg-muted">{{ asset.category }} · issued {{ asset.issuedAt | date: 'mediumDate' }}</p>
                     </div>
+                    @if (!asset.acknowledgedAt) {
+                      <app-button
+                        variant="secondary"
+                        [loading]="acknowledgingAssetId() === asset.id"
+                        (click)="acknowledgeAsset(asset)"
+                      >
+                        Acknowledge
+                      </app-button>
+                    } @else {
+                      <span class="flex items-center gap-1 text-[11px] text-success">
+                        <app-icon name="check-circle" [size]="3.5" />
+                        Acknowledged
+                      </span>
+                    }
                   </div>
                 }
               </div>

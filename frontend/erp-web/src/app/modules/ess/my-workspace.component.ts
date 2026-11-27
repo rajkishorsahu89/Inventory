@@ -179,6 +179,7 @@ export class MyWorkspaceComponent implements OnInit {
   selectedReview = signal<Review | null>(null);
 
   assets = signal<Asset[]>([]);
+  acknowledgingAssetId = signal<string | null>(null);
 
   skills = signal<EmployeeSkill[]>([]);
   masterSkills = signal<Skill[]>([]);
@@ -523,6 +524,19 @@ export class MyWorkspaceComponent implements OnInit {
 
   private async refreshAssets(): Promise<void> {
     this.assets.set(await this.ess.getMyAssets());
+  }
+
+  async acknowledgeAsset(asset: Asset): Promise<void> {
+    this.acknowledgingAssetId.set(asset.id);
+    try {
+      await this.ess.acknowledgeAsset(asset.id);
+      await this.refreshAssets();
+      this.toast.success('Asset acknowledged.');
+    } catch {
+      this.toast.error('Could not acknowledge asset.');
+    } finally {
+      this.acknowledgingAssetId.set(null);
+    }
   }
 
   private async refreshSkills(): Promise<void> {
