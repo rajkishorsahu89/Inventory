@@ -1,0 +1,186 @@
+<div class="space-y-6">
+  <app-page-header title="AQL Sampling Plans" subtitle="Define acceptance quality limit plans for incoming inspections">
+    <app-button (click)="openCreate()">
+      <app-icon name="plus" [size]="3.5" />
+      New Plan
+    </app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="space-y-3">@for (_ of [1,2,3]; track $index) { <app-skeleton height="80px" /> }</div>
+  } @else if (plans().length === 0) {
+    <app-empty-state icon="list" title="No AQL plans" description="Create a sampling plan to standardise your acceptance quality limits." />
+  } @else {
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+      <table class="w-full text-[13px]">
+        <thead>
+          <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+            <th class="px-4 py-3 text-left">Plan Name</th>
+            <th class="px-4 py-3 text-left">Level</th>
+            <th class="px-4 py-3 text-left">Bands</th>
+            <th class="px-4 py-3 text-left">Lot Range</th>
+            <th class="px-4 py-3 text-left">Sample Range</th>
+            <th class="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @for (p of plans(); track p.id) {
+            <tr class="hover:bg-surface-hover">
+              <td class="px-4 py-3 font-medium text-fg">{{ p.name }}</td>
+              <td class="px-4 py-3">
+                <span class="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">{{ p.aqlLevel }}</span>
+              </td>
+              <td class="px-4 py-3 text-fg-muted">{{ p.rows.length }}</td>
+              <td class="px-4 py-3 text-fg-muted text-[12px]">
+                @if (p.rows.length > 0) {
+                  {{ p.rows[0].lotSizeMin }} – {{ p.rows[p.rows.length - 1].lotSizeMax }}
+                } @else { — }
+              </td>
+              <td class="px-4 py-3 text-fg-muted text-[12px]">
+                @if (p.rows.length > 0) {
+                  {{ p.rows[0].sampleSize }} – {{ p.rows[p.rows.length - 1].sampleSize }}
+                } @else { — }
+              </td>
+              <td class="px-4 py-3">
+                <div class="flex gap-2 justify-end">
+                  <app-button variant="ghost" (click)="openEvaluator(p)">Evaluate</app-button>
+                  <app-button variant="ghost" (click)="openDelete(p)">Delete</app-button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (showForm()) {
+  <app-modal title="New AQL Sampling Plan" [maxWidth]="'680px'" (close)="showForm.set(false)">
+    <div class="space-y-4">
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Plan Name *</label>
+          <input class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [ngModel]="formName()" (ngModelChange)="formName.set($event)" placeholder="e.g. Standard AQL 2.5" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Inspection Level</label>
+          <select class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [ngModel]="formAqlLevel()" (ngModelChange)="formAqlLevel.set($event)">
+            @for (lvl of aqlLevels; track lvl) { <option [value]="lvl">Level {{ lvl }}</option> }
+          </select>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Lot Size Bands</label>
+          <app-button size="sm" variant="secondary" (click)="addRow()">
+            <app-icon name="plus" [size]="3" /> Add Band
+          </app-button>
+        </div>
+        <div class="overflow-x-auto rounded-[5px] border border-border">
+          <table class="min-w-full text-[12px]">
+            <thead class="bg-surface-hover">
+              <tr>
+                <th class="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Lot Min</th>
+                <th class="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Lot Max</th>
+                <th class="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Sample</th>
+                <th class="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Accept ≤</th>
+                <th class="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Reject ≥</th>
+                <th class="px-3 py-2"></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (row of formRows(); track $index; let i = $index) {
+                <tr>
+                  <td class="px-2 py-1.5"><input type="number" min="1" class="w-20 rounded border border-border bg-surface-hover px-2 py-1 text-[12px] text-fg focus:border-primary focus:outline-none"
+                    [ngModel]="row.lotSizeMin" (ngModelChange)="updateRow(i, 'lotSizeMin', +$event)" /></td>
+                  <td class="px-2 py-1.5"><input type="number" min="1" class="w-20 rounded border border-border bg-surface-hover px-2 py-1 text-[12px] text-fg focus:border-primary focus:outline-none"
+                    [ngModel]="row.lotSizeMax" (ngModelChange)="updateRow(i, 'lotSizeMax', +$event)" /></td>
+                  <td class="px-2 py-1.5"><input type="number" min="1" class="w-20 rounded border border-border bg-surface-hover px-2 py-1 text-[12px] text-fg focus:border-primary focus:outline-none"
+                    [ngModel]="row.sampleSize" (ngModelChange)="updateRow(i, 'sampleSize', +$event)" /></td>
+                  <td class="px-2 py-1.5"><input type="number" min="0" class="w-16 rounded border border-border bg-surface-hover px-2 py-1 text-[12px] text-fg focus:border-primary focus:outline-none"
+                    [ngModel]="row.acceptNumber" (ngModelChange)="updateRow(i, 'acceptNumber', +$event)" /></td>
+                  <td class="px-2 py-1.5"><input type="number" min="1" class="w-16 rounded border border-border bg-surface-hover px-2 py-1 text-[12px] text-fg focus:border-primary focus:outline-none"
+                    [ngModel]="row.rejectNumber" (ngModelChange)="updateRow(i, 'rejectNumber', +$event)" /></td>
+                  <td class="px-2 py-1.5">
+                    <app-button size="sm" variant="ghost" (click)="removeRow(i)"><app-icon name="x" [size]="3" /></app-button>
+                  </td>
+                </tr>
+              }
+              @if (formRows().length === 0) {
+                <tr><td colspan="6" class="px-4 py-3 text-center text-[12px] text-fg-muted italic">No bands yet — click Add Band</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="showForm.set(false)">Cancel</app-button>
+        <app-button [loading]="saving()" (click)="save()">Create Plan</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (showDeleteModal()) {
+  <app-modal title="Delete AQL Plan" (close)="showDeleteModal.set(false)">
+    <div class="space-y-4">
+      <p class="text-[13px] text-fg">Are you sure you want to delete <span class="font-semibold">{{ deletingPlan()?.name }}</span>? This cannot be undone.</p>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="showDeleteModal.set(false)">Cancel</app-button>
+        <app-button variant="danger" [loading]="saving()" (click)="confirmDelete()">Delete</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (showEvalModal()) {
+  <app-modal [title]="'Evaluate: ' + (evalPlan()?.name ?? '')" (close)="showEvalModal.set(false)">
+    <div class="space-y-4">
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Lot Size *</label>
+          <input type="number" min="1" class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [ngModel]="evalLotSize()" (ngModelChange)="evalLotSize.set(+$event)" placeholder="e.g. 200" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Defects Found</label>
+          <input type="number" min="0" class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [ngModel]="evalDefects()" (ngModelChange)="evalDefects.set(+$event)" placeholder="0" />
+        </div>
+      </div>
+
+      @if (evalResult()) {
+        <div class="rounded-lg border border-border p-4 space-y-3 bg-surface-hover">
+          <div class="flex items-center gap-3">
+            <app-badge [tone]="decisionTone(evalResult()!.decision)" size="sm">{{ evalResult()!.decision }}</app-badge>
+            <span class="text-[13px] font-semibold text-fg">Decision</span>
+          </div>
+          <div class="grid grid-cols-3 gap-4 text-center">
+            <div>
+              <div class="text-[22px] font-bold text-fg">{{ evalResult()!.sampleSize }}</div>
+              <div class="text-[11px] text-fg-muted uppercase tracking-[.6px]">Sample Size</div>
+            </div>
+            <div>
+              <div class="text-[22px] font-bold text-success">{{ evalResult()!.acceptNumber }}</div>
+              <div class="text-[11px] text-fg-muted uppercase tracking-[.6px]">Accept ≤</div>
+            </div>
+            <div>
+              <div class="text-[22px] font-bold text-danger">{{ evalResult()!.rejectNumber }}</div>
+              <div class="text-[11px] text-fg-muted uppercase tracking-[.6px]">Reject ≥</div>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="showEvalModal.set(false)">Close</app-button>
+        <app-button [loading]="evalLoading()" (click)="evaluate()">Evaluate</app-button>
+      </div>
+    </div>
+  </app-modal>
+}

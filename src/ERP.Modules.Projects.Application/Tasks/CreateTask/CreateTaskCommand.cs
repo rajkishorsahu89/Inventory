@@ -10,4 +10,5 @@ public record CreateTaskCommand(
     TaskPriority Priority,
     Guid? AssigneeId,
     DateOnly? DueDate,
-    ProjectTaskStatus Status = ProjectTaskStatus.ToDo) : IRequest<Guid>;
+    ProjectTaskStatus Status = ProjectTaskStatus.ToDo,
+    Guid? DependsOnTaskId = null) : IRequest<Guid>;

@@ -1,0 +1,218 @@
+<div class="space-y-6">
+  <app-page-header title="Non-Conformance Reports" subtitle="Track and resolve product and process non-conformances">
+    <app-button (click)="openCreate()">
+      <app-icon name="plus" [size]="3.5" />
+      New NCR
+    </app-button>
+  </app-page-header>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <app-stat-card label="Open" [value]="openCount()" tone="warning" icon="alert-triangle" />
+    <app-stat-card label="Under Review" [value]="reviewCount()" tone="warning" icon="clock" />
+    <app-stat-card label="Closed" [value]="closedCount()" tone="success" icon="check-circle" />
+  </div>
+
+  <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search NCRs…">
+    <select class="rounded-[3px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg"
+      [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+      @for (opt of statusFilterOptions; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+  </app-table-toolbar>
+
+  @if (loading()) {
+    <div class="space-y-3">@for (_ of [1,2,3,4,5]; track $index) { <app-skeleton height="52px" /> }</div>
+  } @else if (filtered().length === 0) {
+    <app-empty-state icon="alert-triangle" title="No NCRs found" description="Create a non-conformance report to track quality issues." />
+  } @else {
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+      <table class="w-full text-[13px]">
+        <thead>
+          <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+            <th class="px-4 py-3 text-left">NCR #</th>
+            <th class="px-4 py-3 text-left">Title</th>
+            <th class="px-4 py-3 text-left">Source</th>
+            <th class="px-4 py-3 text-left">Disposition</th>
+            <th class="px-4 py-3 text-left">Status</th>
+            <th class="px-4 py-3 text-left">Due Date</th>
+            <th class="px-4 py-3 text-left">Created</th>
+            <th class="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @for (n of filtered(); track n.id) {
+            <tr class="hover:bg-surface-hover">
+              <td class="px-4 py-3 font-mono text-[12px] font-medium text-fg">{{ n.ncrNumber }}</td>
+              <td class="px-4 py-3 font-medium text-fg">
+                {{ n.title }}
+                @if (n.productName) { <p class="text-[11px] text-fg-muted">{{ n.productName }}</p> }
+              </td>
+              <td class="px-4 py-3 text-fg-muted">{{ n.source }}</td>
+              <td class="px-4 py-3 text-fg-muted">{{ n.disposition }}</td>
+              <td class="px-4 py-3"><app-badge [tone]="statusTone(n.status)">{{ n.status }}</app-badge></td>
+              <td class="px-4 py-3 text-fg-muted">{{ n.dueDate ? (n.dueDate | date:'mediumDate') : '—' }}</td>
+              <td class="px-4 py-3 text-fg-muted">{{ n.createdAt | date:'mediumDate' }}</td>
+              <td class="px-4 py-3">
+                <div class="flex gap-2 justify-end">
+                  @if (n.status !== 'Closed') {
+                    <app-button variant="ghost" (click)="openEdit(n)">Edit</app-button>
+                    <app-button variant="ghost" (click)="openClose(n)">Close</app-button>
+                  }
+                  <app-button variant="ghost" (click)="openDelete(n)">Delete</app-button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (showForm()) {
+  <app-modal [title]="editingId() ? 'Edit NCR' : 'New Non-Conformance Report'" (close)="showForm.set(false)">
+    <div class="space-y-4">
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Title *</label>
+        <input class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+          [ngModel]="form().title" (ngModelChange)="form.update(f => ({...f, title: $event}))" placeholder="Describe the non-conformance" />
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Source *</label>
+          <select class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [ngModel]="form().source" (ngModelChange)="form.update(f => ({...f, source: $event}))">
+            @for (o of sourceOptions; track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+          </select>
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Disposition *</label>
+          <select class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [ngModel]="form().disposition" (ngModelChange)="form.update(f => ({...f, disposition: $event}))">
+            @for (o of dispositionOptions; track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Product</label>
+        <div class="relative">
+          <div class="flex items-center gap-2 rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
+            <app-icon name="search" [size]="3.5" class="shrink-0 text-fg-muted pointer-events-none" />
+            <input type="text" class="flex-1 bg-transparent text-[13px] text-fg placeholder:text-fg-muted outline-none min-w-0"
+              [ngModel]="productSearch()" (ngModelChange)="onProductSearchChange($event)"
+              (focus)="showProductDrop.set(true)" (blur)="closeProductDropDelayed()"
+              placeholder="Search product…" />
+            @if (form().productName) {
+              <button type="button" class="shrink-0 text-fg-muted hover:text-fg" (mousedown)="$event.preventDefault(); clearProduct()">
+                <app-icon name="x" [size]="3" />
+              </button>
+            }
+          </div>
+          @if (showProductDrop() && filteredProducts().length > 0) {
+            <div class="absolute left-0 right-0 top-full z-20 mt-1 max-h-48 overflow-y-auto rounded-[5px] border border-border bg-surface shadow-lg"
+              (mousedown)="$event.preventDefault()">
+              @for (p of filteredProducts(); track p.id) {
+                <button type="button" (click)="selectProduct(p)"
+                  class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-surface-hover transition-colors">
+                  <div class="min-w-0 flex-1">
+                    <p class="text-[13px] font-medium text-fg truncate">{{ p.name }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ p.sku }}</p>
+                  </div>
+                </button>
+              }
+            </div>
+          }
+          @if (showProductDrop() && productSearch().trim() && filteredProducts().length === 0) {
+            <div class="absolute left-0 right-0 top-full z-20 mt-1 rounded-[5px] border border-border bg-surface px-3 py-2.5 shadow-lg">
+              <p class="text-[13px] text-fg-muted">No products found</p>
+            </div>
+          }
+        </div>
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Description</label>
+        <textarea rows="2" class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+          [ngModel]="form().description ?? ''" (ngModelChange)="form.update(f => ({...f, description: $event || null}))" placeholder="Detailed description"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Assigned To</label>
+          <div class="relative">
+            <div class="flex items-center gap-2 rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
+              <app-icon name="search" [size]="3.5" class="shrink-0 text-fg-muted pointer-events-none" />
+              <input type="text" class="flex-1 bg-transparent text-[13px] text-fg placeholder:text-fg-muted outline-none min-w-0"
+                [ngModel]="userSearch()" (ngModelChange)="onUserSearchChange($event)"
+                (focus)="showUserDrop.set(true)" (blur)="closeUserDropDelayed()"
+                placeholder="Search user…" />
+              @if (form().assignedTo) {
+                <button type="button" class="shrink-0 text-fg-muted hover:text-fg" (mousedown)="$event.preventDefault(); clearUser()">
+                  <app-icon name="x" [size]="3" />
+                </button>
+              }
+            </div>
+            @if (showUserDrop() && filteredUsers().length > 0) {
+              <div class="absolute left-0 right-0 top-full z-20 mt-1 max-h-48 overflow-y-auto rounded-[5px] border border-border bg-surface shadow-lg"
+                (mousedown)="$event.preventDefault()">
+                @for (u of filteredUsers(); track u.id) {
+                  <button type="button" (click)="selectUser(u)"
+                    class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-surface-hover transition-colors">
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
+                      {{ u.firstName.slice(0,1) }}{{ u.lastName.slice(0,1) }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <p class="text-[13px] font-medium text-fg">{{ u.firstName }} {{ u.lastName }}</p>
+                      <p class="text-[11px] text-fg-muted truncate">{{ u.email }}</p>
+                    </div>
+                  </button>
+                }
+              </div>
+            }
+            @if (showUserDrop() && userSearch().trim() && filteredUsers().length === 0) {
+              <div class="absolute left-0 right-0 top-full z-20 mt-1 rounded-[5px] border border-border bg-surface px-3 py-2.5 shadow-lg">
+                <p class="text-[13px] text-fg-muted">No users found</p>
+              </div>
+            }
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Due Date</label>
+          <input type="date" class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [ngModel]="toDateInput(form().dueDate)" (ngModelChange)="form.update(f => ({...f, dueDate: $event || null}))" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="showForm.set(false)">Cancel</app-button>
+        <app-button [loading]="saving()" (click)="save()">Save</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (showDeleteModal()) {
+  <app-modal title="Delete NCR" (close)="showDeleteModal.set(false)">
+    <div class="space-y-4">
+      <p class="text-[13px] text-fg">Are you sure you want to delete <span class="font-semibold">{{ deletingNcr()?.ncrNumber }}</span>? This cannot be undone.</p>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="showDeleteModal.set(false)">Cancel</app-button>
+        <app-button variant="danger" [loading]="saving()" (click)="confirmDelete()">Delete</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (showCloseModal()) {
+  <app-modal title="Close NCR" (close)="showCloseModal.set(false)">
+    <div class="space-y-4">
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Closing Notes</label>
+        <textarea rows="3" class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+          [ngModel]="closingNotes()" (ngModelChange)="closingNotes.set($event)" placeholder="Summary of resolution…"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="showCloseModal.set(false)">Cancel</app-button>
+        <app-button [loading]="saving()" (click)="confirmClose()">Close NCR</app-button>
+      </div>
+    </div>
+  </app-modal>
+}

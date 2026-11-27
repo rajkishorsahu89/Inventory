@@ -208,5 +208,81 @@
         }
       </div>
     </app-card>
+
+    <!-- Cost Report Section -->
+    <app-card>
+      <div class="border-b border-border px-5 py-3.5 flex items-center justify-between gap-4">
+        <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Cost Report by Year</h2>
+        <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
+          @for (y of yearOptions; track y) {
+            <button type="button"
+              (click)="changeYear(y)"
+              [class]="selectedYear() === y
+                ? 'rounded-[3px] bg-primary px-3 py-1 text-[11px] font-medium text-white transition-colors'
+                : 'rounded-[3px] px-3 py-1 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'">
+              {{ y }}
+            </button>
+          }
+        </div>
+      </div>
+      @if (costReportLoading()) {
+        <div class="p-5"><app-skeleton [rows]="3" /></div>
+      } @else if (costReport(); as cr) {
+        <!-- KPI row -->
+        <div class="grid grid-cols-3 divide-x divide-border border-b border-border">
+          <div class="px-5 py-4 text-center">
+            <p class="text-[11px] text-fg-muted mb-0.5">Total Cost</p>
+            <p class="text-[18px] font-semibold text-fg tabular-nums">{{ cr.totalCost | currency:orgCurrency.code():'symbol':'1.0-0' }}</p>
+          </div>
+          <div class="px-5 py-4 text-center">
+            <p class="text-[11px] text-fg-muted mb-0.5">Work Orders Completed</p>
+            <p class="text-[18px] font-semibold text-fg">{{ cr.totalWorkOrders }}</p>
+          </div>
+          <div class="px-5 py-4 text-center">
+            <p class="text-[11px] text-fg-muted mb-0.5">SLA Breaches</p>
+            <p class="text-[18px] font-semibold" [class.text-danger]="cr.slaBreachCount > 0" [class.text-fg]="cr.slaBreachCount === 0">{{ cr.slaBreachCount }}</p>
+          </div>
+        </div>
+        <div class="grid gap-6 p-5 lg:grid-cols-2">
+          <!-- Cost by Asset -->
+          @if (cr.byAsset.length > 0) {
+            <div>
+              <p class="mb-3 text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Cost by Asset</p>
+              <div class="space-y-2">
+                @for (row of cr.byAsset.slice(0, 8); track row.assetName) {
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="flex-1 truncate text-[13px] text-fg">{{ row.assetName }}</span>
+                    <span class="shrink-0 text-[11px] text-fg-muted">{{ row.workOrderCount }} WOs</span>
+                    <span class="shrink-0 text-[13px] font-semibold tabular-nums text-fg">{{ row.totalCost | currency:orgCurrency.code():'symbol':'1.0-0' }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+          <!-- Cost by Month -->
+          @if (cr.byMonth.length > 0) {
+            <div>
+              <p class="mb-3 text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Cost by Month</p>
+              <div class="space-y-1.5">
+                @for (m of cr.byMonth; track m.month) {
+                  @if (m.count > 0) {
+                    <div class="flex items-center gap-3">
+                      <span class="w-8 shrink-0 text-[11px] text-fg-muted">{{ m.monthName }}</span>
+                      <div class="relative flex-1 h-2 rounded-full bg-surface-hover overflow-hidden">
+                        <div class="absolute inset-y-0 left-0 rounded-full bg-primary/60 transition-all"
+                          [style.width]="(cr.totalCost > 0 ? (m.totalCost / cr.totalCost) * 100 : 0) + '%'"></div>
+                      </div>
+                      <span class="w-20 shrink-0 text-right text-[11px] tabular-nums text-fg-muted">{{ m.totalCost | currency:orgCurrency.code():'symbol':'1.0-0' }}</span>
+                    </div>
+                  }
+                }
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="p-8 text-center text-[13px] text-fg-muted">No completed work orders with costs for {{ selectedYear() }}.</p>
+      }
+    </app-card>
   }
 </div>

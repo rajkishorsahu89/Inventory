@@ -14,6 +14,7 @@ public class ProjectTask : Entity
     public TaskPriority Priority { get; private set; }
     public Guid? AssigneeId { get; private set; }
     public DateOnly? DueDate { get; private set; }
+    public Guid? DependsOnTaskId { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
     private ProjectTask() { }
@@ -43,7 +44,7 @@ public class ProjectTask : Entity
 
     public void SetStatus(ProjectTaskStatus status) => Status = status;
 
-    public void Update(string title, string description, TaskPriority priority, Guid? assigneeId, DateOnly? dueDate)
+    public void Update(string title, string description, TaskPriority priority, Guid? assigneeId, DateOnly? dueDate, Guid? dependsOnTaskId = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new DomainException("Task title is required.");
@@ -53,5 +54,6 @@ public class ProjectTask : Entity
         Priority = priority;
         AssigneeId = assigneeId;
         DueDate = dueDate;
+        DependsOnTaskId = dependsOnTaskId;
     }
 }

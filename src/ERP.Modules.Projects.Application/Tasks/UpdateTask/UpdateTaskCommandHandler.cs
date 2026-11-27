@@ -23,7 +23,7 @@ public class UpdateTaskCommandHandler : IRequestHandler<UpdateTaskCommand>
         if (task.ProjectId != request.ProjectId)
             throw new DomainException("Task does not belong to this project.");
 
-        task.Update(request.Title, request.Description, request.Priority, request.AssigneeId, request.DueDate);
+        task.Update(request.Title, request.Description, request.Priority, request.AssigneeId, request.DueDate, request.DependsOnTaskId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

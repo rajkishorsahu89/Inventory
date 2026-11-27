@@ -78,6 +78,10 @@ export const routes: Routes = [
     canActivate: [supplierPortalGuard],
   },
   {
+    path: 'subscriptions/portal/:token',
+    loadComponent: () => import('./modules/subscriptions/subscription-portal.component').then((m) => m.SubscriptionPortalComponent),
+  },
+  {
     path: '',
     component: ShellComponent,
     canActivate: [authGuard],
@@ -1049,6 +1053,22 @@ export const routes: Routes = [
             path: 'quality/corrective-actions',
             loadComponent: () => import('./modules/quality/quality-corrective-actions.component').then((m) => m.QualityCorrectiveActionsComponent),
           },
+          {
+            path: 'quality/ncrs',
+            loadComponent: () => import('./modules/quality/quality-ncrs.component').then((m) => m.QualityNcrsComponent),
+          },
+          {
+            path: 'quality/documents',
+            loadComponent: () => import('./modules/quality/quality-documents.component').then((m) => m.QualityDocumentsComponent),
+          },
+          {
+            path: 'quality/templates',
+            loadComponent: () => import('./modules/quality/quality-templates.component').then((m) => m.QualityTemplatesComponent),
+          },
+          {
+            path: 'quality/aql-plans',
+            loadComponent: () => import('./modules/quality/quality-aql.component').then((m) => m.QualityAqlComponent),
+          },
         ],
       }, // end QUALITY
 
@@ -1167,6 +1187,20 @@ export const routes: Routes = [
           {
             path: 'assets/categories',
             loadComponent: () => import('./modules/assets/asset-categories.component').then((m) => m.AssetCategoriesComponent),
+          },
+          {
+            path: 'assets/audits',
+            loadComponent: () => import('./modules/assets/asset-audit.component').then((m) => m.AssetAuditComponent),
+          },
+          {
+            path: 'assets/transfers/settings',
+            canActivate: [permissionGuard],
+            data: { requiresPermission: 'FixedAsset.ApproveTransfer' },
+            loadComponent: () => import('./modules/assets/asset-transfer-approval-settings.component').then((m) => m.AssetTransferApprovalSettingsComponent),
+          },
+          {
+            path: 'assets/transfers',
+            loadComponent: () => import('./modules/assets/asset-transfer.component').then((m) => m.AssetTransferComponent),
           },
           {
             path: 'assets/:id',
@@ -1424,6 +1458,56 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./modules/marketing/marketing-social-pages.component').then((m) => m.MarketingSocialPagesComponent),
           },
+          {
+            path: 'marketing/scheduler',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-scheduler.component').then((m) => m.MarketingSchedulerComponent),
+          },
+          {
+            path: 'marketing/ab-testing',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-ab-testing.component').then((m) => m.MarketingAbTestingComponent),
+          },
+          {
+            path: 'marketing/link-tracker',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-link-tracker.component').then((m) => m.MarketingLinkTrackerComponent),
+          },
+          {
+            path: 'marketing/roi',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-roi.component').then((m) => m.MarketingRoiComponent),
+          },
+          {
+            path: 'marketing/contact-import',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-contact-import.component').then((m) => m.MarketingContactImportComponent),
+          },
+          {
+            path: 'marketing/consent',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-consent.component').then((m) => m.MarketingConsentComponent),
+          },
+          {
+            path: 'marketing/audience-insights',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-audience-insights.component').then((m) => m.MarketingAudienceInsightsComponent),
+          },
+          {
+            path: 'marketing/catalog',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-catalog.component').then((m) => m.MarketingCatalogComponent),
+          },
+          {
+            path: 'marketing/forms',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-forms.component').then((m) => m.MarketingFormsComponent),
+          },
+          {
+            path: 'marketing/qr-codes',
+            loadComponent: () =>
+              import('./modules/marketing/marketing-qr-codes.component').then((m) => m.MarketingQrCodesComponent),
+          },
         ],
       }, // end MARKETING
 
@@ -1491,6 +1575,10 @@ export const routes: Routes = [
           {
             path: 'projects/billing-report',
             loadComponent: () => import('./modules/projects/project-billing-report.component').then((m) => m.ProjectBillingReportComponent),
+          },
+          {
+            path: 'projects/resources',
+            loadComponent: () => import('./modules/projects/projects-resources.component').then((m) => m.ProjectsResourcesComponent),
           },
           {
             path: 'projects/:id/board',

@@ -13,6 +13,7 @@ using ERP.Modules.Crm.Domain.Leads;
 using ERP.Modules.Crm.Domain.Opportunities;
 using ERP.Modules.Crm.Domain.Pipeline;
 using ERP.Modules.Crm.Domain.SalesGoals;
+using ERP.Modules.Crm.Domain.Marketing;
 using ERP.Modules.Crm.Domain.SocialPages;
 using Microsoft.EntityFrameworkCore;
 
@@ -56,6 +57,14 @@ public class CrmDbContext : DbContext
     public DbSet<AudienceSegment> AudienceSegments => Set<AudienceSegment>();
     public DbSet<AudienceSegmentMember> AudienceSegmentMembers => Set<AudienceSegmentMember>();
     public DbSet<SocialPageConnection> SocialPageConnections => Set<SocialPageConnection>();
+    public DbSet<MarketingAbTest> MarketingAbTests => Set<MarketingAbTest>();
+    public DbSet<MarketingAbTestVariant> MarketingAbTestVariants => Set<MarketingAbTestVariant>();
+    public DbSet<MarketingTrackedLink> MarketingTrackedLinks => Set<MarketingTrackedLink>();
+    public DbSet<MarketingCampaignRoi> MarketingCampaignRois => Set<MarketingCampaignRoi>();
+    public DbSet<MarketingContactImportBatch> MarketingContactImportBatches => Set<MarketingContactImportBatch>();
+    public DbSet<MarketingContactConsent> MarketingContactConsents => Set<MarketingContactConsent>();
+    public DbSet<MarketingOptInForm> MarketingOptInForms => Set<MarketingOptInForm>();
+    public DbSet<MarketingQrCode> MarketingQrCodes => Set<MarketingQrCode>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -89,5 +98,13 @@ public class CrmDbContext : DbContext
         modelBuilder.Entity<AudienceSegment>().HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<AudienceSegmentMember>().HasQueryFilter(m => m.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<SocialPageConnection>().HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<MarketingAbTest>().HasQueryFilter(x => x.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<MarketingAbTestVariant>().HasQueryFilter(x => x.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<MarketingTrackedLink>().HasQueryFilter(x => x.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<MarketingCampaignRoi>().HasQueryFilter(x => x.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<MarketingContactImportBatch>().HasQueryFilter(x => x.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<MarketingContactConsent>().HasQueryFilter(x => x.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<MarketingOptInForm>().HasQueryFilter(x => x.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<MarketingQrCode>().HasQueryFilter(x => x.TenantId == _tenantContext.TenantId);
     }
 }

@@ -292,6 +292,224 @@ public class AssetService : IAssetService
         await _db.SaveChangesAsync(ct);
     }
 
+    // Depreciation schedule preview
+    public async Task<IReadOnlyList<DepreciationScheduleLineDto>> GetDepreciationSchedulePreview(Guid assetId, CancellationToken ct)
+    {
+        var asset = await _db.Assets.AsNoTracking().SingleOrDefaultAsync(a => a.Id == assetId, ct);
+        if (asset is null) return [];
+
+        var lines = new List<DepreciationScheduleLineDto>();
+        var value = asset.CurrentValue;
+        if (value <= 0) return lines;
+
+        var now = DateTime.UtcNow;
+        int year = now.Year;
+        int month = now.Month;
+
+        // Project forward for remaining useful life (up to 240 months / 20 years)
+        int maxMonths = asset.UsefulLifeYears * 12;
+        for (int i = 0; i < maxMonths && value > 0; i++)
+        {
+            var opening = value;
+            decimal amount = asset.DepreciationMethod == "StraightLine"
+                ? Math.Round(asset.PurchaseCost / (asset.UsefulLifeYears * 12), 4)
+                : Math.Round(value * (2m / asset.UsefulLifeYears) / 12, 4);
+
+            amount = Math.Min(amount, value); // cap at current value
+            value = Math.Max(0, value - amount);
+            lines.Add(new(year, month, opening, amount, value));
+
+            month++;
+            if (month > 12) { month = 1; year++; }
+        }
+        return lines;
+    }
+
+    // Audits
+    public async Task<IReadOnlyList<AssetAuditDto>> GetAudits(CancellationToken ct)
+    {
+        var audits = await _db.AssetAudits.AsNoTracking().OrderByDescending(a => a.AuditDate).ToListAsync(ct);
+        var auditIds = audits.Select(a => a.Id).ToList();
+        var items = await _db.AssetAuditItems.AsNoTracking()
+            .Where(i => auditIds.Contains(i.AuditId))
+            .ToListAsync(ct);
+        return audits.Select(a => ToAuditDto(a, items.Where(i => i.AuditId == a.Id).ToList())).ToList();
+    }
+
+    public async Task<AssetAuditDto?> GetAudit(Guid id, CancellationToken ct)
+    {
+        var audit = await _db.AssetAudits.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, ct);
+        if (audit is null) return null;
+        var items = await _db.AssetAuditItems.AsNoTracking().Where(i => i.AuditId == id).ToListAsync(ct);
+        return ToAuditDto(audit, items);
+    }
+
+    public async Task<IReadOnlyList<AssetAuditItemDto>> GetAuditItems(Guid auditId, CancellationToken ct)
+    {
+        var items = await _db.AssetAuditItems.AsNoTracking()
+            .Where(i => i.AuditId == auditId)
+            .OrderBy(i => i.AssetCode)
+            .ToListAsync(ct);
+        return items.Select(ToAuditItemDto).ToList();
+    }
+
+    public async Task<Guid> CreateAudit(Guid tenantId, CreateAuditRequest request, CancellationToken ct)
+    {
+        var audit = AssetAudit.Create(tenantId, request.Title, request.Description, request.AuditDate, request.InitiatedBy);
+        _db.AssetAudits.Add(audit);
+
+        // Add items for specified assets or all active assets
+        List<Asset> assets;
+        if (request.AssetIds?.Count > 0)
+            assets = await _db.Assets.Where(a => request.AssetIds.Contains(a.Id)).ToListAsync(ct);
+        else
+            assets = await _db.Assets.Where(a => a.Status == "Active").ToListAsync(ct);
+
+        foreach (var a in assets)
+            _db.AssetAuditItems.Add(AssetAuditItem.Create(tenantId, audit.Id, a.Id, a.AssetCode, a.Name));
+
+        await _db.SaveChangesAsync(ct);
+        return audit.Id;
+    }
+
+    public async Task StartAudit(Guid id, CancellationToken ct)
+    {
+        var audit = await _db.AssetAudits.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Audit not found.");
+        audit.Start();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task CompleteAudit(Guid id, CancellationToken ct)
+    {
+        var audit = await _db.AssetAudits.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Audit not found.");
+        audit.Complete();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task VerifyAuditItem(Guid itemId, VerifyAuditItemRequest request, CancellationToken ct)
+    {
+        var item = await _db.AssetAuditItems.FindAsync([itemId], ct)
+            ?? throw new InvalidOperationException("Audit item not found.");
+        item.Verify(request.Status, request.VerifiedBy, request.Condition, request.Notes);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    // Transfer requests
+    public async Task<IReadOnlyList<AssetTransferRequestDto>> GetTransferRequests(CancellationToken ct)
+    {
+        var rows = await _db.AssetTransferRequests.AsNoTracking()
+            .OrderByDescending(t => t.RequestedAt).ToListAsync(ct);
+        return rows.Select(ToTransferDto).ToList();
+    }
+
+    public async Task<AssetTransferRequestDto?> GetTransferRequest(Guid id, CancellationToken ct)
+    {
+        var t = await _db.AssetTransferRequests.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+        return t is null ? null : ToTransferDto(t);
+    }
+
+    public async Task<IReadOnlyList<AssetTransferRequestDto>> GetAssetTransferRequests(Guid assetId, CancellationToken ct)
+    {
+        var rows = await _db.AssetTransferRequests.AsNoTracking()
+            .Where(t => t.AssetId == assetId)
+            .OrderByDescending(t => t.RequestedAt).ToListAsync(ct);
+        return rows.Select(ToTransferDto).ToList();
+    }
+
+    public async Task<Dictionary<string, string>> GetTransferStatuses(IReadOnlyList<Guid> ids, CancellationToken ct)
+    {
+        var rows = await _db.AssetTransferRequests.AsNoTracking()
+            .Where(t => ids.Contains(t.Id))
+            .Select(t => new { t.Id, t.Status })
+            .ToListAsync(ct);
+        return rows.ToDictionary(r => r.Id.ToString(), r => r.Status);
+    }
+
+    public async Task<Guid> CreateTransferRequest(Guid tenantId, CreateTransferRequestRequest request, CancellationToken ct)
+    {
+        var asset = await _db.Assets.AsNoTracking().SingleOrDefaultAsync(a => a.Id == request.AssetId, ct)
+            ?? throw new InvalidOperationException("Asset not found.");
+        var tr = AssetTransferRequest.Create(tenantId, asset.Id, asset.AssetCode, asset.Name,
+            request.RequestedBy, asset.Location, request.ToLocation, request.Reason);
+        _db.AssetTransferRequests.Add(tr);
+        await _db.SaveChangesAsync(ct);
+        return tr.Id;
+    }
+
+    public async Task ApproveTransfer(Guid id, ApproveTransferRequest request, CancellationToken ct)
+    {
+        var tr = await _db.AssetTransferRequests.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Transfer request not found.");
+        tr.Approve(request.ApprovedBy);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task RejectTransfer(Guid id, RejectTransferRequest request, CancellationToken ct)
+    {
+        var tr = await _db.AssetTransferRequests.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Transfer request not found.");
+        tr.Reject(request.Reason);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task CompleteTransfer(Guid id, CancellationToken ct)
+    {
+        var tr = await _db.AssetTransferRequests.FindAsync([id], ct)
+            ?? throw new InvalidOperationException("Transfer request not found.");
+
+        // Update the asset's location
+        var asset = await _db.Assets.FindAsync([tr.AssetId], ct);
+        if (asset is not null)
+        {
+            asset.Update(asset.Name, asset.Category, asset.PurchaseDate, asset.PurchaseCost,
+                asset.UsefulLifeYears, asset.DepreciationMethod, tr.ToLocation,
+                asset.AssignedTo, asset.Status, asset.Notes,
+                asset.WarrantyExpiry, asset.InsurancePolicyNumber, asset.InsuranceExpiry, asset.HrAssetId);
+        }
+        tr.Complete();
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<TransferApprovalPolicyDto> GetTransferApprovalPolicy(CancellationToken ct)
+    {
+        var policy = await _db.AssetTransferApprovalPolicies
+            .Include(p => p.Steps.OrderBy(s => s.Order))
+            .FirstOrDefaultAsync(ct);
+        if (policy is null)
+            return new TransferApprovalPolicyDto(false, null, []);
+        return new TransferApprovalPolicyDto(
+            policy.IsEnabled,
+            policy.RequireAboveValue,
+            policy.Steps.OrderBy(s => s.Order)
+                .Select(s => new TransferApprovalStepDto(s.Id, s.Order, s.ApproverName, s.ApproverEmail))
+                .ToList());
+    }
+
+    public async Task SaveTransferApprovalPolicy(Guid tenantId, SaveTransferApprovalPolicyRequest request, CancellationToken ct)
+    {
+        var policy = await _db.AssetTransferApprovalPolicies
+            .Include(p => p.Steps)
+            .FirstOrDefaultAsync(ct);
+        if (policy is null)
+        {
+            policy = AssetTransferApprovalPolicy.Create(tenantId, request.IsEnabled, request.RequireAboveValue);
+            _db.AssetTransferApprovalPolicies.Add(policy);
+        }
+        else
+        {
+            policy.Update(request.IsEnabled, request.RequireAboveValue);
+            _db.AssetTransferApprovalChainSteps.RemoveRange(policy.Steps);
+            policy.Steps.Clear();
+        }
+        var steps = request.Steps
+            .Select((s, i) => AssetTransferApprovalChainStep.Create(tenantId, policy.Id, i + 1, s.ApproverName, s.ApproverEmail))
+            .ToList();
+        policy.Steps.AddRange(steps);
+        await _db.SaveChangesAsync(ct);
+    }
+
     private static AssetDto ToDto(Asset a)
         => new(a.Id, a.AssetCode, a.Name, a.Category, a.PurchaseDate, a.PurchaseCost,
                a.UsefulLifeYears, a.DepreciationMethod, a.CurrentValue,
@@ -301,4 +519,18 @@ public class AssetService : IAssetService
 
     private static AssetMaintenanceDto ToMaintenanceDto(AssetMaintenance m)
         => new(m.Id, m.AssetId, m.MaintenanceDate, m.Description, m.Vendor, m.Cost, m.Status, m.ResolvedDate, m.Notes, m.CreatedAt);
+
+    private static AssetAuditDto ToAuditDto(AssetAudit a, IReadOnlyList<AssetAuditItem> items)
+    {
+        int verified = items.Count(i => i.Status != "Pending");
+        return new(a.Id, a.Title, a.Description, a.AuditDate, a.Status, a.InitiatedBy, a.CompletedAt, a.CreatedAt, items.Count, verified);
+    }
+
+    private static AssetAuditItemDto ToAuditItemDto(AssetAuditItem i)
+        => new(i.Id, i.AuditId, i.AssetId, i.AssetCode, i.AssetName, i.Status, i.VerifiedBy, i.VerifiedAt, i.Condition, i.Notes);
+
+    private static AssetTransferRequestDto ToTransferDto(AssetTransferRequest t)
+        => new(t.Id, t.AssetId, t.AssetCode, t.AssetName, t.RequestedBy, t.RequestedAt,
+               t.FromLocation, t.ToLocation, t.Reason, t.Status,
+               t.ApprovedBy, t.ApprovedAt, t.CompletedAt, t.RejectedReason);
 }

@@ -15,7 +15,7 @@ import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { TableToolbarComponent } from '../../shared/components/table-toolbar.component';
 import { ToastService } from '../../core/toast/toast.service';
-import { Asset, AssetDepreciation, AssetsService } from './assets.service';
+import { Asset, AssetDepreciation, AssetsService, DepreciationScheduleLine } from './assets.service';
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 
@@ -188,6 +188,22 @@ export class AssetDepreciationComponent implements OnInit {
       this.bulkSaving.set(false);
     }
   }
+
+  // Schedule preview
+  previewRow = signal<AssetDepreciationRow | null>(null);
+  scheduleLines = signal<DepreciationScheduleLine[]>([]);
+  scheduleLoading = signal(false);
+
+  async openSchedulePreview(row: AssetDepreciationRow): Promise<void> {
+    this.previewRow.set(row);
+    this.scheduleLoading.set(true);
+    try {
+      this.scheduleLines.set(await this.assetsService.getDepreciationSchedulePreview(row.asset.id));
+    } catch { this.toast.error('Could not load preview.'); }
+    finally { this.scheduleLoading.set(false); }
+  }
+
+  monthName2(y: number, m: number): string { return `${MONTH_NAMES[m - 1]} ${y}`; }
 
   async downloadSchedule(row: AssetDepreciationRow): Promise<void> {
     try {

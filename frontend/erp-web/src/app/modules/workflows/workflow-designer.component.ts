@@ -28,6 +28,10 @@ export interface WFNode {
   approverType: string;
   approverId: string;
   daysToRespond: number;
+  isParallel: boolean;
+  escalateTo: string;
+  stepCondition: string;
+  stepConditionValue: number | null;
 }
 
 export interface WFEdge {
@@ -41,6 +45,7 @@ const BLANK: WFNode = {
   id: '', type: 'approval', x: 0, y: 0,
   entityType: 'SalesOrder', triggerCondition: 'Always', triggerValue: null,
   stepName: 'Approval', approverType: 'Role', approverId: '', daysToRespond: 3,
+  isParallel: false, escalateTo: '', stepCondition: 'Always', stepConditionValue: null,
 };
 
 // ── Palette metadata ────────────────────────────────────────────────────────
@@ -159,10 +164,14 @@ export class WorkflowDesignerComponent implements OnInit {
       x += 180;
       const s  = steps[i];
       const sn = this.mkNode('approval', x, Y);
-      sn.stepName     = s.stepName;
-      sn.approverType = s.approverType;
-      sn.approverId   = s.approverId;
-      sn.daysToRespond = s.daysToRespond;
+      sn.stepName          = s.stepName;
+      sn.approverType      = s.approverType;
+      sn.approverId        = s.approverId;
+      sn.daysToRespond     = s.daysToRespond;
+      sn.isParallel        = s.isParallel ?? false;
+      sn.escalateTo        = s.escalateTo ?? '';
+      sn.stepCondition     = s.stepCondition ?? 'Always';
+      sn.stepConditionValue = s.stepConditionValue ?? null;
       nodes.push(sn);
       edges.push({ id: `e${i}`, fromId: prevId, fromPort: prevPort, toId: sn.id });
       prevId   = sn.id;
@@ -404,7 +413,7 @@ export class WorkflowDesignerComponent implements OnInit {
     const trigger = this.nodes().find(n => n.type === 'trigger');
     if (!trigger) { alert('A Trigger node is required.'); return; }
 
-    const steps: { stepOrder: number; stepName: string; approverType: string; approverId: string; daysToRespond: number }[] = [];
+    const steps: { stepOrder: number; stepName: string; approverType: string; approverId: string; daysToRespond: number; isParallel: boolean; escalateTo: string | null; stepCondition: string | null; stepConditionValue: number | null }[] = [];
     const visited = new Set<string>();
     let cur = trigger.id;
 
@@ -415,8 +424,17 @@ export class WorkflowDesignerComponent implements OnInit {
       if (!edge) break;
       const next = this.nodes().find(n => n.id === edge.toId);
       if (!next || next.type !== 'approval') break;
-      steps.push({ stepOrder: steps.length + 1, stepName: next.stepName || `Step ${steps.length + 1}`,
-        approverType: next.approverType || 'Role', approverId: next.approverId || '', daysToRespond: next.daysToRespond || 3 });
+      steps.push({
+        stepOrder: steps.length + 1,
+        stepName: next.stepName || `Step ${steps.length + 1}`,
+        approverType: next.approverType || 'Role',
+        approverId: next.approverId || '',
+        daysToRespond: next.daysToRespond || 3,
+        isParallel: next.isParallel ?? false,
+        escalateTo: next.escalateTo || null,
+        stepCondition: next.stepCondition && next.stepCondition !== 'Always' ? next.stepCondition : null,
+        stepConditionValue: next.stepConditionValue ?? null,
+      });
       cur = next.id;
     }
 

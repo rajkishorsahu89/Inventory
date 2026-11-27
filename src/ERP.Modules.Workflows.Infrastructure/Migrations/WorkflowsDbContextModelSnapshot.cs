@@ -100,6 +100,49 @@ namespace ERP.Modules.Workflows.Infrastructure.Migrations
                     b.ToTable("Definitions", "workflows");
                 });
 
+            modelBuilder.Entity("ERP.Modules.Workflows.Infrastructure.Persistence.WorkflowDelegation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DelegateEmail")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("DelegatorEmail")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("FromDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ToDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "DelegateEmail")
+                        .HasDatabaseName("IX_Delegations_TenantId_DelegateEmail");
+
+                    b.ToTable("Delegations", "workflows");
+                });
+
             modelBuilder.Entity("ERP.Modules.Workflows.Infrastructure.Persistence.WorkflowInstance", b =>
                 {
                     b.Property<Guid>("Id")
@@ -141,6 +184,9 @@ namespace ERP.Modules.Workflows.Infrastructure.Migrations
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal?>("TriggerAmount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.HasKey("Id");
 
                     b.ToTable("Instances", "workflows");
@@ -167,6 +213,20 @@ namespace ERP.Modules.Workflows.Infrastructure.Migrations
 
                     b.Property<Guid>("DefinitionId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EscalateTo")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsParallel")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("StepCondition")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal?>("StepConditionValue")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("StepName")
                         .IsRequired()

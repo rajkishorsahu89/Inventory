@@ -4,6 +4,7 @@
     <ProjectReference Include="..\ERP.Modules.Maintenance.Application\ERP.Modules.Maintenance.Application.csproj" />
     <ProjectReference Include="..\ERP.Modules.Assets.Application\ERP.Modules.Assets.Application.csproj" />
     <ProjectReference Include="..\ERP.Modules.Purchasing.Application\ERP.Modules.Purchasing.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Inventory.Application\ERP.Modules.Inventory.Application.csproj" />
     <ProjectReference Include="..\ERP.Infrastructure\ERP.Infrastructure.csproj" />
   </ItemGroup>
 

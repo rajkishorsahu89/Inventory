@@ -21,7 +21,8 @@ public class UpdateProjectCommandHandler : IRequestHandler<UpdateProjectCommand>
             ?? throw new DomainException("Project not found.");
 
         project.Update(request.Name, request.Description, request.Status,
-            request.StartDate, request.EndDate, request.Budget, request.OwnerId);
+            request.StartDate, request.EndDate, request.Budget, request.OwnerId,
+            request.ContractId, request.SalesOrderId);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }

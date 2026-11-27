@@ -12,6 +12,11 @@ public class QualityInspection : Entity
     public DateTime? InspectedAt { get; private set; }
     public string? Notes { get; private set; }
     public List<QualityInspectionLine> Lines { get; private set; } = [];
+    public Guid? AqlPlanId { get; set; }
+    public int? LotSize { get; set; }
+    public int? SampleSize { get; set; }
+    public int? DefectsFound { get; set; }
+    public string? AqlDecision { get; set; }
 
     private QualityInspection() { }
 

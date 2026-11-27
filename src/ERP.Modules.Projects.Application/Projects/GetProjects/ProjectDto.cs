@@ -9,5 +9,7 @@ public record ProjectDto(
     DateOnly? EndDate,
     decimal? Budget,
     Guid? OwnerId,
+    Guid? ContractId,
+    Guid? SalesOrderId,
     IReadOnlyList<Guid> MemberIds,
     DateTime CreatedAt);

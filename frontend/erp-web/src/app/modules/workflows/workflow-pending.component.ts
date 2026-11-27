@@ -81,11 +81,12 @@ export class WorkflowPendingComponent implements OnInit {
   entityLink(inst: WorkflowInstance): string | null {
     const id = inst.entityId;
     switch (inst.entityType) {
-      case 'SalesOrder':    return `/sales/orders/${id}`;
-      case 'PurchaseOrder': return `/purchasing/orders/${id}`;
-      case 'Leave':         return `/hr/leave`;
-      case 'Expense':       return `/hr/expenses`;
-      default:              return null;
+      case 'SalesOrder':     return `/sales/orders/${id}`;
+      case 'PurchaseOrder':  return `/purchasing/orders/${id}`;
+      case 'Contract':       return `/sales/contracts`;
+      case 'HrLeaveRequest': return `/hr/leave`;
+      case 'HrExpenseClaim': return `/hr/expenses`;
+      default:               return null;
     }
   }
 }

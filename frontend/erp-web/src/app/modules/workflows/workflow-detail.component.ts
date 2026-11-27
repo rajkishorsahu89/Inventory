@@ -26,6 +26,10 @@ interface StepForm {
   approverType: string;
   approverId: string;
   daysToRespond: number;
+  isParallel?: boolean;
+  escalateTo?: string | null;
+  stepCondition?: string | null;
+  stepConditionValue?: number | null;
 }
 
 @Component({
@@ -185,6 +189,10 @@ export class WorkflowDetailComponent implements OnInit {
       stepOrder: s.stepOrder, stepName: s.stepName,
       approverType: s.approverType, approverId: s.approverId,
       daysToRespond: s.daysToRespond,
+      isParallel: s.isParallel ?? false,
+      escalateTo: s.escalateTo ?? null,
+      stepCondition: s.stepCondition ?? null,
+      stepConditionValue: s.stepConditionValue ?? null,
     }));
     this.saving.set(true);
     try {

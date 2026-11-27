@@ -3,6 +3,7 @@ using ERP.Modules.Maintenance.Application;
 using ERP.Platform.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace ERP.Api.Controllers;
 
@@ -84,6 +85,46 @@ public class MaintenanceController : ControllerBase
     [HttpPost("schedules/{id:guid}/generate-po")]
     public async Task<IActionResult> GeneratePo(Guid id, [FromBody] GeneratePoRequest request, CancellationToken ct)
         => Ok(new { id = await _maintenance.GeneratePurchaseOrder(id, _tenant.TenantId, request.SupplierId, request.SupplierName, request.ExpectedDate, request.Notes, ct) });
+
+    [HttpPost("schedules/{id:guid}/meter-reading")]
+    public async Task<IActionResult> LogMeterReading(Guid id, [FromBody] LogMeterReadingRequest request, CancellationToken ct)
+    {
+        var newWoId = await _maintenance.LogMeterReading(id, request.ReadingValue, request.ReadingBy, _tenant.TenantId, ct);
+        return Ok(new { triggeredWorkOrderId = newWoId });
+    }
+
+    [HttpGet("schedules/{id:guid}/meter-readings")]
+    public async Task<IActionResult> GetMeterReadings(Guid id, CancellationToken ct)
+        => Ok(await _maintenance.GetMeterReadings(id, ct));
+
+    [HttpGet("work-orders/{id:guid}/parts")]
+    public async Task<IActionResult> GetPartLines(Guid id, CancellationToken ct)
+        => Ok(await _maintenance.GetPartLines(id, ct));
+
+    [HttpPost("work-orders/{id:guid}/parts")]
+    public async Task<IActionResult> AddPartLine(Guid id, [FromBody] AddPartLineRequest request, CancellationToken ct)
+        => Ok(new { id = await _maintenance.AddPartLine(id, _tenant.TenantId, request, ct) });
+
+    [HttpDelete("work-orders/{id:guid}/parts/{lineId:guid}")]
+    public async Task<IActionResult> RemovePartLine(Guid id, Guid lineId, CancellationToken ct)
+    {
+        await _maintenance.RemovePartLine(lineId, ct);
+        return NoContent();
+    }
+
+    [HttpPost("work-orders/{id:guid}/parts/{lineId:guid}/issue")]
+    public async Task<IActionResult> IssueParts(Guid id, Guid lineId, CancellationToken ct)
+    {
+        var userId = Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid) ? uid : Guid.Empty;
+        var userName = User.FindFirstValue(ClaimTypes.Name) ?? "Unknown";
+        await _maintenance.IssueParts(id, lineId, userId, userName, _tenant.TenantId, ct);
+        return NoContent();
+    }
+
+    [HttpGet("reports/costs")]
+    public async Task<IActionResult> GetCostReport([FromQuery] int? year, CancellationToken ct)
+        => Ok(await _maintenance.GetCostReport(year ?? DateTime.UtcNow.Year, _tenant.TenantId, ct));
 }
 
 public record UpdateStatusRequest(string Status, string? Notes, decimal? ActualCost = null);
+public record LogMeterReadingRequest(decimal ReadingValue, string? ReadingBy);

@@ -35,5 +35,6 @@ public enum NotificationCategory
     WorkflowDecision,
     StockAdjustmentApprovalRequested,
     TicketAssigned,
-    NoticePeriodStarted
+    NoticePeriodStarted,
+    AssetTransferApprovalRequested
 }

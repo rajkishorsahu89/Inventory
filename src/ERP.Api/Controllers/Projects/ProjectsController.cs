@@ -1,6 +1,10 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Projects.Application;
+using ERP.Modules.Projects.Application.Attachments;
+using ERP.Modules.Projects.Application.Expenses;
+using ERP.Modules.Projects.Application.Health;
 using ERP.Modules.Projects.Application.Milestones.CompleteMilestone;
+using ERP.Modules.Projects.Application.Resources;
 using ERP.Modules.Projects.Application.Milestones.CreateMilestone;
 using ERP.Modules.Projects.Application.Milestones.GetMilestones;
 using ERP.Modules.Projects.Application.Milestones.DeleteMilestone;
@@ -42,12 +46,23 @@ public class ProjectsController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly IProjectTimeService _timeService;
+    private readonly IProjectExpenseService _expenses;
+    private readonly ITaskAttachmentService _attachments;
+    private readonly IProjectHealthService _health;
+    private readonly IResourceUtilisationService _resources;
     private readonly ITenantContext _tenant;
 
-    public ProjectsController(IMediator mediator, IProjectTimeService timeService, ITenantContext tenant)
+    public ProjectsController(IMediator mediator, IProjectTimeService timeService,
+        IProjectExpenseService expenses, ITaskAttachmentService attachments,
+        IProjectHealthService health, IResourceUtilisationService resources,
+        ITenantContext tenant)
     {
         _mediator = mediator;
         _timeService = timeService;
+        _expenses = expenses;
+        _attachments = attachments;
+        _health = health;
+        _resources = resources;
         _tenant = tenant;
     }
 
@@ -68,7 +83,7 @@ public class ProjectsController : ControllerBase
     [RequirePermission("Project.Manage")]
     public async Task<ActionResult<Guid>> Create(CreateProjectRequest body, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(
-            new CreateProjectCommand(body.Name, body.Description, body.Status, body.StartDate, body.EndDate, body.Budget, body.OwnerId),
+            new CreateProjectCommand(body.Name, body.Description, body.Status, body.StartDate, body.EndDate, body.Budget, body.OwnerId, body.ContractId, body.SalesOrderId),
             cancellationToken));
 
     [HttpPut("{id:guid}")]
@@ -76,7 +91,7 @@ public class ProjectsController : ControllerBase
     public async Task<IActionResult> Update(Guid id, CreateProjectRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(
-            new UpdateProjectCommand(id, body.Name, body.Description, body.Status, body.StartDate, body.EndDate, body.Budget, body.OwnerId),
+            new UpdateProjectCommand(id, body.Name, body.Description, body.Status, body.StartDate, body.EndDate, body.Budget, body.OwnerId, body.ContractId, body.SalesOrderId),
             cancellationToken);
         return NoContent();
     }
@@ -116,7 +131,7 @@ public class ProjectsController : ControllerBase
     [RequirePermission("Project.Manage")]
     public async Task<ActionResult<Guid>> CreateTask(Guid id, CreateTaskRequest body, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(
-            new CreateTaskCommand(id, body.Title, body.Description, body.Priority, body.AssigneeId, body.DueDate, body.Status),
+            new CreateTaskCommand(id, body.Title, body.Description, body.Priority, body.AssigneeId, body.DueDate, body.Status, body.DependsOnTaskId),
             cancellationToken));
 
     [HttpPut("{id:guid}/tasks/{taskId:guid}")]
@@ -124,7 +139,7 @@ public class ProjectsController : ControllerBase
     public async Task<IActionResult> UpdateTask(Guid id, Guid taskId, UpdateTaskRequest body, CancellationToken cancellationToken)
     {
         await _mediator.Send(
-            new UpdateTaskCommand(id, taskId, body.Title, body.Description, body.Priority, body.AssigneeId, body.DueDate),
+            new UpdateTaskCommand(id, taskId, body.Title, body.Description, body.Priority, body.AssigneeId, body.DueDate, body.DependsOnTaskId),
             cancellationToken);
         return NoContent();
     }
@@ -272,6 +287,105 @@ public class ProjectsController : ControllerBase
         var summary = await _timeService.GetBillingSummary(id, cancellationToken);
         return summary is null ? NotFound() : Ok(summary);
     }
+
+    // ── Expenses ──────────────────────────────────────────────────────────────
+
+    [HttpGet("{id:guid}/expenses")]
+    [RequirePermission("Project.View")]
+    public async Task<IActionResult> GetExpenses(Guid id, CancellationToken cancellationToken)
+        => Ok(await _expenses.GetByProject(id, cancellationToken));
+
+    [HttpGet("{id:guid}/budget-summary")]
+    [RequirePermission("Project.View")]
+    public async Task<IActionResult> GetBudgetSummary(Guid id, CancellationToken cancellationToken)
+    {
+        var summary = await _expenses.GetBudgetSummary(id, cancellationToken);
+        return summary is null ? NotFound() : Ok(summary);
+    }
+
+    [HttpPost("{id:guid}/expenses")]
+    [RequirePermission("Project.Manage")]
+    public async Task<IActionResult> CreateExpense(Guid id, [FromBody] CreateExpenseRequest body, CancellationToken cancellationToken)
+    {
+        var expenseId = await _expenses.Create(_tenant.TenantId, id, body, cancellationToken);
+        return Ok(new { id = expenseId });
+    }
+
+    [HttpPut("{id:guid}/expenses/{expenseId:guid}")]
+    [RequirePermission("Project.Manage")]
+    public async Task<IActionResult> UpdateExpense(Guid id, Guid expenseId, [FromBody] UpdateExpenseRequest body, CancellationToken cancellationToken)
+    {
+        await _expenses.Update(_tenant.TenantId, expenseId, body, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:guid}/expenses/{expenseId:guid}")]
+    [RequirePermission("Project.Manage")]
+    public async Task<IActionResult> DeleteExpense(Guid id, Guid expenseId, CancellationToken cancellationToken)
+    {
+        await _expenses.Delete(_tenant.TenantId, expenseId, cancellationToken);
+        return NoContent();
+    }
+
+    // ── Attachments ───────────────────────────────────────────────────────────
+
+    [HttpGet("{id:guid}/tasks/{taskId:guid}/attachments")]
+    [RequirePermission("Project.View")]
+    public async Task<IActionResult> GetAttachments(Guid id, Guid taskId, CancellationToken cancellationToken)
+        => Ok(await _attachments.GetByTask(taskId, cancellationToken));
+
+    [HttpPost("{id:guid}/tasks/{taskId:guid}/attachments")]
+    [RequirePermission("Project.Manage")]
+    public async Task<IActionResult> UploadAttachment(Guid id, Guid taskId, IFormFile file, CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0) return BadRequest("No file provided.");
+        var uploaderName = User.Identity?.Name ?? "Unknown";
+        await using var stream = file.OpenReadStream();
+        var attachmentId = await _attachments.Upload(_tenant.TenantId, id, taskId,
+            file.FileName, file.ContentType, file.Length, uploaderName, stream, cancellationToken);
+        return Ok(new { id = attachmentId });
+    }
+
+    [HttpGet("{id:guid}/tasks/{taskId:guid}/attachments/{attachmentId:guid}/download")]
+    [RequirePermission("Project.View")]
+    public async Task<IActionResult> DownloadAttachment(Guid id, Guid taskId, Guid attachmentId, CancellationToken cancellationToken)
+    {
+        var (stream, fileName, contentType) = await _attachments.Download(attachmentId, cancellationToken);
+        return File(stream, contentType, fileName);
+    }
+
+    [HttpDelete("{id:guid}/tasks/{taskId:guid}/attachments/{attachmentId:guid}")]
+    [RequirePermission("Project.Manage")]
+    public async Task<IActionResult> DeleteAttachment(Guid id, Guid taskId, Guid attachmentId, CancellationToken cancellationToken)
+    {
+        await _attachments.Delete(_tenant.TenantId, attachmentId, cancellationToken);
+        return NoContent();
+    }
+
+    // ── Health ────────────────────────────────────────────────────────────────
+
+    [HttpGet("{id:guid}/health")]
+    [RequirePermission("Project.View")]
+    public async Task<IActionResult> GetHealth(Guid id, CancellationToken cancellationToken)
+    {
+        var health = await _health.GetHealth(id, cancellationToken);
+        return health is null ? NotFound() : Ok(health);
+    }
+
+    // ── Resource Utilisation ──────────────────────────────────────────────────
+
+    [HttpGet("resource-utilisation")]
+    [RequirePermission("Project.View")]
+    public async Task<IActionResult> GetResourceUtilisation(
+        [FromQuery] DateOnly? from,
+        [FromQuery] DateOnly? to,
+        CancellationToken cancellationToken)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var fromDate = from ?? today.AddDays(-30);
+        var toDate = to ?? today;
+        return Ok(await _resources.GetUtilisation(fromDate, toDate, cancellationToken));
+    }
 }
 
 public record CreateProjectRequest(
@@ -281,7 +395,9 @@ public record CreateProjectRequest(
     DateOnly StartDate,
     DateOnly? EndDate,
     decimal? Budget,
-    Guid? OwnerId);
+    Guid? OwnerId,
+    Guid? ContractId = null,
+    Guid? SalesOrderId = null);
 
 public record CreateTaskRequest(
     string Title,
@@ -289,14 +405,16 @@ public record CreateTaskRequest(
     TaskPriority Priority,
     Guid? AssigneeId,
     DateOnly? DueDate,
-    ProjectTaskStatus Status = ProjectTaskStatus.ToDo);
+    ProjectTaskStatus Status = ProjectTaskStatus.ToDo,
+    Guid? DependsOnTaskId = null);
 
 public record UpdateTaskRequest(
     string Title,
     string Description,
     TaskPriority Priority,
     Guid? AssigneeId,
-    DateOnly? DueDate);
+    DateOnly? DueDate,
+    Guid? DependsOnTaskId = null);
 
 public record AddTaskCommentRequest(string Text);
 

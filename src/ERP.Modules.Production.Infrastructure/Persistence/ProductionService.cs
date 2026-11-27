@@ -1,5 +1,6 @@
 using ERP.Modules.Inventory.Application;
 using ERP.Modules.Production.Application;
+using ERP.Modules.Quality.Application;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Modules.Production.Infrastructure.Persistence;
@@ -8,11 +9,13 @@ public class ProductionService : IProductionService
 {
     private readonly ProductionDbContext _db;
     private readonly IInventoryService _inventory;
+    private readonly IQualityService _quality;
 
-    public ProductionService(ProductionDbContext db, IInventoryService inventory)
+    public ProductionService(ProductionDbContext db, IInventoryService inventory, IQualityService quality)
     {
         _db = db;
         _inventory = inventory;
+        _quality = quality;
     }
 
     // --- BOMs ---
@@ -128,6 +131,19 @@ public class ProductionService : IProductionService
             ?? throw new InvalidOperationException("Work order not found.");
         wo.Complete(request.ActualQty);
         await _db.SaveChangesAsync(ct);
+
+        // Auto-trigger quality inspection on WO complete
+        try
+        {
+            var qty = (int)request.ActualQty;
+            var lines = new List<CreateQualityLineRequest>
+            {
+                new(wo.BomId, wo.ProductName, qty),
+            };
+            await _quality.CreateInspection(wo.TenantId, new CreateInspectionRequest(
+                "WO", wo.Id, wo.ProductName, $"Auto-generated from WO {wo.WoNumber}", lines), ct);
+        }
+        catch { /* quality trigger must never block production */ }
     }
 
     public async Task CancelWorkOrder(Guid id, CancellationToken ct)

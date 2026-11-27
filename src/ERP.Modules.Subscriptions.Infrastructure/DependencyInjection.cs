@@ -18,6 +18,7 @@ public static class DependencyInjection
         });
 
         services.AddScoped<ISubscriptionsService, SubscriptionsService>();
+        services.AddScoped<IPaymentGatewayService, NoOpPaymentGateway>();
 
         return services;
     }

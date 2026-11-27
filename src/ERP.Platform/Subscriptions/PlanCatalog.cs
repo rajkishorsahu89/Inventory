@@ -123,7 +123,7 @@ public static class PlanCatalog
                 "Finance.View", "Finance.Manage",
                 "Production.View", "Production.Manage",
                 "Pos.View", "Pos.Manage",
-                "FixedAsset.View", "FixedAsset.Manage",
+                "FixedAsset.View", "FixedAsset.Manage", "FixedAsset.ApproveTransfer",
                 "Contract.View", "Contract.Manage",
                 "Maintenance.View", "Maintenance.Manage",
                 "Subscription.View", "Subscription.Manage",

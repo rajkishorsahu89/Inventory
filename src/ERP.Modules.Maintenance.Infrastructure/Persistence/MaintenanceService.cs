@@ -1,5 +1,6 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Assets.Application;
+using ERP.Modules.Inventory.Application;
 using ERP.Modules.Maintenance.Application;
 using ERP.Modules.Purchasing.Application;
 using Microsoft.EntityFrameworkCore;
@@ -11,13 +12,15 @@ public class MaintenanceService : IMaintenanceService
     private readonly MaintenanceDbContext _db;
     private readonly IAssetService _assets;
     private readonly IPurchasingService _purchasing;
+    private readonly IInventoryService _inventory;
     private readonly ITenantContext _tenant;
 
-    public MaintenanceService(MaintenanceDbContext db, IAssetService assets, IPurchasingService purchasing, ITenantContext tenant)
+    public MaintenanceService(MaintenanceDbContext db, IAssetService assets, IPurchasingService purchasing, IInventoryService inventory, ITenantContext tenant)
     {
         _db = db;
         _assets = assets;
         _purchasing = purchasing;
+        _inventory = inventory;
         _tenant = tenant;
     }
 
@@ -46,7 +49,8 @@ public class MaintenanceService : IMaintenanceService
                 s.LastCompletedAt, s.AssignedTo, s.Instructions, s.IsActive,
                 s.PendingPoId,
                 awo?.Id, awo?.WorkOrderNumber,
-                s.CreatedAt);
+                s.CreatedAt,
+                s.ScheduleType, s.MeterUnit, s.MeterThreshold, s.CurrentMeterReading, s.LastMeterReadingAt);
         }).ToList();
     }
 
@@ -65,6 +69,9 @@ public class MaintenanceService : IMaintenanceService
             Instructions = request.Instructions,
             IsActive = true,
             CreatedAt = DateTime.UtcNow,
+            ScheduleType = request.ScheduleType,
+            MeterUnit = request.MeterUnit,
+            MeterThreshold = request.MeterThreshold,
         };
         _db.Schedules.Add(schedule);
         await _db.SaveChangesAsync(ct);
@@ -82,7 +89,76 @@ public class MaintenanceService : IMaintenanceService
         schedule.NextDueDate = request.NextDueDate;
         schedule.AssignedTo = request.AssignedTo;
         schedule.Instructions = request.Instructions;
+        schedule.ScheduleType = request.ScheduleType;
+        schedule.MeterUnit = request.MeterUnit;
+        schedule.MeterThreshold = request.MeterThreshold;
         await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<Guid?> LogMeterReading(Guid scheduleId, decimal readingValue, string? readingBy, Guid tenantId, CancellationToken ct)
+    {
+        var schedule = await _db.Schedules.FindAsync([scheduleId], ct)
+            ?? throw new InvalidOperationException("Schedule not found.");
+
+        var log = new MaintenanceScheduleMeterLog
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            ScheduleId = scheduleId,
+            ReadingValue = readingValue,
+            ReadingDate = DateTime.UtcNow,
+            ReadingBy = readingBy,
+        };
+
+        Guid? newWoId = null;
+
+        // Auto-generate WO if threshold exceeded since last log
+        if (schedule.ScheduleType == "Meter" && schedule.MeterThreshold.HasValue)
+        {
+            var lastReading = schedule.CurrentMeterReading ?? 0m;
+            if (readingValue - lastReading >= schedule.MeterThreshold.Value)
+            {
+                // Generate WO
+                var seq = await _db.WorkOrders.CountAsync(ct) + 1;
+                var wo = new MaintenanceWorkOrder
+                {
+                    Id = Guid.NewGuid(),
+                    TenantId = tenantId,
+                    WorkOrderNumber = $"WO-{seq:D4}",
+                    ScheduleId = scheduleId,
+                    AssetId = schedule.AssetId,
+                    AssetName = schedule.AssetName,
+                    Title = schedule.Title,
+                    Description = $"Auto-generated: meter reading {readingValue} {schedule.MeterUnit} reached threshold.",
+                    Status = "Open",
+                    Priority = "Normal",
+                    AssignedTo = schedule.AssignedTo,
+                    DueDate = DateTime.UtcNow.AddDays(7),
+                    EstimatedCost = 0,
+                    OpenedAt = DateTime.UtcNow,
+                    CreatedAt = DateTime.UtcNow,
+                };
+                _db.WorkOrders.Add(wo);
+                newWoId = wo.Id;
+                log.TriggeredWorkOrderId = wo.Id;
+            }
+        }
+
+        schedule.CurrentMeterReading = readingValue;
+        schedule.LastMeterReadingAt = DateTime.UtcNow;
+
+        _db.MeterLogs.Add(log);
+        await _db.SaveChangesAsync(ct);
+        return newWoId;
+    }
+
+    public async Task<IReadOnlyList<MeterReadingDto>> GetMeterReadings(Guid scheduleId, CancellationToken ct)
+    {
+        var rows = await _db.MeterLogs.AsNoTracking()
+            .Where(m => m.ScheduleId == scheduleId)
+            .OrderByDescending(m => m.ReadingDate)
+            .ToListAsync(ct);
+        return rows.Select(m => new MeterReadingDto(m.Id, m.ScheduleId, m.ReadingValue, m.ReadingDate, m.ReadingBy, m.TriggeredWorkOrderId)).ToList();
     }
 
     public async Task ToggleSchedule(Guid id, CancellationToken ct)
@@ -127,6 +203,7 @@ public class MaintenanceService : IMaintenanceService
     public async Task<Guid> CreateWorkOrder(Guid tenantId, CreateWorkOrderRequest request, CancellationToken ct)
     {
         var seq = await _db.WorkOrders.CountAsync(ct) + 1;
+        var now = DateTime.UtcNow;
         var wo = new MaintenanceWorkOrder
         {
             Id = Guid.NewGuid(),
@@ -142,7 +219,10 @@ public class MaintenanceService : IMaintenanceService
             AssignedTo = request.AssignedTo,
             DueDate = request.DueDate,
             EstimatedCost = request.EstimatedCost,
-            CreatedAt = DateTime.UtcNow,
+            SlaResponseHours = request.SlaResponseHours,
+            SlaResolutionHours = request.SlaResolutionHours,
+            OpenedAt = now,
+            CreatedAt = now,
         };
         _db.WorkOrders.Add(wo);
         await _db.SaveChangesAsync(ct);
@@ -155,10 +235,21 @@ public class MaintenanceService : IMaintenanceService
             ?? throw new InvalidOperationException("Work order not found.");
         wo.Status = status;
         if (notes != null) wo.Notes = notes;
+
+        // SLA: set RespondedAt on first transition to InProgress
+        if (status == "InProgress" && wo.RespondedAt is null)
+        {
+            wo.RespondedAt = DateTime.UtcNow;
+            if (wo.SlaResponseHours.HasValue)
+                wo.ResponseBreached = wo.RespondedAt > wo.OpenedAt.AddHours(wo.SlaResponseHours.Value);
+        }
+
         if (status == "Completed")
         {
             wo.CompletedAt = DateTime.UtcNow;
             if (actualCost.HasValue) wo.ActualCost = actualCost;
+            if (wo.SlaResolutionHours.HasValue)
+                wo.ResolutionBreached = wo.CompletedAt > wo.OpenedAt.AddHours(wo.SlaResolutionHours.Value);
 
             // Advance the linked schedule's next due date
             if (wo.ScheduleId.HasValue)
@@ -203,6 +294,7 @@ public class MaintenanceService : IMaintenanceService
         if (existing != Guid.Empty) return existing;
 
         var seq = await _db.WorkOrders.CountAsync(ct) + 1;
+        var now = DateTime.UtcNow;
         var wo = new MaintenanceWorkOrder
         {
             Id = Guid.NewGuid(),
@@ -218,7 +310,8 @@ public class MaintenanceService : IMaintenanceService
             AssignedTo = schedule.AssignedTo,
             DueDate = schedule.NextDueDate,
             EstimatedCost = 0,
-            CreatedAt = DateTime.UtcNow,
+            OpenedAt = now,
+            CreatedAt = now,
         };
         _db.WorkOrders.Add(wo);
         await _db.SaveChangesAsync(ct);
@@ -261,10 +354,102 @@ public class MaintenanceService : IMaintenanceService
     };
 
 
+    public async Task<IReadOnlyList<PartLineDto>> GetPartLines(Guid workOrderId, CancellationToken ct)
+    {
+        var rows = await _db.PartLines.AsNoTracking()
+            .Where(p => p.WorkOrderId == workOrderId)
+            .OrderBy(p => p.ProductName)
+            .ToListAsync(ct);
+        return rows.Select(p => new PartLineDto(p.Id, p.WorkOrderId, p.ProductId, p.ProductName, p.QtyRequired, p.Unit, p.QtyIssued, p.IssuedAt)).ToList();
+    }
+
+    public async Task<Guid> AddPartLine(Guid workOrderId, Guid tenantId, AddPartLineRequest request, CancellationToken ct)
+    {
+        var line = new MaintenancePartLine
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            WorkOrderId = workOrderId,
+            ProductId = request.ProductId,
+            ProductName = request.ProductName,
+            QtyRequired = request.QtyRequired,
+            Unit = request.Unit,
+        };
+        _db.PartLines.Add(line);
+        await _db.SaveChangesAsync(ct);
+        return line.Id;
+    }
+
+    public async Task RemovePartLine(Guid lineId, CancellationToken ct)
+    {
+        var line = await _db.PartLines.FindAsync([lineId], ct)
+            ?? throw new InvalidOperationException("Part line not found.");
+        _db.PartLines.Remove(line);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task IssueParts(Guid workOrderId, Guid lineId, Guid currentUserId, string currentUserName, Guid tenantId, CancellationToken ct)
+    {
+        var line = await _db.PartLines.FindAsync([lineId], ct)
+            ?? throw new InvalidOperationException("Part line not found.");
+
+        if (line.ProductId.HasValue)
+        {
+            await _inventory.SubmitAdjustmentBatch(tenantId, currentUserName, currentUserId,
+                new CreateAdjustmentBatchRequest(
+                    Lines: [new CreateAdjustmentBatchLineRequest(
+                        ProductId: line.ProductId.Value,
+                        ProductName: line.ProductName,
+                        MovementType: "Issue",
+                        Quantity: -(int)Math.Ceiling(line.QtyRequired),
+                        Note: $"Issued for WO parts")]),
+                ct);
+        }
+
+        line.QtyIssued = line.QtyRequired;
+        line.IssuedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<MaintenanceCostReportDto> GetCostReport(int year, Guid tenantId, CancellationToken ct)
+    {
+        var wos = await _db.WorkOrders.AsNoTracking()
+            .Where(w => w.CreatedAt.Year == year && (w.ActualCost > 0 || w.EstimatedCost > 0))
+            .ToListAsync(ct);
+
+        var completed = wos.Where(w => w.Status == "Completed").ToList();
+        var totalCost = completed.Sum(w => w.ActualCost ?? 0);
+        var slaBreaches = wos.Count(w => w.ResponseBreached || w.ResolutionBreached);
+
+        var byAsset = completed
+            .Where(w => w.AssetName != null)
+            .GroupBy(w => w.AssetName!)
+            .Select(g => new AssetCostRow(g.Key, g.Sum(w => w.ActualCost ?? 0), g.Count()))
+            .OrderByDescending(r => r.TotalCost)
+            .ToList();
+
+        var monthNames = new[] { "", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+        var byMonth = Enumerable.Range(1, 12).Select(m =>
+        {
+            var rows = completed.Where(w => w.CompletedAt?.Month == m).ToList();
+            return new MonthCostRow(m, monthNames[m], rows.Sum(w => w.ActualCost ?? 0), rows.Count);
+        }).ToList();
+
+        var byStatus = wos
+            .GroupBy(w => w.Status)
+            .Select(g => new StatusCountRow(g.Key, g.Count()))
+            .ToList();
+
+        return new MaintenanceCostReportDto(byAsset, byMonth, byStatus, totalCost, completed.Count, slaBreaches);
+    }
+
     private static MaintenanceWorkOrderDto ToDto(MaintenanceWorkOrder w) => new(
         w.Id, w.WorkOrderNumber, w.ScheduleId, w.AssetId, w.AssetName,
         w.Title, w.Description,
         w.Status, w.Priority, w.AssignedTo, w.DueDate,
         w.EstimatedCost, w.ActualCost,
-        w.CompletedAt, w.Notes, w.CreatedAt);
+        w.CompletedAt, w.Notes, w.CreatedAt,
+        w.SlaResponseHours, w.SlaResolutionHours,
+        w.RespondedAt, w.ResponseBreached, w.ResolutionBreached,
+        w.OpenedAt);
 }

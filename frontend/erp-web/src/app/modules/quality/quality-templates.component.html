@@ -1,0 +1,182 @@
+<div class="space-y-6">
+  <app-page-header title="Inspection Templates" subtitle="Reusable checklists for product and supplier inspections">
+    <app-button (click)="openCreate()">
+      <app-icon name="plus" [size]="3.5" />
+      New Template
+    </app-button>
+  </app-page-header>
+
+  <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search templates…" />
+
+  @if (loading()) {
+    <div class="space-y-3">@for (_ of [1,2,3,4]; track $index) { <app-skeleton height="52px" /> }</div>
+  } @else if (filtered().length === 0) {
+    <app-empty-state icon="template" title="No templates" description="Create an inspection template to standardise your quality checks." />
+  } @else {
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+      <table class="w-full text-[13px]">
+        <thead>
+          <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+            <th class="px-4 py-3 text-left">Name</th>
+            <th class="px-4 py-3 text-left">Product</th>
+            <th class="px-4 py-3 text-left">Supplier</th>
+            <th class="px-4 py-3 text-left">Checkpoints</th>
+            <th class="px-4 py-3 text-left">Instructions</th>
+            <th class="px-4 py-3 text-left">Created</th>
+            <th class="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @for (t of filtered(); track t.id) {
+            <tr class="hover:bg-surface-hover">
+              <td class="px-4 py-3 font-medium text-fg">{{ t.name }}</td>
+              <td class="px-4 py-3 text-fg-muted">{{ t.productName || '—' }}</td>
+              <td class="px-4 py-3 text-fg-muted">{{ t.supplierName || '—' }}</td>
+              <td class="px-4 py-3">
+                <span class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                  <app-icon name="check-circle" [size]="3" />
+                  {{ t.lines.length }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-fg-muted max-w-[220px] truncate">{{ t.instructions || '—' }}</td>
+              <td class="px-4 py-3 text-fg-muted">{{ t.createdAt | date:'mediumDate' }}</td>
+              <td class="px-4 py-3">
+                <div class="flex gap-2 justify-end">
+                  <app-button variant="ghost" (click)="openEdit(t)">Edit</app-button>
+                  <app-button variant="ghost" (click)="openDeleteTemplate(t)">Delete</app-button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (showForm()) {
+  <app-modal [title]="editingId() ? 'Edit Template' : 'New Inspection Template'" [maxWidth]="'680px'" (close)="showForm.set(false)">
+    <div class="space-y-4">
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Template Name *</label>
+        <input class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+          [ngModel]="formName()" (ngModelChange)="formName.set($event)" placeholder="e.g. Incoming Goods Inspection" />
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <!-- Product search-and-select -->
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Product</label>
+          <div class="relative">
+            <div class="flex items-center gap-2 rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
+              <app-icon name="search" [size]="3.5" class="shrink-0 text-fg-muted pointer-events-none" />
+              <input type="text" class="flex-1 bg-transparent text-[13px] text-fg placeholder:text-fg-muted outline-none min-w-0"
+                [ngModel]="productSearch()" (ngModelChange)="onProductSearchChange($event)"
+                (focus)="showProductDrop.set(true)" (blur)="closeDropsDelayed()"
+                placeholder="Search product…" />
+              @if (formProductName()) {
+                <button type="button" class="shrink-0 text-fg-muted hover:text-fg" (mousedown)="$event.preventDefault(); clearProduct()">
+                  <app-icon name="x" [size]="3" />
+                </button>
+              }
+            </div>
+            @if (showProductDrop() && filteredProducts().length > 0) {
+              <div class="absolute left-0 right-0 top-full z-20 mt-1 max-h-48 overflow-y-auto rounded-[5px] border border-border bg-surface shadow-lg"
+                (mousedown)="$event.preventDefault()">
+                @for (p of filteredProducts(); track p.id) {
+                  <button type="button" (click)="selectProduct(p)"
+                    class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-surface-hover transition-colors">
+                    <div class="min-w-0 flex-1">
+                      <p class="text-[13px] font-medium text-fg truncate">{{ p.name }}</p>
+                      <p class="text-[11px] text-fg-muted">{{ p.sku }}</p>
+                    </div>
+                  </button>
+                }
+              </div>
+            }
+            @if (showProductDrop() && productSearch().trim() && filteredProducts().length === 0) {
+              <div class="absolute left-0 right-0 top-full z-20 mt-1 rounded-[5px] border border-border bg-surface px-3 py-2.5 shadow-lg">
+                <p class="text-[13px] text-fg-muted">No products found</p>
+              </div>
+            }
+          </div>
+        </div>
+        <!-- Supplier search-and-select -->
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Supplier</label>
+          <div class="relative">
+            <div class="flex items-center gap-2 rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10">
+              <app-icon name="search" [size]="3.5" class="shrink-0 text-fg-muted pointer-events-none" />
+              <input type="text" class="flex-1 bg-transparent text-[13px] text-fg placeholder:text-fg-muted outline-none min-w-0"
+                [ngModel]="supplierSearch()" (ngModelChange)="onSupplierSearchChange($event)"
+                (focus)="showSupplierDrop.set(true)" (blur)="closeDropsDelayed()"
+                placeholder="Search supplier…" />
+              @if (formSupplierName()) {
+                <button type="button" class="shrink-0 text-fg-muted hover:text-fg" (mousedown)="$event.preventDefault(); clearSupplier()">
+                  <app-icon name="x" [size]="3" />
+                </button>
+              }
+            </div>
+            @if (showSupplierDrop() && filteredSuppliers().length > 0) {
+              <div class="absolute left-0 right-0 top-full z-20 mt-1 max-h-48 overflow-y-auto rounded-[5px] border border-border bg-surface shadow-lg"
+                (mousedown)="$event.preventDefault()">
+                @for (s of filteredSuppliers(); track s.id) {
+                  <button type="button" (click)="selectSupplier(s)"
+                    class="flex w-full items-center px-3 py-2 text-left hover:bg-surface-hover transition-colors">
+                    <p class="text-[13px] font-medium text-fg">{{ s.name }}</p>
+                  </button>
+                }
+              </div>
+            }
+            @if (showSupplierDrop() && supplierSearch().trim() && filteredSuppliers().length === 0) {
+              <div class="absolute left-0 right-0 top-full z-20 mt-1 rounded-[5px] border border-border bg-surface px-3 py-2.5 shadow-lg">
+                <p class="text-[13px] text-fg-muted">No suppliers found</p>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Instructions</label>
+        <textarea rows="2" class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+          [ngModel]="formInstructions()" (ngModelChange)="formInstructions.set($event)" placeholder="General inspection instructions"></textarea>
+      </div>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Checkpoints</label>
+          <app-button size="sm" variant="secondary" (click)="addLine()">
+            <app-icon name="plus" [size]="3" /> Add
+          </app-button>
+        </div>
+        @for (line of formLines(); track $index; let i = $index) {
+          <div class="flex gap-2 items-center">
+            <span class="text-[11px] text-fg-muted w-5 text-center shrink-0">{{ i + 1 }}</span>
+            <input class="flex-1 rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none"
+              [ngModel]="line.checkPoint" (ngModelChange)="updateLine(i, 'checkPoint', $event)" placeholder="Check point" />
+            <input class="flex-1 rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none"
+              [ngModel]="line.criteria ?? ''" (ngModelChange)="updateLine(i, 'criteria', $event)" placeholder="Acceptance criteria" />
+            <app-button size="sm" variant="ghost" (click)="removeLine(i)"><app-icon name="x" [size]="3.5" /></app-button>
+          </div>
+        }
+        @if (formLines().length === 0) {
+          <p class="text-[12px] text-fg-muted italic">No checkpoints added yet.</p>
+        }
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="showForm.set(false)">Cancel</app-button>
+        <app-button [loading]="saving()" (click)="save()">Save Template</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (showDeleteModal()) {
+  <app-modal title="Delete Template" (close)="showDeleteModal.set(false)">
+    <div class="space-y-4">
+      <p class="text-[13px] text-fg">Are you sure you want to delete <span class="font-semibold">{{ deletingTemplate()?.name }}</span>? This cannot be undone.</p>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="showDeleteModal.set(false)">Cancel</app-button>
+        <app-button variant="danger" [loading]="saving()" (click)="confirmDeleteTemplate()">Delete</app-button>
+      </div>
+    </div>
+  </app-modal>
+}

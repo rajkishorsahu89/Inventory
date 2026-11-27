@@ -1,0 +1,128 @@
+<div class="space-y-6">
+  <app-page-header title="Document Control" subtitle="Manage SOPs, ISO procedures, work instructions and policies">
+    <app-button (click)="openCreate()">
+      <app-icon name="plus" [size]="3.5" />
+      New Document
+    </app-button>
+  </app-page-header>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <app-stat-card label="Drafts" [value]="draftCount()" tone="primary" icon="file-text" />
+    <app-stat-card label="Approved" [value]="approvedCount()" tone="success" icon="check-circle" />
+    <app-stat-card label="Review Due (30d)" [value]="reviewDueCount()" tone="warning" icon="clock" />
+  </div>
+
+  <app-table-toolbar [(searchValue)]="search" searchPlaceholder="Search documents…">
+    <select class="rounded-[3px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg"
+      [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
+      @for (opt of typeFilterOptions; track opt.value) { <option [value]="opt.value">{{ opt.label }}</option> }
+    </select>
+    <select class="rounded-[3px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg"
+      [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+      @for (opt of statusFilterOptions; track opt.value) { <option [value]="opt.value">{{ opt.label }}</option> }
+    </select>
+  </app-table-toolbar>
+
+  @if (loading()) {
+    <div class="space-y-3">@for (_ of [1,2,3,4,5]; track $index) { <app-skeleton height="52px" /> }</div>
+  } @else if (filtered().length === 0) {
+    <app-empty-state icon="file-text" title="No documents found" description="Create your first document to start building your quality document library." />
+  } @else {
+    <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+      <table class="w-full text-[13px]">
+        <thead>
+          <tr class="border-b border-border bg-surface-hover text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">
+            <th class="px-4 py-3 text-left">Doc #</th>
+            <th class="px-4 py-3 text-left">Title</th>
+            <th class="px-4 py-3 text-left">Type</th>
+            <th class="px-4 py-3 text-left">Rev</th>
+            <th class="px-4 py-3 text-left">Status</th>
+            <th class="px-4 py-3 text-left">Effective</th>
+            <th class="px-4 py-3 text-left">Review Due</th>
+            <th class="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @for (d of filtered(); track d.id) {
+            <tr class="hover:bg-surface-hover">
+              <td class="px-4 py-3 font-mono text-[12px] font-medium text-fg">{{ d.docNumber }}</td>
+              <td class="px-4 py-3 font-medium text-fg">
+                {{ d.title }}
+                @if (d.approvedBy) { <div class="text-[11px] text-fg-muted">Approved by {{ d.approvedBy }}</div> }
+              </td>
+              <td class="px-4 py-3 text-fg-muted">{{ d.docType }}</td>
+              <td class="px-4 py-3 text-fg-muted">{{ d.revision }}</td>
+              <td class="px-4 py-3"><app-badge [tone]="statusTone(d.status)">{{ d.status }}</app-badge></td>
+              <td class="px-4 py-3 text-fg-muted">{{ d.effectiveDate ? (d.effectiveDate | date:'mediumDate') : '—' }}</td>
+              <td class="px-4 py-3 text-fg-muted">{{ d.reviewDate ? (d.reviewDate | date:'mediumDate') : '—' }}</td>
+              <td class="px-4 py-3">
+                <div class="flex gap-2 justify-end">
+                  @if (d.status === 'Draft') {
+                    <app-button variant="ghost" (click)="changeStatus(d, 'Active')">Activate</app-button>
+                  }
+                  @if (d.status === 'Active') {
+                    <app-button variant="ghost" (click)="changeStatus(d, 'Obsolete')">Obsolete</app-button>
+                  }
+                  <app-button variant="ghost" (click)="openEdit(d)">Edit</app-button>
+                  <app-button variant="ghost" (click)="deleteDoc(d)">Delete</app-button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (showForm()) {
+  <app-modal [title]="editingId() ? 'Edit Document' : 'New Document'" (close)="showForm.set(false)">
+    <div class="space-y-4">
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Title *</label>
+        <input class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+          [ngModel]="form().title" (ngModelChange)="form.update(f => ({...f, title: $event}))" placeholder="Document title" />
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Document Type *</label>
+          <select class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [ngModel]="form().docType" (ngModelChange)="form.update(f => ({...f, docType: $event}))">
+            @for (o of docTypeOptions; track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+          </select>
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Revision</label>
+          <input class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [ngModel]="form().revision" (ngModelChange)="form.update(f => ({...f, revision: $event}))" placeholder="e.g. 1.0" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Effective Date</label>
+          <input type="date" class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [ngModel]="form().effectiveDate ?? ''" (ngModelChange)="form.update(f => ({...f, effectiveDate: $event || null}))" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Review Date</label>
+          <input type="date" class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [ngModel]="form().reviewDate ?? ''" (ngModelChange)="form.update(f => ({...f, reviewDate: $event || null}))" />
+        </div>
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Approved By</label>
+        <input class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+          [ngModel]="form().approvedBy ?? ''" (ngModelChange)="form.update(f => ({...f, approvedBy: $event || null}))" />
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Content / Summary</label>
+        <textarea rows="3" class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+          [ngModel]="form().content ?? ''" (ngModelChange)="form.update(f => ({...f, content: $event || null}))" placeholder="Brief content or summary"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="showForm.set(false)">Cancel</app-button>
+        <app-button [loading]="saving()" (click)="save()">Save</app-button>
+      </div>
+    </div>
+  </app-modal>
+}

@@ -16,6 +16,8 @@ export interface Project {
   endDate: string | null;
   budget: number | null;
   ownerId: string | null;
+  contractId: string | null;
+  salesOrderId: string | null;
   memberIds: string[];
   createdAt: string;
 }
@@ -28,6 +30,8 @@ export interface CreateProjectRequest {
   endDate: string | null;
   budget: number | null;
   ownerId: string | null;
+  contractId: string | null;
+  salesOrderId: string | null;
 }
 
 export interface ProjectTask {
@@ -39,6 +43,7 @@ export interface ProjectTask {
   priority: TaskPriority;
   assigneeId: string | null;
   dueDate: string | null;
+  dependsOnTaskId: string | null;
   createdAt: string;
 }
 
@@ -49,6 +54,7 @@ export interface CreateTaskRequest {
   priority: TaskPriority;
   assigneeId: string | null;
   dueDate: string | null;
+  dependsOnTaskId: string | null;
 }
 
 export interface UpdateTaskRequest {
@@ -57,6 +63,7 @@ export interface UpdateTaskRequest {
   priority: TaskPriority;
   assigneeId: string | null;
   dueDate: string | null;
+  dependsOnTaskId: string | null;
 }
 
 export interface TaskComment {
@@ -207,8 +214,48 @@ export class ProjectService {
   approveTimeEntry(entryId: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.baseUrl}/time-entries/${entryId}/approve`, {})); }
   deleteTimeEntry(entryId: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/time-entries/${entryId}`)); }
   getBillingSummary(projectId: string): Promise<ProjectBillingSummary> { return firstValueFrom(this.http.get<ProjectBillingSummary>(`${this.baseUrl}/${projectId}/billing-summary`)); }
+
+  // Expenses
+  getExpenses(projectId: string): Promise<ProjectExpense[]> { return firstValueFrom(this.http.get<ProjectExpense[]>(`${this.baseUrl}/${projectId}/expenses`)); }
+  getBudgetSummary(projectId: string): Promise<ProjectBudgetSummary> { return firstValueFrom(this.http.get<ProjectBudgetSummary>(`${this.baseUrl}/${projectId}/budget-summary`)); }
+  createExpense(projectId: string, r: CreateExpenseRequest): Promise<{ id: string }> { return firstValueFrom(this.http.post<{ id: string }>(`${this.baseUrl}/${projectId}/expenses`, r)); }
+  updateExpense(projectId: string, expenseId: string, r: CreateExpenseRequest): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.baseUrl}/${projectId}/expenses/${expenseId}`, r)); }
+  deleteExpense(projectId: string, expenseId: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${projectId}/expenses/${expenseId}`)); }
+
+  // Attachments
+  getAttachments(projectId: string, taskId: string): Promise<TaskAttachment[]> { return firstValueFrom(this.http.get<TaskAttachment[]>(`${this.baseUrl}/${projectId}/tasks/${taskId}/attachments`)); }
+  uploadAttachment(projectId: string, taskId: string, file: File): Promise<{ id: string }> {
+    const fd = new FormData(); fd.append('file', file);
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.baseUrl}/${projectId}/tasks/${taskId}/attachments`, fd));
+  }
+  deleteAttachment(projectId: string, taskId: string, attachmentId: string): Promise<void> { return firstValueFrom(this.http.delete<void>(`${this.baseUrl}/${projectId}/tasks/${taskId}/attachments/${attachmentId}`)); }
+  attachmentDownloadUrl(projectId: string, taskId: string, attachmentId: string): string { return `${this.baseUrl}/${projectId}/tasks/${taskId}/attachments/${attachmentId}/download`; }
+
+  // Health
+  getProjectHealth(projectId: string): Promise<ProjectHealth> { return firstValueFrom(this.http.get<ProjectHealth>(`${this.baseUrl}/${projectId}/health`)); }
+
+  // Resource utilisation
+  getResourceUtilisation(from?: string, to?: string): Promise<ResourceUtilisation> {
+    const params: Record<string, string> = {};
+    if (from) params['from'] = from;
+    if (to) params['to'] = to;
+    const qs = new URLSearchParams(params).toString();
+    return firstValueFrom(this.http.get<ResourceUtilisation>(`${this.baseUrl}/resource-utilisation${qs ? '?' + qs : ''}`));
+  }
 }
 
 export interface TimeEntryDto { id: string; projectId: string; projectName: string; employeeName: string; entryDate: string; hours: number; description: string; isBillable: boolean; billingRate: number | null; status: string; billableAmount: number; createdAt: string; }
 export interface LogTimeRequest { projectId: string; projectName: string; employeeName: string; entryDate: string; hours: number; description: string; isBillable: boolean; billingRate: number | null; }
 export interface ProjectBillingSummary { projectId: string; projectName: string; totalHours: number; billableHours: number; billableAmount: number; entryCount: number; }
+
+export interface ProjectExpense { id: string; projectId: string; description: string; category: string; amount: number; date: string; notes: string | null; createdAt: string; }
+export interface CreateExpenseRequest { description: string; category: string; amount: number; date: string; notes: string | null; }
+
+export interface ProjectBudgetSummary { projectId: string; projectName: string; budget: number | null; totalExpenses: number; remaining: number | null; usedPercent: number | null; byCategory: { category: string; amount: number; count: number }[]; }
+
+export interface TaskAttachment { id: string; taskId: string; projectId: string; fileName: string; contentType: string; fileSizeBytes: number; uploadedBy: string; uploadedAt: string; }
+
+export interface ProjectHealth { projectId: string; projectName: string; status: string; totalTasks: number; completedTasks: number; inProgressTasks: number; overdueTasks: number; taskCompletionPercent: number; budgetUsedPercent: number | null; totalExpenses: number | null; budget: number | null; totalMilestones: number; completedMilestones: number; overdueMilestones: number; upcomingMilestones: number; totalBillableHours: number; totalLoggedHours: number; healthStatus: 'OnTrack' | 'AtRisk' | 'OffTrack'; }
+
+export interface ResourceUtilisation { members: MemberUtilisation[]; from: string; to: string; }
+export interface MemberUtilisation { employeeName: string; totalHours: number; billableHours: number; byProject: { projectId: string; projectName: string; hours: number; billableHours: number }[]; }

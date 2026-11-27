@@ -10,14 +10,27 @@ public record SubscriptionDto(
     Guid Id, Guid? CustomerId, string CustomerName, string CustomerEmail,
     Guid PlanId, string PlanName, string BillingCycle, decimal Price,
     string Status, DateTime StartDate, DateTime CurrentPeriodEnd,
-    DateTime? TrialEndsAt, DateTime? CancelledAt, DateTime CreatedAt);
+    DateTime? TrialEndsAt, DateTime? CancelledAt, DateTime CreatedAt,
+    Guid? PreviousPlanId = null, string? PreviousPlanName = null, DateTime? PlanChangedAt = null,
+    string? SelfServiceToken = null);
 
 public record SubscriptionHistoryEntryDto(
     Guid Id, string Event, string? Description, string? CreatedBy, DateTime CreatedAt);
 
 public record SubscriptionPaymentDto(
     Guid Id, Guid SubscriptionId, decimal Amount, string BillingPeriod,
-    DateTime? PaidAt, string Status, string? Method, string? Notes, DateTime CreatedAt);
+    DateTime? PaidAt, string Status, string? Method, string? Notes, DateTime CreatedAt,
+    int FailedAttempts = 0, DateTime? NextRetryAt = null, string? DunningStatus = null,
+    string? GatewayPaymentId = null, string? GatewayProvider = null);
+
+public record SubscriptionDunningLogDto(
+    Guid Id, Guid PaymentId, int AttemptNumber, DateTime AttemptedAt,
+    string Status, string? ErrorMessage, string? GatewayProvider);
+
+public record SubscriptionRevenueEntryDto(
+    Guid Id, Guid SubscriptionId, DateTime PeriodStart, DateTime PeriodEnd,
+    decimal TotalAmount, decimal RecognizedAmount, decimal DeferredAmount,
+    string Status, DateTime? RecognizedAt, DateTime? PostedAt, DateTime CreatedAt);
 
 // ── Requests ──────────────────────────────────────────────────────────────────
 
@@ -25,6 +38,7 @@ public record CreatePlanRequest(string Name, string? Description, string Billing
 public record UpdatePlanRequest(string Name, string? Description, string BillingCycle, decimal Price, int TrialDays);
 public record CreateSubscriptionRequest(Guid? CustomerId, string CustomerName, string CustomerEmail, Guid PlanId);
 public record RecordPaymentRequest(decimal Amount, string BillingPeriod, DateTime PaidAt, string Method, string? Notes);
+public record ChangePlanRequest(Guid NewPlanId, string Effective = "Immediate");
 
 // ── Interface ─────────────────────────────────────────────────────────────────
 
@@ -44,6 +58,8 @@ public interface ISubscriptionsService
     Task CancelSubscription(Guid id, CancellationToken ct);
     Task PauseSubscription(Guid id, CancellationToken ct);
     Task ResumeSubscription(Guid id, CancellationToken ct);
+    Task ChangePlan(Guid id, Guid tenantId, ChangePlanRequest request, CancellationToken ct);
+    Task<SubscriptionDto?> GetSubscriptionByToken(string token, CancellationToken ct);
 
     // History
     Task<IReadOnlyList<SubscriptionHistoryEntryDto>> GetHistory(Guid subscriptionId, CancellationToken ct);
@@ -53,6 +69,15 @@ public interface ISubscriptionsService
     Task<IReadOnlyList<SubscriptionPaymentDto>> GetPayments(Guid subscriptionId, CancellationToken ct);
     Task RecordPayment(Guid tenantId, Guid subscriptionId, RecordPaymentRequest request, CancellationToken ct);
     Task CreatePendingPayment(Guid tenantId, Guid subscriptionId, decimal amount, string billingPeriod, CancellationToken ct);
+
+    // Dunning
+    Task RetryFailedPayment(Guid paymentId, CancellationToken ct);
+    Task<IReadOnlyList<SubscriptionPaymentDto>> GetDunningQueue(CancellationToken ct);
+    Task<IReadOnlyList<SubscriptionDunningLogDto>> GetDunningLogs(Guid paymentId, CancellationToken ct);
+
+    // Revenue recognition
+    Task GenerateRevenueEntries(Guid tenantId, CancellationToken ct);
+    Task<IReadOnlyList<SubscriptionRevenueEntryDto>> GetRevenueEntries(Guid subscriptionId, CancellationToken ct);
 
     // Billing worker
     Task<IReadOnlyList<SubscriptionDto>> GetDueForBilling(DateTime now, CancellationToken ct);

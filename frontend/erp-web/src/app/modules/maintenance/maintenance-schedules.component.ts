@@ -1,7 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MaintenanceService, MaintenanceSchedule, CreateScheduleRequest } from './maintenance.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { AssetsService, Asset } from '../assets/assets.service';
 import { PurchasingService, Supplier } from '../purchasing/purchasing.service';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
@@ -16,13 +18,15 @@ import { ModalComponent } from '../../shared/components/modal.component';
 @Component({
   selector: 'app-maintenance-schedules',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, ButtonComponent, CardComponent, SkeletonComponent, EmptyStateComponent, IconComponent, InputComponent, ModalComponent],
+  imports: [CommonModule, DatePipe, FormsModule, PageHeaderComponent, ButtonComponent, CardComponent, SkeletonComponent, EmptyStateComponent, IconComponent, InputComponent, ModalComponent],
   templateUrl: './maintenance-schedules.component.html',
 })
 export class MaintenanceSchedulesComponent implements OnInit {
   private svc = inject(MaintenanceService);
   private assetsSvc = inject(AssetsService);
   private purchasingSvc = inject(PurchasingService);
+  private toast = inject(ToastService);
+  private router = inject(Router);
 
   schedules = signal<MaintenanceSchedule[]>([]);
   loading = signal(true);
@@ -32,7 +36,13 @@ export class MaintenanceSchedulesComponent implements OnInit {
   // ── New / Edit schedule modal ───────────────────────────────────────────────
   showModal = false;
   editId: string | null = null;
-  form: CreateScheduleRequest = { title: '', assetId: null, assetName: null, frequency: 'Monthly', nextDueDate: '', assignedTo: null, instructions: null };
+  form: CreateScheduleRequest = { title: '', assetId: null, assetName: null, frequency: 'Monthly', nextDueDate: '', assignedTo: null, instructions: null, scheduleType: 'Time', meterUnit: null, meterThreshold: null };
+
+  // ── Log meter reading modal ─────────────────────────────────────────────────
+  meterTarget: MaintenanceSchedule | null = null;
+  showMeterModal = false;
+  meterReadingValue = 0;
+  loggingMeter = signal(false);
 
   // ── Asset picker ────────────────────────────────────────────────────────────
   private allAssets: Asset[] = [];
@@ -91,16 +101,40 @@ export class MaintenanceSchedulesComponent implements OnInit {
   // ── Schedule CRUD ────────────────────────────────────────────────────────────
   openNew() {
     this.editId = null;
-    this.form = { title: '', assetId: null, assetName: null, frequency: 'Monthly', nextDueDate: new Date().toISOString().slice(0, 10), assignedTo: null, instructions: null };
+    this.form = { title: '', assetId: null, assetName: null, frequency: 'Monthly', nextDueDate: new Date().toISOString().slice(0, 10), assignedTo: null, instructions: null, scheduleType: 'Time', meterUnit: null, meterThreshold: null };
     this.assetSearch.set(''); this.assetDropdownOpen.set(false);
     this.showModal = true;
   }
 
   openEdit(s: MaintenanceSchedule) {
     this.editId = s.id;
-    this.form = { title: s.title, assetId: s.assetId, assetName: s.assetName, frequency: s.frequency, nextDueDate: s.nextDueDate.slice(0, 10), assignedTo: s.assignedTo, instructions: s.instructions };
+    this.form = { title: s.title, assetId: s.assetId, assetName: s.assetName, frequency: s.frequency, nextDueDate: s.nextDueDate.slice(0, 10), assignedTo: s.assignedTo, instructions: s.instructions, scheduleType: s.scheduleType || 'Time', meterUnit: s.meterUnit, meterThreshold: s.meterThreshold };
     this.assetSearch.set(s.assetName ?? ''); this.assetDropdownOpen.set(false);
     this.showModal = true;
+  }
+
+  // ── Meter reading ────────────────────────────────────────────────────────────
+  openMeterModal(s: MaintenanceSchedule) {
+    this.meterTarget = s;
+    this.meterReadingValue = s.currentMeterReading ?? 0;
+    this.showMeterModal = true;
+  }
+
+  async confirmLogMeter() {
+    if (!this.meterTarget) return;
+    this.loggingMeter.set(true);
+    try {
+      const result = await this.svc.logMeterReading(this.meterTarget.id, this.meterReadingValue);
+      this.showMeterModal = false;
+      await this.load();
+      if (result.triggeredWorkOrderId) {
+        this.toast.success('Meter threshold crossed — work order generated!');
+        this.router.navigate(['/maintenance/work-orders', result.triggeredWorkOrderId]);
+      } else {
+        this.toast.success('Meter reading logged.');
+      }
+    } catch { this.toast.error('Failed to log meter reading.'); }
+    finally { this.loggingMeter.set(false); }
   }
 
   async save() {

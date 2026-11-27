@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { SubscriptionsService, Subscription, SubscriptionHistoryEntry, SubscriptionPayment, RecordPaymentRequest } from './subscriptions.service';
+import { SubscriptionsService, Subscription, SubscriptionPlan, SubscriptionHistoryEntry, SubscriptionPayment, RecordPaymentRequest, ChangePlanRequest } from './subscriptions.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -45,6 +45,12 @@ export class SubscriptionDetailComponent implements OnInit {
   // Cancel / Pause confirm
   showCancelModal = signal(false);
   showPauseModal = signal(false);
+
+  // Change plan modal
+  showChangePlanModal = signal(false);
+  availablePlans = signal<SubscriptionPlan[]>([]);
+  changePlanForm: ChangePlanRequest = { newPlanId: '', effective: 'Immediate' };
+  changingPlan = signal(false);
 
   readonly METHODS = ['Bank Transfer', 'UPI', 'Credit Card', 'Cheque', 'Cash', 'Other'];
 
@@ -145,6 +151,33 @@ export class SubscriptionDetailComponent implements OnInit {
     }
   }
 
+  async openChangePlan() {
+    if (!this.availablePlans().length) {
+      try { this.availablePlans.set(await this.svc.getPlans()); } catch { /* non-critical */ }
+    }
+    this.changePlanForm = { newPlanId: '', effective: 'Immediate' };
+    this.showChangePlanModal.set(true);
+  }
+
+  async doChangePlan() {
+    const id = this.sub()?.id;
+    if (!id || !this.changePlanForm.newPlanId) return;
+    this.changingPlan.set(true);
+    try {
+      await this.svc.changePlan(id, this.changePlanForm);
+      this.toast.success('Plan changed successfully.');
+      this.showChangePlanModal.set(false);
+      const [sub, history, payments] = await Promise.all([
+        this.svc.getById(id), this.svc.getHistory(id), this.svc.getPayments(id),
+      ]);
+      this.sub.set(sub); this.history.set(history); this.payments.set(payments);
+    } catch {
+      this.toast.error('Failed to change plan.');
+    } finally {
+      this.changingPlan.set(false);
+    }
+  }
+
   async doResume() {
     const id = this.sub()?.id;
     if (!id) return;
@@ -168,8 +201,25 @@ export class SubscriptionDetailComponent implements OnInit {
     return 'neutral';
   }
 
-  paymentStatusTone(s: string): 'success' | 'warning' | 'neutral' {
+  retryingPaymentId = signal<string | null>(null);
+
+  async retryPayment(paymentId: string) {
+    this.retryingPaymentId.set(paymentId);
+    try {
+      await this.svc.retryPayment(paymentId);
+      this.toast.success('Payment retry initiated.');
+      const id = this.sub()?.id;
+      if (id) this.payments.set(await this.svc.getPayments(id));
+    } catch {
+      this.toast.error('Failed to retry payment.');
+    } finally {
+      this.retryingPaymentId.set(null);
+    }
+  }
+
+  paymentStatusTone(s: string): 'success' | 'danger' | 'warning' | 'neutral' {
     if (s === 'Paid') return 'success';
+    if (s === 'Failed') return 'danger';
     if (s === 'Overdue') return 'warning';
     return 'neutral';
   }

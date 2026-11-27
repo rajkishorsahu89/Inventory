@@ -27,6 +27,10 @@ public class WorkflowStep : Entity
     public string ApproverType { get; set; } = "User";
     public string ApproverId { get; set; } = null!;
     public int DaysToRespond { get; set; } = 3;
+    public bool IsParallel { get; set; } = false;
+    public string? EscalateTo { get; set; }
+    public string? StepCondition { get; set; }
+    public decimal? StepConditionValue { get; set; }
 }
 
 public class WorkflowInstance : Entity
@@ -42,7 +46,21 @@ public class WorkflowInstance : Entity
     public Guid? SubmittedByUserId { get; set; }
     public DateTime? StepStartedAt { get; set; }
     public string? EntityRef { get; set; }
+    public decimal? TriggerAmount { get; set; }
     public List<WorkflowDecision> Decisions { get; set; } = new();
+}
+
+public class WorkflowDelegation : Entity
+{
+    public new Guid Id { get => base.Id; set => base.Id = value; }
+    public new Guid TenantId { get => base.TenantId; set => base.TenantId = value; }
+    public string DelegatorEmail { get; set; } = null!;
+    public string DelegateEmail { get; set; } = null!;
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+    public bool IsActive { get; set; } = true;
+    public string? Reason { get; set; }
+    public DateTime CreatedAt { get; set; }
 }
 
 public class WorkflowDecision : Entity
@@ -71,6 +89,7 @@ public class WorkflowsDbContext : DbContext
     public DbSet<WorkflowStep> Steps => Set<WorkflowStep>();
     public DbSet<WorkflowInstance> Instances => Set<WorkflowInstance>();
     public DbSet<WorkflowDecision> Decisions => Set<WorkflowDecision>();
+    public DbSet<WorkflowDelegation> Delegations => Set<WorkflowDelegation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -94,6 +113,9 @@ public class WorkflowsDbContext : DbContext
             e.Property(s => s.StepName).HasMaxLength(200).IsRequired();
             e.Property(s => s.ApproverType).HasMaxLength(20).IsRequired();
             e.Property(s => s.ApproverId).HasMaxLength(200).IsRequired();
+            e.Property(s => s.EscalateTo).HasMaxLength(200);
+            e.Property(s => s.StepCondition).HasMaxLength(20);
+            e.Property(s => s.StepConditionValue).HasColumnType("decimal(18,2)");
             e.HasIndex(s => s.DefinitionId);
             e.Ignore(s => s.DomainEvents);
         });
@@ -106,6 +128,7 @@ public class WorkflowsDbContext : DbContext
             e.Property(i => i.SubmittedByUserId);
             e.Property(i => i.StepStartedAt);
             e.Property(i => i.EntityRef).HasMaxLength(50);
+            e.Property(i => i.TriggerAmount).HasColumnType("decimal(18,2)");
             e.HasMany(i => i.Decisions).WithOne().HasForeignKey(d => d.InstanceId).OnDelete(DeleteBehavior.Cascade);
             e.HasQueryFilter(i => i.TenantId == _tenantContext.TenantId);
             e.Ignore(i => i.DomainEvents);
@@ -118,6 +141,17 @@ public class WorkflowsDbContext : DbContext
             e.Property(d => d.ActorId).HasMaxLength(200).IsRequired();
             e.Property(d => d.Notes).HasMaxLength(1000);
             e.HasIndex(d => d.InstanceId);
+            e.Ignore(d => d.DomainEvents);
+        });
+
+        modelBuilder.Entity<WorkflowDelegation>(e =>
+        {
+            e.HasKey(d => d.Id);
+            e.Property(d => d.DelegatorEmail).HasMaxLength(200).IsRequired();
+            e.Property(d => d.DelegateEmail).HasMaxLength(200).IsRequired();
+            e.Property(d => d.Reason).HasMaxLength(500);
+            e.HasIndex(d => new { d.TenantId, d.DelegateEmail });
+            e.HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
             e.Ignore(d => d.DomainEvents);
         });
     }

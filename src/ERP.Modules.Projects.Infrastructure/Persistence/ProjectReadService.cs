@@ -15,7 +15,7 @@ public class ProjectReadService : IProjectReadService
             .OrderByDescending(p => p.CreatedAt)
             .Select(p => new ProjectDto(
                 p.Id, p.Name, p.Description, p.Status.ToString(), p.StartDate, p.EndDate,
-                p.Budget, p.OwnerId,
+                p.Budget, p.OwnerId, p.ContractId, p.SalesOrderId,
                 p.Members.Select(m => m.UserId).ToList(),
                 p.CreatedAt))
             .ToListAsync(cancellationToken);
@@ -26,7 +26,7 @@ public class ProjectReadService : IProjectReadService
             .Where(p => p.Id == id)
             .Select(p => new ProjectDto(
                 p.Id, p.Name, p.Description, p.Status.ToString(), p.StartDate, p.EndDate,
-                p.Budget, p.OwnerId,
+                p.Budget, p.OwnerId, p.ContractId, p.SalesOrderId,
                 p.Members.Select(m => m.UserId).ToList(),
                 p.CreatedAt))
             .SingleOrDefaultAsync(cancellationToken);

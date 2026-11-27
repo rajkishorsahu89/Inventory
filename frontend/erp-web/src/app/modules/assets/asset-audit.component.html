@@ -1,0 +1,202 @@
+<div class="space-y-6">
+  <app-page-header title="Asset Audits" subtitle="Schedule verification runs, track field verification, and close audit cycles.">
+    <app-button (click)="openCreate()">
+      <app-icon name="plus" [size]="3.5" />
+      New Audit
+    </app-button>
+  </app-page-header>
+
+  @if (loading()) {
+    <div class="space-y-3">
+      @for (_ of [1,2,3]; track $index) { <app-skeleton height="72px" /> }
+    </div>
+  } @else if (audits().length === 0) {
+    <app-card>
+      <div class="p-12">
+        <app-empty-state icon="clipboard-list" title="No audits yet"
+          description="Create an audit to begin verifying your physical asset inventory." />
+      </div>
+    </app-card>
+  } @else {
+    <app-card>
+      <div class="divide-y divide-border">
+        @for (audit of audits(); track audit.id) {
+          <div class="flex items-center gap-4 px-4 py-3 hover:bg-surface-hover cursor-pointer"
+               (click)="openAudit(audit)">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-[13px] font-semibold text-fg truncate">{{ audit.title }}</span>
+                <app-badge [tone]="statusTone(audit.status)" size="sm">{{ audit.status }}</app-badge>
+              </div>
+              <p class="text-[11px] text-fg-muted mt-0.5">
+                {{ audit.auditDate | date:'mediumDate' }} · Initiated by {{ audit.initiatedBy }}
+              </p>
+            </div>
+            <div class="hidden sm:flex items-center gap-3 text-[12px] text-fg-muted">
+              <span>{{ audit.verifiedItems }}/{{ audit.totalItems }} verified</span>
+              <div class="w-24 h-1.5 rounded-full bg-border overflow-hidden">
+                <div class="h-full rounded-full bg-primary transition-all"
+                     [style.width.%]="progress(audit)"></div>
+              </div>
+              <span class="font-semibold text-fg">{{ progress(audit) }}%</span>
+            </div>
+            <app-icon name="chevron-right" [size]="4" class="text-fg-muted flex-shrink-0" />
+          </div>
+        }
+      </div>
+    </app-card>
+  }
+</div>
+
+<!-- Audit Detail Side Panel (modal) -->
+@if (selectedAudit()) {
+  @let audit = selectedAudit()!;
+  <app-modal [title]="audit.title" (close)="closeAuditDetail()" size="xl">
+    <div class="space-y-4">
+      <div class="flex items-center gap-3 flex-wrap">
+        <app-badge [tone]="statusTone(audit.status)">{{ audit.status }}</app-badge>
+        <span class="text-[12px] text-fg-muted">{{ audit.auditDate | date:'mediumDate' }} · {{ audit.initiatedBy }}</span>
+        <span class="text-[12px] text-fg-muted ml-auto">{{ audit.verifiedItems }}/{{ audit.totalItems }} verified ({{ progress(audit) }}%)</span>
+        @if (audit.status === 'Draft') {
+          <app-button size="sm" (click)="startAudit(audit)">Start Audit</app-button>
+        }
+        @if (audit.status === 'InProgress') {
+          <app-button size="sm" (click)="completeAudit(audit)">Complete Audit</app-button>
+        }
+      </div>
+
+      <div class="w-full h-1.5 rounded-full bg-border overflow-hidden">
+        <div class="h-full rounded-full bg-primary transition-all" [style.width.%]="progress(audit)"></div>
+      </div>
+
+      @if (itemsLoading()) {
+        <div class="space-y-2">
+          @for (_ of [1,2,3,4]; track $index) { <app-skeleton height="40px" /> }
+        </div>
+      } @else if (auditItems().length === 0) {
+        <app-empty-state icon="box" title="No items" description="This audit has no assets assigned." />
+      } @else {
+        <div class="overflow-x-auto rounded-[6px] border border-border">
+          <table class="w-full text-[13px]">
+            <thead class="bg-surface-hover">
+              <tr>
+                <th class="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Asset</th>
+                <th class="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Status</th>
+                <th class="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Condition</th>
+                <th class="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Verified By</th>
+                <th class="px-3 py-2"></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (item of auditItems(); track item.id) {
+                <tr class="hover:bg-surface-hover/50">
+                  <td class="px-3 py-2">
+                    <span class="font-medium text-fg">{{ item.assetCode }}</span>
+                    <span class="text-fg-muted ml-1.5">{{ item.assetName }}</span>
+                  </td>
+                  <td class="px-3 py-2"><app-badge [tone]="statusTone(item.status)" size="sm">{{ item.status }}</app-badge></td>
+                  <td class="px-3 py-2 text-fg-muted">{{ item.condition || '—' }}</td>
+                  <td class="px-3 py-2 text-fg-muted">{{ item.verifiedBy || '—' }}</td>
+                  <td class="px-3 py-2 text-right">
+                    @if (audit.status === 'InProgress' && item.status === 'Pending') {
+                      <app-button size="sm" variant="secondary" (click)="openVerify(item)">Verify</app-button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </app-modal>
+}
+
+<!-- Create Audit Modal -->
+@if (showCreateModal()) {
+  <app-modal title="New Audit" (close)="showCreateModal.set(false)">
+    <div class="space-y-4">
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Title *</label>
+        <input class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+          [(ngModel)]="createForm.title" placeholder="e.g. Q4 2026 Physical Verification" />
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Description</label>
+        <textarea rows="2"
+          class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+          [(ngModel)]="createForm.description" placeholder="Optional scope / notes"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Audit Date *</label>
+          <input type="date"
+            class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [(ngModel)]="createForm.auditDate" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Initiated By *</label>
+          <input class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [(ngModel)]="createForm.initiatedBy" placeholder="Name or team" />
+        </div>
+      </div>
+      <p class="text-[11px] text-fg-muted">Leave Asset IDs empty to include all active assets in the audit.</p>
+      @if (createError()) {
+        <p class="text-[12px] text-danger">{{ createError() }}</p>
+      }
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="showCreateModal.set(false)">Cancel</app-button>
+        <app-button [loading]="createSaving()" (click)="saveCreate()">Create Audit</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Verify Item Modal -->
+@if (verifyingItem()) {
+  @let item = verifyingItem()!;
+  <app-modal title="Verify Asset" (close)="verifyingItem.set(null)">
+    <div class="space-y-4">
+      <p class="text-[13px] text-fg-muted">
+        Verifying <strong class="text-fg">{{ item.assetCode }}</strong> — {{ item.assetName }}
+      </p>
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Verification Status *</label>
+        <select class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+          [(ngModel)]="verifyForm.status">
+          <option value="Verified">Verified</option>
+          <option value="NotFound">Not Found</option>
+          <option value="Damaged">Damaged</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Verified By</label>
+          <input class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [(ngModel)]="verifyForm.verifiedBy" placeholder="Name" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Condition</label>
+          <select class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            [(ngModel)]="verifyForm.condition">
+            <option value="">—</option>
+            <option value="Excellent">Excellent</option>
+            <option value="Good">Good</option>
+            <option value="Fair">Fair</option>
+            <option value="Poor">Poor</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Notes</label>
+        <textarea rows="2"
+          class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+          [(ngModel)]="verifyForm.notes" placeholder="Optional remarks"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <app-button variant="secondary" (click)="verifyingItem.set(null)">Cancel</app-button>
+        <app-button [loading]="verifySaving()" (click)="saveVerify()">Save</app-button>
+      </div>
+    </div>
+  </app-modal>
+}

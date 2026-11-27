@@ -25,97 +25,37 @@ namespace ERP.Modules.Quality.Infrastructure.Migrations
 
             modelBuilder.Entity("ERP.Modules.Quality.Application.QualityInspection", b =>
                 {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("InspectedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("InspectorName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<Guid?>("ReferenceId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ReferenceType")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("nvarchar(30)");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<string>("AqlDecision").HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<Guid?>("AqlPlanId").HasColumnType("uniqueidentifier");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<int?>("DefectsFound").HasColumnType("int");
+                    b.Property<DateTime?>("InspectedAt").HasColumnType("datetime2");
+                    b.Property<string>("InspectorName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<int?>("LotSize").HasColumnType("int");
+                    b.Property<string>("Notes").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<Guid?>("ReferenceId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("ReferenceType").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<int?>("SampleSize").HasColumnType("int");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
                     b.HasKey("Id");
-
                     b.ToTable("Inspections", "quality");
                 });
 
             modelBuilder.Entity("ERP.Modules.Quality.Application.QualityInspectionLine", b =>
                 {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("InspectionId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<Guid>("ProductId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ProductName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<int>("Qty")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Result")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("InspectionId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Notes").HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<Guid>("ProductId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("ProductName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<int>("Qty").HasColumnType("int");
+                    b.Property<string>("Result").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
                     b.HasKey("Id");
-
                     b.HasIndex("InspectionId");
-
                     b.ToTable("InspectionLines", "quality");
-                });
-
-            modelBuilder.Entity("ERP.Modules.Quality.Application.QualityInspectionLine", b =>
-                {
-                    b.HasOne("ERP.Modules.Quality.Application.QualityInspection", null)
-                        .WithMany("Lines")
-                        .HasForeignKey("InspectionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("ERP.Modules.Quality.Application.QualityInspection", b =>
-                {
-                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("ERP.Modules.Quality.Application.CorrectiveAction", b =>
@@ -134,6 +74,143 @@ namespace ERP.Modules.Quality.Infrastructure.Migrations
                     b.HasKey("Id");
                     b.HasIndex("InspectionId");
                     b.ToTable("CorrectiveActions", "quality");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Quality.Application.AqlSamplingPlan", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("AqlLevel").IsRequired().HasMaxLength(10).HasColumnType("nvarchar(10)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.ToTable("AqlPlans", "quality");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Quality.Application.AqlSamplingRow", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("PlanId").HasColumnType("uniqueidentifier");
+                    b.Property<int>("LotSizeMin").HasColumnType("int");
+                    b.Property<int>("LotSizeMax").HasColumnType("int");
+                    b.Property<int>("SampleSize").HasColumnType("int");
+                    b.Property<int>("AcceptNumber").HasColumnType("int");
+                    b.Property<int>("RejectNumber").HasColumnType("int");
+                    b.HasKey("Id");
+                    b.HasIndex("PlanId");
+                    b.ToTable("AqlRows", "quality");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Quality.Application.InspectionTemplate", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Name").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<Guid?>("ProductId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("ProductName").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<Guid?>("SupplierId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("SupplierName").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("Instructions").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.ToTable("Templates", "quality");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Quality.Application.InspectionTemplateLine", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TemplateId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("CheckPoint").IsRequired().HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<string>("Criteria").HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<int>("SortOrder").HasColumnType("int");
+                    b.HasKey("Id");
+                    b.HasIndex("TemplateId");
+                    b.ToTable("TemplateLines", "quality");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Quality.Application.NonConformanceReport", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("NcrNumber").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<string>("Source").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("Title").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("Description").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<Guid?>("InspectionId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("ProductName").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("Disposition").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<string>("AssignedTo").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime?>("DueDate").HasColumnType("datetime2");
+                    b.Property<string>("ClosingNotes").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<DateTime?>("ClosedAt").HasColumnType("datetime2");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.ToTable("Ncrs", "quality");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Quality.Application.QualityDocument", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("DocNumber").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("Title").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("DocType").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("Revision").IsRequired().HasMaxLength(10).HasColumnType("nvarchar(10)");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<DateTime?>("EffectiveDate").HasColumnType("datetime2");
+                    b.Property<DateTime?>("ReviewDate").HasColumnType("datetime2");
+                    b.Property<string>("ApprovedBy").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("Content").HasMaxLength(10000).HasColumnType("nvarchar(max)");
+                    b.Property<string>("FilePath").HasMaxLength(500).HasColumnType("nvarchar(500)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<DateTime>("UpdatedAt").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.ToTable("Documents", "quality");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Quality.Application.QualityInspectionLine", b =>
+                {
+                    b.HasOne("ERP.Modules.Quality.Application.QualityInspection", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("InspectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.Quality.Application.AqlSamplingRow", b =>
+                {
+                    b.HasOne("ERP.Modules.Quality.Application.AqlSamplingPlan", null)
+                        .WithMany("Rows")
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.Quality.Application.InspectionTemplateLine", b =>
+                {
+                    b.HasOne("ERP.Modules.Quality.Application.InspectionTemplate", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.Quality.Application.QualityInspection", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Quality.Application.AqlSamplingPlan", b =>
+                {
+                    b.Navigation("Rows");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Quality.Application.InspectionTemplate", b =>
+                {
+                    b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618
         }

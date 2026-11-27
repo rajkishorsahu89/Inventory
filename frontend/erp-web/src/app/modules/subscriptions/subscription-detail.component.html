@@ -12,6 +12,10 @@
       [breadcrumbs]="[{ label: 'Subscribers', routerLink: '/subscriptions/list' }, { label: s.customerName }]">
       <app-badge [tone]="statusTone(s.status)">{{ s.status }}</app-badge>
       @if (s.status === 'Active' || s.status === 'Trial') {
+        <app-button variant="secondary" (click)="openChangePlan()">
+          <app-icon name="refresh" [size]="3.5" />
+          Change Plan
+        </app-button>
         <app-button variant="secondary" (click)="showReminderModal.set(true)">
           <app-icon name="mail" [size]="3.5" />
           Send Reminder
@@ -76,6 +80,18 @@
               <p class="mt-0.5 text-[13px] text-danger">{{ s.cancelledAt | date:'mediumDate' }}</p>
             </div>
           }
+          @if (s.previousPlanName) {
+            <div>
+              <p class="text-[11px] text-fg-muted">Previous Plan</p>
+              <p class="mt-0.5 text-[13px] text-fg-muted">{{ s.previousPlanName }} <span class="text-[10px]">(changed {{ s.planChangedAt | date:'mediumDate' }})</span></p>
+            </div>
+          }
+          @if (s.selfServiceToken) {
+            <div class="col-span-full">
+              <p class="text-[11px] text-fg-muted">Self-Service Portal</p>
+              <p class="mt-0.5 text-[12px] font-mono text-primary truncate">/subscriptions/portal/{{ s.selfServiceToken }}</p>
+            </div>
+          }
         </div>
       </app-card>
 
@@ -129,6 +145,7 @@
                 <th>Status</th>
                 <th>Paid On</th>
                 <th>Notes</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -137,9 +154,22 @@
                   <td class="font-medium text-fg">{{ p.billingPeriod }}</td>
                   <td class="tabular-nums">{{ p.amount | currency:'INR':'symbol':'1.0-0' }}</td>
                   <td class="text-fg-muted">{{ p.method ?? '—' }}</td>
-                  <td><app-badge [tone]="paymentStatusTone(p.status)">{{ p.status }}</app-badge></td>
+                  <td>
+                    <app-badge [tone]="paymentStatusTone(p.status)">{{ p.status }}</app-badge>
+                    @if (p.dunningStatus) {
+                      <span class="ml-1 text-[10px] text-fg-muted">({{ p.dunningStatus }})</span>
+                    }
+                  </td>
                   <td>{{ p.paidAt ? (p.paidAt | date:'mediumDate') : '—' }}</td>
                   <td class="text-[12px] text-fg-muted">{{ p.notes ?? '—' }}</td>
+                  <td>
+                    @if (p.status === 'Failed' && p.dunningStatus !== 'MaxAttemptsReached') {
+                      <app-button size="sm" variant="secondary"
+                        [loading]="retryingPaymentId() === p.id"
+                        [disabled]="retryingPaymentId() !== null"
+                        (click)="retryPayment(p.id)">Retry</app-button>
+                    }
+                  </td>
                 </tr>
               }
             </tbody>
@@ -229,6 +259,46 @@
     <div class="flex justify-end gap-2 pt-4">
       <app-button variant="secondary" (click)="showPauseModal.set(false)">Go back</app-button>
       <app-button [loading]="acting()" [disabled]="acting()" (click)="doPause()">Pause Subscription</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Change Plan Modal -->
+@if (showChangePlanModal()) {
+  <app-modal title="Change Plan" icon="refresh" (close)="showChangePlanModal.set(false)">
+    <div class="grid gap-4">
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">New Plan</label>
+        <div class="relative">
+          <select [(ngModel)]="changePlanForm.newPlanId"
+            class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+            <option value="" disabled>Select a plan…</option>
+            @for (p of availablePlans(); track p.id) {
+              <option [value]="p.id">{{ p.name }} — {{ p.billingCycle }} — ₹{{ p.price | number:'1.0-0' }}</option>
+            }
+          </select>
+          <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+        </div>
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">When to apply</label>
+        <div class="flex gap-3">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="radio" [(ngModel)]="changePlanForm.effective" value="Immediate" class="accent-primary" />
+            <span class="text-[13px] text-fg">Immediately (with proration)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="radio" [(ngModel)]="changePlanForm.effective" value="NextCycle" class="accent-primary" />
+            <span class="text-[13px] text-fg">Next billing cycle</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="showChangePlanModal.set(false)">Cancel</app-button>
+      <app-button [loading]="changingPlan()" [disabled]="changingPlan() || !changePlanForm.newPlanId" (click)="doChangePlan()">
+        Change Plan
+      </app-button>
     </div>
   </app-modal>
 }

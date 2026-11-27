@@ -1,8 +1,9 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
-import { MaintenanceService, MaintenanceWorkOrder, MaintenanceSchedule } from './maintenance.service';
+import { MaintenanceCostReport, MaintenanceService, MaintenanceWorkOrder, MaintenanceSchedule } from './maintenance.service';
 import { AiSummarizeButtonComponent } from '../../shared/components/ai-summarize-button.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -15,7 +16,7 @@ import { IconComponent } from '../../shared/components/icon.component';
 @Component({
   selector: 'app-maintenance-reports',
   standalone: true,
-  imports: [CommonModule, CurrencyPipe, DatePipe, RouterLink,
+  imports: [CommonModule, CurrencyPipe, DatePipe, FormsModule, RouterLink,
     AiSummarizeButtonComponent, PageHeaderComponent, ButtonComponent, CardComponent, SkeletonComponent,
     BadgeComponent, StatCardComponent, IconComponent],
   templateUrl: './maintenance-reports.component.html',
@@ -27,6 +28,15 @@ export class MaintenanceReportsComponent implements OnInit {
   workOrders = signal<MaintenanceWorkOrder[]>([]);
   schedules = signal<MaintenanceSchedule[]>([]);
   loading = signal(true);
+
+  // Cost report
+  selectedYear = signal(new Date().getFullYear());
+  readonly yearOptions = [
+    new Date().getFullYear() - 2, new Date().getFullYear() - 1,
+    new Date().getFullYear(), new Date().getFullYear() + 1,
+  ];
+  costReport = signal<MaintenanceCostReport | null>(null);
+  costReportLoading = signal(false);
 
   // ── KPI computeds ──────────────────────────────────────────────────────────
   readonly total = computed(() => this.workOrders().length);
@@ -152,5 +162,18 @@ export class MaintenanceReportsComponent implements OnInit {
       this.workOrders.set(wos);
       this.schedules.set(scheds);
     } finally { this.loading.set(false); }
+    await this.loadCostReport();
+  }
+
+  async loadCostReport() {
+    this.costReportLoading.set(true);
+    try { this.costReport.set(await this.svc.getCostReport(this.selectedYear())); }
+    catch { }
+    finally { this.costReportLoading.set(false); }
+  }
+
+  async changeYear(year: number) {
+    this.selectedYear.set(year);
+    await this.loadCostReport();
   }
 }

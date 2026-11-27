@@ -1,8 +1,12 @@
 using ERP.Modules.Projects.Application;
+using ERP.Modules.Projects.Application.Attachments;
+using ERP.Modules.Projects.Application.Expenses;
+using ERP.Modules.Projects.Application.Health;
 using ERP.Modules.Projects.Application.Milestones.GetMilestones;
 using ERP.Modules.Projects.Application.Notes.GetNotes;
 using ERP.Modules.Projects.Application.Projects.CreateProject;
 using ERP.Modules.Projects.Application.Projects.GetProjects;
+using ERP.Modules.Projects.Application.Resources;
 using ERP.Modules.Projects.Application.Tasks.GetTaskComments;
 using ERP.Modules.Projects.Application.Tasks.GetTasks;
 using ERP.Modules.Projects.Domain.Milestones;
@@ -43,6 +47,11 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IProjectTimeService, ProjectTimeService>();
+        services.AddScoped<IProjectExpenseService, ProjectExpenseService>();
+        services.AddScoped<ITaskAttachmentStorage, LocalTaskAttachmentStorage>();
+        services.AddScoped<ITaskAttachmentService, TaskAttachmentService>();
+        services.AddScoped<IProjectHealthService, ProjectHealthService>();
+        services.AddScoped<IResourceUtilisationService, ResourceUtilisationService>();
 
         services.AddMediatR(cfg =>
             cfg.RegisterServicesFromAssembly(typeof(CreateProjectCommand).Assembly));

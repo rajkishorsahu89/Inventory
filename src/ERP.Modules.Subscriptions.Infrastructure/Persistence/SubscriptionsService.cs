@@ -6,8 +6,13 @@ namespace ERP.Modules.Subscriptions.Infrastructure.Persistence;
 public class SubscriptionsService : ISubscriptionsService
 {
     private readonly SubscriptionsDbContext _db;
+    private readonly IPaymentGatewayService _gateway;
 
-    public SubscriptionsService(SubscriptionsDbContext db) => _db = db;
+    public SubscriptionsService(SubscriptionsDbContext db, IPaymentGatewayService gateway)
+    {
+        _db = db;
+        _gateway = gateway;
+    }
 
     // ── Plans ─────────────────────────────────────────────────────────────────
 
@@ -81,6 +86,7 @@ public class SubscriptionsService : ISubscriptionsService
             StartDate = now, CurrentPeriodEnd = periodEnd,
             TrialEndsAt = plan.TrialDays > 0 ? now.AddDays(plan.TrialDays) : null,
             CreatedAt = now,
+            SelfServiceToken = Guid.NewGuid().ToString("N"),
         };
         _db.Subscriptions.Add(sub);
         _db.History.Add(new SubscriptionHistoryEntry
@@ -128,6 +134,86 @@ public class SubscriptionsService : ISubscriptionsService
             Event = "Resumed", CreatedAt = DateTime.UtcNow,
         });
         await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task ChangePlan(Guid id, Guid tenantId, ChangePlanRequest request, CancellationToken ct)
+    {
+        var sub = await _db.Subscriptions.FindAsync([id], ct) ?? throw new InvalidOperationException("Subscription not found.");
+        var newPlan = await _db.Plans.SingleOrDefaultAsync(p => p.Id == request.NewPlanId, ct)
+            ?? throw new InvalidOperationException("New plan not found.");
+
+        var now = DateTime.UtcNow;
+        decimal prorationCredit = 0;
+        decimal prorationCharge = 0;
+
+        if (request.Effective == "Immediate")
+        {
+            var totalDays = (sub.CurrentPeriodEnd - sub.StartDate).TotalDays;
+            var remainingDays = (sub.CurrentPeriodEnd - now).TotalDays;
+            if (totalDays > 0 && remainingDays > 0)
+            {
+                prorationCredit = sub.Price * (decimal)(remainingDays / totalDays);
+                prorationCharge = newPlan.Price * (decimal)(remainingDays / totalDays);
+            }
+
+            var oldPlanName = sub.PlanName;
+            sub.PreviousPlanId = sub.PlanId;
+            sub.PreviousPlanName = sub.PlanName;
+            sub.PlanChangedAt = now;
+            sub.PlanId = newPlan.Id;
+            sub.PlanName = newPlan.Name;
+            sub.BillingCycle = newPlan.BillingCycle;
+            sub.Price = newPlan.Price;
+
+            var netCharge = prorationCharge - prorationCredit;
+            if (netCharge > 0)
+            {
+                _db.Payments.Add(new SubscriptionPayment
+                {
+                    Id = Guid.NewGuid(), TenantId = tenantId, SubscriptionId = sub.Id,
+                    Amount = Math.Round(netCharge, 2),
+                    BillingPeriod = now.ToString("yyyy-MM"),
+                    Status = "Pending", CreatedAt = now,
+                    Notes = $"Proration charge: upgrade from {oldPlanName} to {newPlan.Name}",
+                });
+            }
+
+            _db.History.Add(new SubscriptionHistoryEntry
+            {
+                Id = Guid.NewGuid(), TenantId = tenantId, SubscriptionId = sub.Id,
+                Event = "PlanChanged",
+                Description = $"Plan changed from {oldPlanName} to {newPlan.Name} (proration credit ₹{prorationCredit:N2}, charge ₹{prorationCharge:N2})",
+                CreatedAt = now,
+            });
+        }
+        else
+        {
+            // NextCycle: schedule the change, record history only
+            sub.PreviousPlanId = sub.PlanId;
+            sub.PreviousPlanName = sub.PlanName;
+            sub.PlanChangedAt = now;
+            sub.PlanId = newPlan.Id;
+            sub.PlanName = newPlan.Name;
+            sub.BillingCycle = newPlan.BillingCycle;
+            sub.Price = newPlan.Price;
+
+            _db.History.Add(new SubscriptionHistoryEntry
+            {
+                Id = Guid.NewGuid(), TenantId = tenantId, SubscriptionId = sub.Id,
+                Event = "PlanChanged",
+                Description = $"Plan changed to {newPlan.Name} effective next cycle ({sub.CurrentPeriodEnd:yyyy-MM-dd})",
+                CreatedAt = now,
+            });
+        }
+
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<SubscriptionDto?> GetSubscriptionByToken(string token, CancellationToken ct)
+    {
+        var s = await _db.Subscriptions.IgnoreQueryFilters()
+            .SingleOrDefaultAsync(x => x.SelfServiceToken == token, ct);
+        return s is null ? null : ToDto(s);
     }
 
     // ── History ───────────────────────────────────────────────────────────────
@@ -202,6 +288,143 @@ public class SubscriptionsService : ISubscriptionsService
         await _db.SaveChangesAsync(ct);
     }
 
+    // ── Dunning ───────────────────────────────────────────────────────────────
+
+    public async Task RetryFailedPayment(Guid paymentId, CancellationToken ct)
+    {
+        var payment = await _db.Payments.FindAsync([paymentId], ct)
+            ?? throw new InvalidOperationException("Payment not found.");
+        var sub = await _db.Subscriptions.FindAsync([payment.SubscriptionId], ct)
+            ?? throw new InvalidOperationException("Subscription not found.");
+
+        var now = DateTime.UtcNow;
+        payment.FailedAttempts++;
+
+        var (success, gatewayId, error) = await _gateway.ChargeAsync(
+            sub.CustomerEmail, payment.Amount,
+            $"Subscription retry: {sub.PlanName} ({payment.BillingPeriod})", ct);
+
+        _db.DunningLogs.Add(new SubscriptionDunningLog
+        {
+            Id = Guid.NewGuid(), TenantId = payment.TenantId, PaymentId = paymentId,
+            AttemptNumber = payment.FailedAttempts, AttemptedAt = now,
+            Status = success ? "Success" : "Failed",
+            ErrorMessage = error,
+            GatewayProvider = payment.GatewayProvider,
+        });
+
+        if (success)
+        {
+            payment.Status = "Paid";
+            payment.PaidAt = now;
+            payment.GatewayPaymentId = gatewayId;
+            payment.DunningStatus = "Resolved";
+            payment.NextRetryAt = null;
+
+            _db.History.Add(new SubscriptionHistoryEntry
+            {
+                Id = Guid.NewGuid(), TenantId = payment.TenantId, SubscriptionId = sub.Id,
+                Event = "PaymentRetrySucceeded",
+                Description = $"Dunning retry #{payment.FailedAttempts} succeeded for {payment.BillingPeriod}",
+                CreatedAt = now,
+            });
+        }
+        else
+        {
+            payment.Status = "Failed";
+            payment.DunningStatus = payment.FailedAttempts >= 3 ? "MaxAttemptsReached" : "Retrying";
+            payment.NextRetryAt = payment.FailedAttempts < 3
+                ? now.AddDays(payment.FailedAttempts * 2)
+                : null;
+
+            _db.History.Add(new SubscriptionHistoryEntry
+            {
+                Id = Guid.NewGuid(), TenantId = payment.TenantId, SubscriptionId = sub.Id,
+                Event = "PaymentRetryFailed",
+                Description = $"Dunning retry #{payment.FailedAttempts} failed for {payment.BillingPeriod}: {error}",
+                CreatedAt = now,
+            });
+
+            if (payment.FailedAttempts >= 3)
+                sub.Status = "PastDue";
+        }
+
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<SubscriptionPaymentDto>> GetDunningQueue(CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var rows = await _db.Payments.IgnoreQueryFilters()
+            .Where(p => p.Status == "Failed" && (p.NextRetryAt == null || p.NextRetryAt <= now))
+            .ToListAsync(ct);
+        return rows.Select(ToPaymentDto).ToList();
+    }
+
+    public async Task<IReadOnlyList<SubscriptionDunningLogDto>> GetDunningLogs(Guid paymentId, CancellationToken ct)
+        => (await _db.DunningLogs.AsNoTracking()
+            .Where(d => d.PaymentId == paymentId)
+            .OrderByDescending(d => d.AttemptedAt).ToListAsync(ct))
+            .Select(d => new SubscriptionDunningLogDto(
+                d.Id, d.PaymentId, d.AttemptNumber, d.AttemptedAt, d.Status, d.ErrorMessage, d.GatewayProvider))
+            .ToList();
+
+    // ── Revenue recognition ───────────────────────────────────────────────────
+
+    public async Task GenerateRevenueEntries(Guid tenantId, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var activeSubs = await _db.Subscriptions.IgnoreQueryFilters()
+            .Where(s => s.TenantId == tenantId && (s.Status == "Active" || s.Status == "Trial"))
+            .ToListAsync(ct);
+
+        foreach (var sub in activeSubs)
+        {
+            var periodStart = sub.CurrentPeriodEnd - (sub.BillingCycle switch
+            {
+                "Monthly" => TimeSpan.FromDays(30),
+                "Quarterly" => TimeSpan.FromDays(91),
+                "Annual" => TimeSpan.FromDays(365),
+                _ => TimeSpan.FromDays(30)
+            });
+
+            var exists = await _db.RevenueEntries.IgnoreQueryFilters()
+                .AnyAsync(r => r.SubscriptionId == sub.Id && r.PeriodStart == periodStart, ct);
+            if (exists) continue;
+
+            var totalDays = (sub.CurrentPeriodEnd - periodStart).TotalDays;
+            var daysElapsed = (now - periodStart).TotalDays;
+            var recognizedFraction = totalDays > 0
+                ? Math.Min(1, Math.Max(0, daysElapsed / totalDays))
+                : 0;
+
+            var recognized = Math.Round(sub.Price * (decimal)recognizedFraction, 2);
+            var deferred = sub.Price - recognized;
+
+            _db.RevenueEntries.Add(new SubscriptionRevenueEntry
+            {
+                Id = Guid.NewGuid(), TenantId = tenantId, SubscriptionId = sub.Id,
+                PeriodStart = periodStart, PeriodEnd = sub.CurrentPeriodEnd,
+                TotalAmount = sub.Price, RecognizedAmount = recognized, DeferredAmount = deferred,
+                Status = recognized >= sub.Price ? "FullyRecognized" : "Deferred",
+                RecognizedAt = recognized > 0 ? now : null,
+                CreatedAt = now,
+            });
+        }
+
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<SubscriptionRevenueEntryDto>> GetRevenueEntries(Guid subscriptionId, CancellationToken ct)
+        => (await _db.RevenueEntries.AsNoTracking()
+            .Where(r => r.SubscriptionId == subscriptionId)
+            .OrderByDescending(r => r.PeriodStart).ToListAsync(ct))
+            .Select(r => new SubscriptionRevenueEntryDto(
+                r.Id, r.SubscriptionId, r.PeriodStart, r.PeriodEnd,
+                r.TotalAmount, r.RecognizedAmount, r.DeferredAmount,
+                r.Status, r.RecognizedAt, r.PostedAt, r.CreatedAt))
+            .ToList();
+
     // ── Billing worker helpers ────────────────────────────────────────────────
 
     public async Task<IReadOnlyList<SubscriptionDto>> GetDueForBilling(DateTime now, CancellationToken ct)
@@ -235,8 +458,10 @@ public class SubscriptionsService : ISubscriptionsService
     private static SubscriptionDto ToDto(Subscription s) =>
         new(s.Id, s.CustomerId, s.CustomerName, s.CustomerEmail, s.PlanId, s.PlanName,
             s.BillingCycle, s.Price, s.Status, s.StartDate, s.CurrentPeriodEnd,
-            s.TrialEndsAt, s.CancelledAt, s.CreatedAt);
+            s.TrialEndsAt, s.CancelledAt, s.CreatedAt,
+            s.PreviousPlanId, s.PreviousPlanName, s.PlanChangedAt, s.SelfServiceToken);
 
     private static SubscriptionPaymentDto ToPaymentDto(SubscriptionPayment p) =>
-        new(p.Id, p.SubscriptionId, p.Amount, p.BillingPeriod, p.PaidAt, p.Status, p.Method, p.Notes, p.CreatedAt);
+        new(p.Id, p.SubscriptionId, p.Amount, p.BillingPeriod, p.PaidAt, p.Status, p.Method, p.Notes, p.CreatedAt,
+            p.FailedAttempts, p.NextRetryAt, p.DunningStatus, p.GatewayPaymentId, p.GatewayProvider);
 }

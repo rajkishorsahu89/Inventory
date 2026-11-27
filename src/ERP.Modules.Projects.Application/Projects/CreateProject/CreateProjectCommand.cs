@@ -10,4 +10,6 @@ public record CreateProjectCommand(
     DateOnly StartDate,
     DateOnly? EndDate,
     decimal? Budget,
-    Guid? OwnerId) : IRequest<Guid>;
+    Guid? OwnerId,
+    Guid? ContractId = null,
+    Guid? SalesOrderId = null) : IRequest<Guid>;

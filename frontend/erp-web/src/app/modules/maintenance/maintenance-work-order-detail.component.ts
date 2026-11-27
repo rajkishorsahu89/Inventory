@@ -3,7 +3,7 @@ import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
-import { MaintenanceService, MaintenanceWorkOrder } from './maintenance.service';
+import { MaintenanceService, MaintenanceWorkOrder, PartLineDto } from './maintenance.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -32,6 +32,15 @@ export class MaintenanceWorkOrderDetailComponent implements OnInit {
   loading = signal(true);
   acting = signal(false);
 
+  activeTab = signal<'details' | 'parts'>('details');
+
+  // Parts
+  partLines = signal<PartLineDto[]>([]);
+  partsLoading = signal(false);
+  partsActing = signal(false);
+  showAddPartModal = signal(false);
+  addPartForm = { productName: '', qtyRequired: 1, unit: 'pcs' };
+
   showStartModal = signal(false);
   showCompleteModal = signal(false);
   completionNotes = '';
@@ -46,8 +55,60 @@ export class MaintenanceWorkOrderDetailComponent implements OnInit {
     try {
       const wo = await this.svc.getWorkOrder(this.id);
       this.workOrder.set(wo ?? null);
-      if (!wo) { this.toast.error('Work order not found.'); this.router.navigate(['/maintenance/work-orders']); }
+      if (!wo) { this.toast.error('Work order not found.'); this.router.navigate(['/maintenance/work-orders']); return; }
+      await this.loadParts();
     } finally { this.loading.set(false); }
+  }
+
+  async loadParts() {
+    this.partsLoading.set(true);
+    try { this.partLines.set(await this.svc.getPartLines(this.id)); }
+    catch { }
+    finally { this.partsLoading.set(false); }
+  }
+
+  openAddPart() { this.addPartForm = { productName: '', qtyRequired: 1, unit: 'pcs' }; this.showAddPartModal.set(true); }
+
+  async saveAddPart() {
+    if (!this.addPartForm.productName.trim()) return;
+    this.partsActing.set(true);
+    try {
+      await this.svc.addPartLine(this.id, { productName: this.addPartForm.productName, qtyRequired: this.addPartForm.qtyRequired, unit: this.addPartForm.unit });
+      this.toast.success('Part added.');
+      this.showAddPartModal.set(false);
+      await this.loadParts();
+    } catch { this.toast.error('Failed to add part.'); }
+    finally { this.partsActing.set(false); }
+  }
+
+  async removePart(lineId: string) {
+    this.partsActing.set(true);
+    try { await this.svc.removePartLine(this.id, lineId); await this.loadParts(); }
+    catch { this.toast.error('Failed to remove part.'); }
+    finally { this.partsActing.set(false); }
+  }
+
+  async issuePart(lineId: string) {
+    this.partsActing.set(true);
+    try { await this.svc.issueParts(this.id, lineId); this.toast.success('Parts issued.'); await this.loadParts(); }
+    catch { this.toast.error('Failed to issue parts.'); }
+    finally { this.partsActing.set(false); }
+  }
+
+  slaStatus(wo: MaintenanceWorkOrder): { responseOk: boolean | null; resolutionOk: boolean | null; resolutionHrsLeft: number | null } {
+    const responseOk = wo.slaResponseHours ? !wo.responseBreached : null;
+    let resolutionOk: boolean | null = null;
+    let resolutionHrsLeft: number | null = null;
+    if (wo.slaResolutionHours) {
+      if (wo.resolutionBreached) { resolutionOk = false; }
+      else if (wo.status === 'Completed') { resolutionOk = true; }
+      else {
+        const deadline = new Date(wo.openedAt ?? wo.createdAt).getTime() + wo.slaResolutionHours * 3600000;
+        resolutionHrsLeft = Math.round((deadline - Date.now()) / 3600000);
+        resolutionOk = resolutionHrsLeft > 0;
+      }
+    }
+    return { responseOk, resolutionOk, resolutionHrsLeft };
   }
 
   async startWork() {

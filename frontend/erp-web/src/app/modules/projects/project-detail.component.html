@@ -91,6 +91,29 @@
           <span [class]="activeTab() === 'members' ? 'rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-semibold text-white' : 'rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary'">{{ project()!.memberIds.length }}</span>
         }
       </button>
+      <button
+        type="button"
+        class="flex items-center gap-1.5 rounded-[3px] px-4 py-1.5 text-[11px] font-medium transition-colors"
+        [class.bg-primary]="activeTab() === 'expenses'"
+        [class.text-white]="activeTab() === 'expenses'"
+        [class.text-fg-muted]="activeTab() !== 'expenses'"
+        [class.hover:bg-surface-hover]="activeTab() !== 'expenses'"
+        (click)="switchTab('expenses')"
+      >
+        Expenses
+        @if (expenses().length > 0) {
+          <span [class]="activeTab() === 'expenses' ? 'rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-semibold text-white' : 'rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary'">{{ expenses().length }}</span>
+        }
+      </button>
+      <button
+        type="button"
+        class="rounded-[3px] px-4 py-1.5 text-[11px] font-medium transition-colors"
+        [class.bg-primary]="activeTab() === 'health'"
+        [class.text-white]="activeTab() === 'health'"
+        [class.text-fg-muted]="activeTab() !== 'health'"
+        [class.hover:bg-surface-hover]="activeTab() !== 'health'"
+        (click)="switchTab('health')"
+      >Health</button>
     </div>
 
     <!-- ── OVERVIEW ─────────────────────────────────── -->
@@ -427,6 +450,28 @@
                   <div class="flex items-start gap-3">
                     <dt class="w-20 shrink-0 text-[11px] font-semibold text-fg-muted">Budget</dt>
                     <dd class="text-[13px] font-semibold text-fg">{{ p.budget | orgCurrency:'1.0-0' }}</dd>
+                  </div>
+                }
+                @if (p.contractId) {
+                  <div class="flex items-start gap-3">
+                    <dt class="w-20 shrink-0 text-[11px] font-semibold text-fg-muted">Contract</dt>
+                    <dd>
+                      <a [routerLink]="['/contracts', p.contractId]"
+                        class="flex items-center gap-1 text-[13px] text-primary hover:underline">
+                        View contract <app-icon name="link" [size]="3" />
+                      </a>
+                    </dd>
+                  </div>
+                }
+                @if (p.salesOrderId) {
+                  <div class="flex items-start gap-3">
+                    <dt class="w-20 shrink-0 text-[11px] font-semibold text-fg-muted">Sales Order</dt>
+                    <dd>
+                      <a [routerLink]="['/sales/orders', p.salesOrderId]"
+                        class="flex items-center gap-1 text-[13px] text-primary hover:underline">
+                        View order <app-icon name="link" [size]="3" />
+                      </a>
+                    </dd>
                   </div>
                 }
                 <div class="flex items-start gap-3">
@@ -1023,6 +1068,163 @@
         }
       </div>
     }
+
+    <!-- ── EXPENSES ─────────────────────────────────── -->
+    @if (activeTab() === 'expenses') {
+      <div class="space-y-5">
+        <!-- Budget summary cards -->
+        @if (budgetSummary(); as bs) {
+          <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div class="rounded-[5px] border border-border bg-surface p-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Budget</p>
+              <p class="mt-1 text-[22px] font-bold text-fg font-mono">{{ bs.budget != null ? (bs.budget | orgCurrency) : '—' }}</p>
+            </div>
+            <div class="rounded-[5px] border border-border bg-surface p-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Spent</p>
+              <p class="mt-1 text-[22px] font-bold text-fg font-mono">{{ bs.totalExpenses | orgCurrency }}</p>
+            </div>
+            <div class="rounded-[5px] border border-border bg-surface p-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Remaining</p>
+              <p class="mt-1 text-[22px] font-bold font-mono" [class.text-emerald-600]="(bs.remaining ?? 0) >= 0" [class.text-danger]="(bs.remaining ?? 0) < 0">{{ bs.remaining != null ? (bs.remaining | orgCurrency) : '—' }}</p>
+            </div>
+            <div class="rounded-[5px] border border-border bg-surface p-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Used %</p>
+              <p class="mt-1 text-[22px] font-bold font-mono" [class.text-danger]="(bs.usedPercent ?? 0) > 100" [class.text-fg]="(bs.usedPercent ?? 0) <= 100">{{ bs.usedPercent != null ? ((bs.usedPercent | number:'1.0-0') + '%') : '—' }}</p>
+            </div>
+          </div>
+          @if (bs.byCategory.length > 0) {
+            <app-card>
+              <div class="p-4">
+                <p class="mb-3 text-[11px] font-bold uppercase tracking-wide text-fg-muted">By Category</p>
+                <div class="space-y-2">
+                  @for (cat of bs.byCategory; track cat.category) {
+                    <div class="flex items-center gap-3">
+                      <span class="w-24 truncate text-[11px] text-fg-muted">{{ cat.category }}</span>
+                      <div class="flex-1 h-2 rounded-full bg-border overflow-hidden">
+                        <div class="h-full rounded-full bg-primary/60"
+                          [style.width.%]="bs.totalExpenses > 0 ? (cat.amount / bs.totalExpenses * 100) : 0"></div>
+                      </div>
+                      <span class="w-20 text-right text-[11px] font-medium text-fg">{{ cat.amount | orgCurrency }}</span>
+                      <span class="w-6 text-right text-[11px] text-fg-muted">×{{ cat.count }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            </app-card>
+          }
+        }
+
+        <!-- Header + Add button -->
+        <div class="flex items-center justify-between">
+          <p class="text-[13px] font-semibold text-fg">{{ expenses().length }} expense{{ expenses().length !== 1 ? 's' : '' }}</p>
+          <app-button (click)="openAddExpense()">
+            <app-icon name="plus" [size]="3.5" />
+            Add expense
+          </app-button>
+        </div>
+
+        <!-- Expense rows -->
+        @if (expenses().length === 0) {
+          <app-card>
+            <div class="p-5">
+              <app-empty-state icon="wallet" title="No expenses yet" description="Track project costs against your budget." />
+            </div>
+          </app-card>
+        } @else {
+          <app-card>
+            <div class="divide-y divide-border">
+              @for (e of expenses(); track e.id) {
+                <div class="flex items-center gap-4 px-4 py-3">
+                  <div class="min-w-0 flex-1">
+                    <p class="text-[13px] font-medium text-fg">{{ e.description }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ e.category }} · {{ e.date | date: 'dd MMM yyyy' }}</p>
+                  </div>
+                  <span class="text-[13px] font-semibold text-fg font-mono">{{ e.amount | orgCurrency }}</span>
+                  <button type="button" (click)="openEditExpense(e)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-fg">
+                    <app-icon name="pencil" [size]="3.5" />
+                  </button>
+                  <button type="button" (click)="deletingExpense.set(e)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger">
+                    <app-icon name="trash" [size]="3.5" />
+                  </button>
+                </div>
+              }
+            </div>
+          </app-card>
+        }
+      </div>
+    }
+
+    <!-- ── HEALTH ─────────────────────────────────── -->
+    @if (activeTab() === 'health') {
+      @if (!healthLoaded()) {
+        <app-card><div class="p-5"><app-skeleton [rows]="5" /></div></app-card>
+      } @else if (health(); as h) {
+        <div class="space-y-5">
+          <!-- Status badge -->
+          <div class="flex items-center gap-3">
+            <app-badge [tone]="healthTone(h.healthStatus)">{{ h.healthStatus === 'OnTrack' ? 'On Track' : h.healthStatus === 'AtRisk' ? 'At Risk' : 'Off Track' }}</app-badge>
+            <p class="text-[11px] text-fg-muted">Last computed from live project data</p>
+          </div>
+
+          <!-- Metrics grid -->
+          <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            <app-card>
+              <div class="p-4">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Tasks Done</p>
+                <p class="mt-1 text-[22px] font-bold text-fg font-mono">{{ h.completedTasks }}<span class="text-[13px] font-normal text-fg-muted">/{{ h.totalTasks }}</span></p>
+                <p class="mt-0.5 text-[11px] text-fg-muted">{{ h.taskCompletionPercent | number:'1.0-0' }}%</p>
+              </div>
+            </app-card>
+            <app-card>
+              <div class="p-4">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Overdue Tasks</p>
+                <p class="mt-1 text-[22px] font-bold font-mono" [class.text-danger]="h.overdueTasks > 0" [class.text-fg]="h.overdueTasks === 0">{{ h.overdueTasks }}</p>
+              </div>
+            </app-card>
+            <app-card>
+              <div class="p-4">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Milestones</p>
+                <p class="mt-1 text-[22px] font-bold text-fg font-mono">{{ h.completedMilestones }}<span class="text-[13px] font-normal text-fg-muted">/{{ h.totalMilestones }}</span></p>
+                @if (h.overdueMilestones > 0) {
+                  <p class="mt-0.5 text-[11px] text-danger">{{ h.overdueMilestones }} overdue</p>
+                }
+              </div>
+            </app-card>
+            <app-card>
+              <div class="p-4">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Budget Used</p>
+                <p class="mt-1 text-[22px] font-bold font-mono" [class.text-danger]="(h.budgetUsedPercent ?? 0) > 100" [class.text-fg]="(h.budgetUsedPercent ?? 0) <= 100">
+                  {{ h.budgetUsedPercent != null ? ((h.budgetUsedPercent | number:'1.0-0') + '%') : '—' }}
+                </p>
+              </div>
+            </app-card>
+            <app-card>
+              <div class="p-4">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Logged Hours</p>
+                <p class="mt-1 text-[22px] font-bold text-fg font-mono">{{ h.totalLoggedHours | number:'1.1-1' }}</p>
+              </div>
+            </app-card>
+            <app-card>
+              <div class="p-4">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Billable Hours</p>
+                <p class="mt-1 text-[22px] font-bold text-primary font-mono">{{ h.totalBillableHours | number:'1.1-1' }}</p>
+              </div>
+            </app-card>
+            <app-card>
+              <div class="p-4">
+                <p class="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">Upcoming</p>
+                <p class="mt-1 text-[22px] font-bold text-fg font-mono">{{ h.upcomingMilestones }}</p>
+                <p class="mt-0.5 text-[11px] text-fg-muted">milestones</p>
+              </div>
+            </app-card>
+          </div>
+        </div>
+      } @else {
+        <app-empty-state icon="activity" title="Health unavailable" description="Could not compute project health." />
+      }
+    }
   }
 </div>
 
@@ -1093,6 +1295,20 @@
           />
         </div>
       </div>
+      @if (tasks().length > 0) {
+        <div>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Depends on task</label>
+          <select
+            [(ngModel)]="taskForm.dependsOnTaskId"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          >
+            <option [value]="null">None</option>
+            @for (t of tasks(); track t.id) {
+              <option [value]="t.id">{{ t.title }}</option>
+            }
+          </select>
+        </div>
+      }
       <div class="flex justify-end gap-2 pt-1">
         <app-button variant="secondary" (click)="addingTask.set(false)">Cancel</app-button>
         <app-button [loading]="taskSaving()" (click)="saveTask()">Add task</app-button>
@@ -1186,6 +1402,20 @@
           <span class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">{{ taskComments().length }}</span>
         }
       </button>
+      <button
+        type="button"
+        class="flex items-center gap-1.5 rounded-[3px] px-4 py-1.5 text-[11px] font-medium transition-colors"
+        [class.bg-primary]="taskDetailTab() === 'attachments'"
+        [class.text-white]="taskDetailTab() === 'attachments'"
+        [class.text-fg-muted]="taskDetailTab() !== 'attachments'"
+        [class.hover:bg-surface-hover]="taskDetailTab() !== 'attachments'"
+        (click)="taskDetailTab.set('attachments')"
+      >
+        Files
+        @if (taskAttachments().length > 0) {
+          <span [class]="taskDetailTab() === 'attachments' ? 'rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-semibold text-white' : 'rounded-full bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary'">{{ taskAttachments().length }}</span>
+        }
+      </button>
     </div>
 
     @if (taskDetailTab() === 'details') {
@@ -1251,6 +1481,20 @@
               class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
             />
           </div>
+        </div>
+        <div>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Depends on task</label>
+          <select
+            [(ngModel)]="editTaskForm.dependsOnTaskId"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          >
+            <option [value]="null">None</option>
+            @for (t of tasks(); track t.id) {
+              @if (t.id !== editingTask()!.id) {
+                <option [value]="t.id">{{ t.title }}</option>
+              }
+            }
+          </select>
         </div>
         @if (editTaskError()) {
           <p class="text-[11px] text-danger">{{ editTaskError() }}</p>
@@ -1330,6 +1574,51 @@
         }
       </div>
     }
+
+    @if (taskDetailTab() === 'attachments') {
+      <div class="p-6 space-y-4">
+        @if (attachmentsLoading()) {
+          <app-skeleton [rows]="3" />
+        } @else {
+          @if (taskAttachments().length === 0) {
+            <p class="text-center text-[13px] text-fg-subtle mb-4">No files attached yet.</p>
+          } @else {
+            <div class="space-y-2">
+              @for (a of taskAttachments(); track a.id) {
+                <div class="flex items-center gap-3 rounded-[5px] border border-border bg-surface-hover/40 px-3.5 py-2.5">
+                  <app-icon name="paperclip" [size]="3.5" class="shrink-0 text-fg-muted" />
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-[13px] font-medium text-fg">{{ a.fileName }}</p>
+                    <p class="text-[11px] text-fg-muted">{{ formatFileSize(a.fileSizeBytes) }} · {{ a.uploadedAt | date: 'dd MMM yyyy' }}</p>
+                  </div>
+                  <a [href]="attachmentDownloadUrl(task.id, a.id)" target="_blank"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-surface-hover hover:text-primary">
+                    <app-icon name="download" [size]="3.5" />
+                  </a>
+                  <button type="button" (click)="deleteAttachment(task.id, a.id)"
+                    class="rounded-lg p-1.5 text-fg-muted hover:bg-danger-bg hover:text-danger">
+                    <app-icon name="trash" [size]="3.5" />
+                  </button>
+                </div>
+              }
+            </div>
+          }
+          <!-- Upload -->
+          <div>
+            <label class="flex cursor-pointer items-center gap-2 rounded-[5px] border border-dashed border-border bg-surface px-4 py-3 text-[13px] text-fg-muted hover:border-primary/40 hover:bg-surface-hover transition-colors">
+              @if (attachmentUploading()) {
+                <app-icon name="loader-2" [size]="3.5" class="animate-spin" />
+                <span>Uploading…</span>
+              } @else {
+                <app-icon name="upload" [size]="3.5" />
+                <span>Attach a file</span>
+              }
+              <input type="file" class="sr-only" [disabled]="attachmentUploading()" (change)="uploadAttachment(task.id, $event)" />
+            </label>
+          </div>
+        }
+      </div>
+    }
   </app-modal>
 }
 
@@ -1348,6 +1637,82 @@
         <app-button [loading]="savingNote()" (click)="saveNoteModal()" [disabled]="!noteModalText.trim()">
           Save note
         </app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Add / edit expense modal -->
+@if (showExpenseModal()) {
+  <app-modal [title]="editingExpense() ? 'Edit expense' : 'Add expense'" icon="wallet" (close)="showExpenseModal.set(false)" maxWidth="440px">
+    <div class="space-y-4 p-6">
+      <div>
+        <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Description *</label>
+        <input
+          type="text"
+          [(ngModel)]="expenseForm.description"
+          placeholder="e.g. Hosting fees"
+          class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+        />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Category</label>
+          <select
+            [(ngModel)]="expenseForm.category"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          >
+            @for (cat of expenseCategories; track cat) {
+              <option [value]="cat">{{ cat }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Amount *</label>
+          <input
+            type="number"
+            [(ngModel)]="expenseForm.amount"
+            min="0"
+            step="0.01"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          />
+        </div>
+      </div>
+      <div>
+        <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Date</label>
+        <input
+          type="date"
+          [(ngModel)]="expenseForm.date"
+          class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
+        />
+      </div>
+      <div>
+        <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Notes</label>
+        <textarea
+          [(ngModel)]="expenseForm.notes"
+          rows="2"
+          class="w-full resize-none rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+        ></textarea>
+      </div>
+      @if (expenseError()) {
+        <p class="text-[11px] text-danger">{{ expenseError() }}</p>
+      }
+      <div class="flex justify-end gap-2">
+        <app-button variant="secondary" (click)="showExpenseModal.set(false)">Cancel</app-button>
+        <app-button [loading]="expenseSaving()" (click)="saveExpense()">{{ editingExpense() ? 'Save changes' : 'Add expense' }}</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+<!-- Delete expense confirm -->
+@if (deletingExpense(); as e) {
+  <app-modal title="Delete expense" icon="trash" (close)="deletingExpense.set(null)" maxWidth="400px">
+    <div class="p-6 space-y-4">
+      <p class="text-[13px] text-fg">Delete <strong>{{ e.description }}</strong> ({{ e.amount | orgCurrency }})? This cannot be undone.</p>
+      <div class="flex justify-end gap-2">
+        <app-button variant="secondary" (click)="deletingExpense.set(null)">Cancel</app-button>
+        <app-button variant="danger" [loading]="expenseDeleteSaving()" (click)="confirmDeleteExpense()">Delete</app-button>
       </div>
     </div>
   </app-modal>
@@ -1422,6 +1787,26 @@
             type="date"
             [(ngModel)]="editProjectForm.endDate"
             class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg outline-none focus:ring-2 focus:ring-primary/30"
+          />
+        </div>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Contract ID (optional)</label>
+          <input
+            type="text"
+            [(ngModel)]="editProjectForm.contractId"
+            placeholder="Leave blank if none"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
+          />
+        </div>
+        <div>
+          <label class="mb-1.5 block text-[11px] font-semibold text-fg-muted">Sales Order ID (optional)</label>
+          <input
+            type="text"
+            [(ngModel)]="editProjectForm.salesOrderId"
+            placeholder="Leave blank if none"
+            class="w-full rounded-[5px] border border-border bg-bg px-3.5 py-2 text-[13px] text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
       </div>

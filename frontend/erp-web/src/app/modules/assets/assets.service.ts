@@ -3,6 +3,19 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL } from '../../core/api/api.config';
 
+export interface AssetEmployeeLookup {
+  id: string;
+  employeeCode: string;
+  firstName: string;
+  lastName: string;
+  designationName: string | null;
+}
+
+export interface AssetBranchLookup {
+  id: string;
+  name: string;
+}
+
 export interface AssetCategory {
   id: string;
   name: string;
@@ -131,6 +144,98 @@ export interface BulkDepreciationResult {
   totalAmount: number;
 }
 
+export interface DepreciationScheduleLine {
+  year: number;
+  month: number;
+  openingValue: number;
+  depreciationAmount: number;
+  closingValue: number;
+}
+
+export interface AssetAudit {
+  id: string;
+  title: string;
+  description: string | null;
+  auditDate: string;
+  status: string;
+  initiatedBy: string;
+  completedAt: string | null;
+  createdAt: string;
+  totalItems: number;
+  verifiedItems: number;
+}
+
+export interface AssetAuditItem {
+  id: string;
+  auditId: string;
+  assetId: string;
+  assetCode: string;
+  assetName: string;
+  status: string;
+  verifiedBy: string | null;
+  verifiedAt: string | null;
+  condition: string | null;
+  notes: string | null;
+}
+
+export interface CreateAuditRequest {
+  title: string;
+  description: string | null;
+  auditDate: string;
+  initiatedBy: string;
+  assetIds: string[] | null;
+}
+
+export interface VerifyAuditItemRequest {
+  status: string;
+  verifiedBy: string | null;
+  condition: string | null;
+  notes: string | null;
+}
+
+export interface AssetTransferRequest {
+  id: string;
+  assetId: string;
+  assetCode: string;
+  assetName: string;
+  requestedBy: string;
+  requestedAt: string;
+  fromLocation: string | null;
+  toLocation: string;
+  reason: string | null;
+  status: string;
+  approvedBy: string | null;
+  approvedAt: string | null;
+  completedAt: string | null;
+  rejectedReason: string | null;
+}
+
+export interface CreateTransferRequest {
+  assetId: string;
+  requestedBy: string;
+  toLocation: string;
+  reason: string | null;
+}
+
+export interface TransferApprovalPolicy {
+  isEnabled: boolean;
+  requireAboveValue: number | null;
+  steps: TransferApprovalStep[];
+}
+
+export interface TransferApprovalStep {
+  id: string;
+  order: number;
+  approverName: string;
+  approverEmail: string;
+}
+
+export interface SaveTransferApprovalPolicyRequest {
+  isEnabled: boolean;
+  requireAboveValue: number | null;
+  steps: { approverName: string; approverEmail: string; order: number }[];
+}
+
 export interface DisposeAssetRequest {
   disposedAt: string;
   proceeds: number | null;
@@ -219,6 +324,87 @@ export class AssetsService {
 
   importAssets(rows: ImportAssetRow[]): Promise<{ created: number; errors: string[] }> {
     return firstValueFrom(this.http.post<{ created: number; errors: string[] }>(`${this.baseUrl}/import`, rows));
+  }
+
+  // Depreciation preview
+  getDepreciationSchedulePreview(id: string): Promise<DepreciationScheduleLine[]> {
+    return firstValueFrom(this.http.get<DepreciationScheduleLine[]>(`${this.baseUrl}/${id}/depreciation-schedule/preview`));
+  }
+
+  // Asset label SVG
+  getAssetLabelUrl(id: string): string {
+    return `${this.baseUrl}/${id}/label.svg`;
+  }
+
+  // Audits
+  getAudits(): Promise<AssetAudit[]> {
+    return firstValueFrom(this.http.get<AssetAudit[]>(`${this.baseUrl}/audits`));
+  }
+
+  getAudit(id: string): Promise<AssetAudit> {
+    return firstValueFrom(this.http.get<AssetAudit>(`${this.baseUrl}/audits/${id}`));
+  }
+
+  getAuditItems(auditId: string): Promise<AssetAuditItem[]> {
+    return firstValueFrom(this.http.get<AssetAuditItem[]>(`${this.baseUrl}/audits/${auditId}/items`));
+  }
+
+  createAudit(request: CreateAuditRequest): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.baseUrl}/audits`, request));
+  }
+
+  startAudit(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/audits/${id}/start`, {}));
+  }
+
+  completeAudit(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/audits/${id}/complete`, {}));
+  }
+
+  verifyAuditItem(itemId: string, request: VerifyAuditItemRequest): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/audits/items/${itemId}/verify`, request));
+  }
+
+  // Lookup endpoints — secured with FixedAsset.View only (no HR permission required)
+  getEmployeeLookup(): Promise<AssetEmployeeLookup[]> {
+    return firstValueFrom(this.http.get<AssetEmployeeLookup[]>(`${this.baseUrl}/lookup/employees`));
+  }
+
+  getBranchLookup(): Promise<AssetBranchLookup[]> {
+    return firstValueFrom(this.http.get<AssetBranchLookup[]>(`${this.baseUrl}/lookup/branches`));
+  }
+
+  // Transfer requests
+  getTransferRequests(): Promise<AssetTransferRequest[]> {
+    return firstValueFrom(this.http.get<AssetTransferRequest[]>(`${this.baseUrl}/transfers`));
+  }
+
+  getAssetTransferRequests(assetId: string): Promise<AssetTransferRequest[]> {
+    return firstValueFrom(this.http.get<AssetTransferRequest[]>(`${this.baseUrl}/${assetId}/transfers`));
+  }
+
+  createTransferRequest(request: CreateTransferRequest): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`${this.baseUrl}/transfers`, request));
+  }
+
+  approveTransfer(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/transfers/${id}/approve`, {}));
+  }
+
+  rejectTransfer(id: string, reason: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/transfers/${id}/reject`, { reason }));
+  }
+
+  completeTransfer(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${this.baseUrl}/transfers/${id}/complete`, {}));
+  }
+
+  getTransferApprovalPolicy(): Promise<TransferApprovalPolicy> {
+    return firstValueFrom(this.http.get<TransferApprovalPolicy>(`${this.baseUrl}/transfers/approval-policy`));
+  }
+
+  saveTransferApprovalPolicy(request: SaveTransferApprovalPolicyRequest): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/transfers/approval-policy`, request));
   }
 
   // Categories

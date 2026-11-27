@@ -87,6 +87,9 @@
                           Record
                         </app-button>
                       }
+                      <app-button variant="ghost" size="md" (click)="openSchedulePreview(row)" title="Preview depreciation schedule">
+                        <app-icon name="eye" [size]="3.5" />
+                      </app-button>
                       <app-button variant="ghost" size="md" (click)="downloadSchedule(row)" title="Download depreciation schedule PDF">
                         <app-icon name="download" [size]="3.5" />
                       </app-button>
@@ -115,6 +118,54 @@
     <div class="mt-4 flex gap-2">
       <app-button [loading]="quickSaving()" (click)="submitQuickDepreciate()">Record</app-button>
       <app-button variant="ghost" (click)="quickDepreciateRow.set(null)">Cancel</app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Depreciation Schedule Preview Modal -->
+@if (previewRow()) {
+  @let prow = previewRow()!;
+  <app-modal [title]="'Schedule Preview — ' + prow.asset.name" (close)="previewRow.set(null)" size="xl">
+    <p class="mb-3 text-[12px] text-fg-muted">
+      Projected future depreciation for <strong class="text-fg">{{ prow.asset.assetCode }}</strong> using
+      {{ prow.asset.depreciationMethod === 'StraightLine' ? 'Straight Line' : 'Declining Balance' }} method.
+      Current value: <strong class="text-fg">{{ prow.asset.currentValue | orgCurrency:'1.0-2' }}</strong>
+    </p>
+    @if (scheduleLoading()) {
+      <app-skeleton [rows]="5" />
+    } @else if (scheduleLines().length === 0) {
+      <p class="text-[13px] text-fg-muted text-center py-8">Asset is fully depreciated — no future periods.</p>
+    } @else {
+      <div class="max-h-80 overflow-y-auto rounded-[6px] border border-border">
+        <table class="w-full text-[12px]">
+          <thead class="sticky top-0 bg-surface-hover">
+            <tr>
+              <th class="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Period</th>
+              <th class="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Opening Value</th>
+              <th class="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Depreciation</th>
+              <th class="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Closing Value</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            @for (line of scheduleLines(); track $index) {
+              <tr class="hover:bg-surface-hover/50">
+                <td class="px-3 py-1.5 font-medium text-fg">{{ monthName2(line.year, line.month) }}</td>
+                <td class="px-3 py-1.5 text-right text-fg-muted">{{ line.openingValue | orgCurrency:'1.0-2' }}</td>
+                <td class="px-3 py-1.5 text-right text-warning font-medium">{{ line.depreciationAmount | orgCurrency:'1.0-2' }}</td>
+                <td class="px-3 py-1.5 text-right text-fg font-semibold">{{ line.closingValue | orgCurrency:'1.0-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-2 text-[11px] text-fg-muted">{{ scheduleLines().length }} period(s) remaining to full depreciation.</p>
+    }
+    <div class="mt-4 flex justify-end gap-2">
+      <app-button variant="secondary" (click)="downloadSchedule(prow)">
+        <app-icon name="download" [size]="3.5" />
+        Download PDF
+      </app-button>
+      <app-button variant="ghost" (click)="previewRow.set(null)">Close</app-button>
     </div>
   </app-modal>
 }

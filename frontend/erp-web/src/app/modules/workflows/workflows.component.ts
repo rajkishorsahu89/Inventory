@@ -149,6 +149,10 @@ export class WorkflowsComponent implements OnInit {
         stepOrder: s.stepOrder, stepName: s.stepName,
         approverType: s.approverType, approverId: s.approverId,
         daysToRespond: s.daysToRespond,
+        isParallel: s.isParallel ?? false,
+        escalateTo: s.escalateTo ?? null,
+        stepCondition: s.stepCondition ?? null,
+        stepConditionValue: s.stepConditionValue ?? null,
       }));
       // Mutate in-place so any steps the user added while loading are preserved
       this.form.name = full.name;
@@ -179,6 +183,10 @@ export class WorkflowsComponent implements OnInit {
       approverType: this.newStep.approverType,
       approverId,
       daysToRespond: this.newStep.daysToRespond,
+      isParallel: false,
+      escalateTo: null,
+      stepCondition: null,
+      stepConditionValue: null,
     }];
     this.newStep = { stepOrder: this.form.steps.length + 1, stepName: '', approverType: 'Role', approverId: '', selectedUsers: [], daysToRespond: 3 };
     this.showUserDropdown = false;

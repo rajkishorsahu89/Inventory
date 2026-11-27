@@ -417,6 +417,17 @@ export class AssetDetailComponent implements OnInit {
     win.document.close();
   }
 
+  downloadLabelSvg(): void {
+    const a = this.asset();
+    if (!a) return;
+    const url = this.assetsService.getAssetLabelUrl(a.id);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Label-${a.assetCode}.svg`;
+    link.target = '_blank';
+    link.click();
+  }
+
   hrAssetStatusTone(status: string): BadgeTone {
     const tones: Record<string, BadgeTone> = {
       Available: 'success', Issued: 'primary', UnderRepair: 'warning', Retired: 'neutral',

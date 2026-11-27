@@ -20,6 +20,7 @@ public class BroadcastCampaign : Entity
     public int FailedCount { get; private set; }
     public int DeliveredCount { get; private set; }
     public int ReadCount { get; private set; }
+    public string? RecurringType { get; private set; }
 
     private BroadcastCampaign() { }
 
@@ -40,13 +41,14 @@ public class BroadcastCampaign : Entity
         };
     }
 
-    public void Schedule(DateTime scheduledAt)
+    public void Schedule(DateTime scheduledAt, string? recurringType = null)
     {
         if (scheduledAt <= DateTime.UtcNow)
             throw new DomainException("Scheduled time must be in the future.");
         if (Status != BroadcastStatus.Draft)
             throw new DomainException("Only draft broadcasts can be scheduled.");
         ScheduledAt = scheduledAt;
+        RecurringType = recurringType;
     }
 
     public void MarkSending() { Status = BroadcastStatus.Sending; StartedAt = DateTime.UtcNow; }

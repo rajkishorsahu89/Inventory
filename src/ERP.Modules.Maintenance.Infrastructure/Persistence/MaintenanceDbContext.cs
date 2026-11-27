@@ -19,6 +19,13 @@ public class MaintenanceSchedule : Entity
     public bool IsActive { get; set; } = true;
     public Guid? PendingPoId { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    // Meter-based scheduling
+    public string ScheduleType { get; set; } = "Time";
+    public string? MeterUnit { get; set; }
+    public decimal? MeterThreshold { get; set; }
+    public decimal? CurrentMeterReading { get; set; }
+    public DateTime? LastMeterReadingAt { get; set; }
 }
 
 public class MaintenanceWorkOrder : Entity
@@ -40,6 +47,38 @@ public class MaintenanceWorkOrder : Entity
     public DateTime? CompletedAt { get; set; }
     public string? Notes { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    // SLA tracking
+    public int? SlaResponseHours { get; set; }
+    public int? SlaResolutionHours { get; set; }
+    public DateTime OpenedAt { get; set; }
+    public DateTime? RespondedAt { get; set; }
+    public bool ResponseBreached { get; set; }
+    public bool ResolutionBreached { get; set; }
+}
+
+public class MaintenanceScheduleMeterLog : Entity
+{
+    public new Guid Id { get => base.Id; set => base.Id = value; }
+    public new Guid TenantId { get => base.TenantId; set => base.TenantId = value; }
+    public Guid ScheduleId { get; set; }
+    public decimal ReadingValue { get; set; }
+    public DateTime ReadingDate { get; set; }
+    public string? ReadingBy { get; set; }
+    public Guid? TriggeredWorkOrderId { get; set; }
+}
+
+public class MaintenancePartLine : Entity
+{
+    public new Guid Id { get => base.Id; set => base.Id = value; }
+    public new Guid TenantId { get => base.TenantId; set => base.TenantId = value; }
+    public Guid WorkOrderId { get; set; }
+    public Guid? ProductId { get; set; }
+    public string ProductName { get; set; } = null!;
+    public decimal QtyRequired { get; set; }
+    public string Unit { get; set; } = "pcs";
+    public decimal QtyIssued { get; set; }
+    public DateTime? IssuedAt { get; set; }
 }
 
 public class MaintenanceDbContext : DbContext
@@ -54,6 +93,8 @@ public class MaintenanceDbContext : DbContext
 
     public DbSet<MaintenanceSchedule> Schedules => Set<MaintenanceSchedule>();
     public DbSet<MaintenanceWorkOrder> WorkOrders => Set<MaintenanceWorkOrder>();
+    public DbSet<MaintenanceScheduleMeterLog> MeterLogs => Set<MaintenanceScheduleMeterLog>();
+    public DbSet<MaintenancePartLine> PartLines => Set<MaintenancePartLine>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -86,6 +127,36 @@ public class MaintenanceDbContext : DbContext
             e.Property(w => w.Notes).HasMaxLength(2000);
             e.HasQueryFilter(w => w.TenantId == _tenantContext.TenantId);
             e.Ignore(w => w.DomainEvents);
+        });
+
+        modelBuilder.Entity<MaintenanceScheduleMeterLog>(e =>
+        {
+            e.ToTable("ScheduleMeterLogs");
+            e.HasKey(m => m.Id);
+            e.Property(m => m.ReadingValue).HasColumnType("decimal(18,4)");
+            e.Property(m => m.ReadingBy).HasMaxLength(200);
+            e.HasQueryFilter(m => m.TenantId == _tenantContext.TenantId);
+            e.Ignore(m => m.DomainEvents);
+        });
+
+        modelBuilder.Entity<MaintenancePartLine>(e =>
+        {
+            e.ToTable("WorkOrderPartLines");
+            e.HasKey(p => p.Id);
+            e.Property(p => p.ProductName).HasMaxLength(300).IsRequired();
+            e.Property(p => p.QtyRequired).HasColumnType("decimal(18,4)");
+            e.Property(p => p.QtyIssued).HasColumnType("decimal(18,4)");
+            e.Property(p => p.Unit).HasMaxLength(50);
+            e.HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
+            e.Ignore(p => p.DomainEvents);
+        });
+
+        modelBuilder.Entity<MaintenanceSchedule>(e =>
+        {
+            e.Property(s => s.ScheduleType).HasMaxLength(20).HasDefaultValue("Time");
+            e.Property(s => s.MeterUnit).HasMaxLength(50);
+            e.Property(s => s.MeterThreshold).HasColumnType("decimal(18,4)");
+            e.Property(s => s.CurrentMeterReading).HasColumnType("decimal(18,4)");
         });
     }
 }

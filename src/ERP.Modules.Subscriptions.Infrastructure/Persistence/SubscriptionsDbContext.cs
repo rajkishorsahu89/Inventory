@@ -34,6 +34,12 @@ public class Subscription : Entity
     public DateTime? TrialEndsAt { get; set; }
     public DateTime? CancelledAt { get; set; }
     public DateTime CreatedAt { get; set; }
+    // Upgrade/downgrade tracking
+    public Guid? PreviousPlanId { get; set; }
+    public string? PreviousPlanName { get; set; }
+    public DateTime? PlanChangedAt { get; set; }
+    // Self-service portal token
+    public string? SelfServiceToken { get; set; }
 }
 
 public class SubscriptionHistoryEntry : Entity
@@ -59,6 +65,41 @@ public class SubscriptionPayment : Entity
     public string? Method { get; set; }
     public string? Notes { get; set; }
     public DateTime CreatedAt { get; set; }
+    // Dunning management
+    public int FailedAttempts { get; set; }
+    public DateTime? NextRetryAt { get; set; }
+    public string? DunningStatus { get; set; }
+    // Payment gateway
+    public string? GatewayPaymentId { get; set; }
+    public string? GatewayProvider { get; set; }
+}
+
+public class SubscriptionDunningLog : Entity
+{
+    public new Guid Id { get => base.Id; set => base.Id = value; }
+    public new Guid TenantId { get => base.TenantId; set => base.TenantId = value; }
+    public Guid PaymentId { get; set; }
+    public int AttemptNumber { get; set; }
+    public DateTime AttemptedAt { get; set; }
+    public string Status { get; set; } = null!;
+    public string? ErrorMessage { get; set; }
+    public string? GatewayProvider { get; set; }
+}
+
+public class SubscriptionRevenueEntry : Entity
+{
+    public new Guid Id { get => base.Id; set => base.Id = value; }
+    public new Guid TenantId { get => base.TenantId; set => base.TenantId = value; }
+    public Guid SubscriptionId { get; set; }
+    public DateTime PeriodStart { get; set; }
+    public DateTime PeriodEnd { get; set; }
+    public decimal TotalAmount { get; set; }
+    public decimal RecognizedAmount { get; set; }
+    public decimal DeferredAmount { get; set; }
+    public string Status { get; set; } = "Deferred";
+    public DateTime? RecognizedAt { get; set; }
+    public DateTime? PostedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
 }
 
 public class SubscriptionsDbContext : DbContext
@@ -75,6 +116,8 @@ public class SubscriptionsDbContext : DbContext
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<SubscriptionHistoryEntry> History => Set<SubscriptionHistoryEntry>();
     public DbSet<SubscriptionPayment> Payments => Set<SubscriptionPayment>();
+    public DbSet<SubscriptionDunningLog> DunningLogs => Set<SubscriptionDunningLog>();
+    public DbSet<SubscriptionRevenueEntry> RevenueEntries => Set<SubscriptionRevenueEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -100,6 +143,9 @@ public class SubscriptionsDbContext : DbContext
             e.Property(s => s.BillingCycle).HasMaxLength(20).IsRequired();
             e.Property(s => s.Price).HasColumnType("decimal(18,2)");
             e.Property(s => s.Status).HasMaxLength(20).IsRequired();
+            e.Property(s => s.PreviousPlanName).HasMaxLength(200);
+            e.Property(s => s.SelfServiceToken).HasMaxLength(100);
+            e.HasIndex(s => new { s.TenantId, s.SelfServiceToken }).IsUnique().HasFilter("[SelfServiceToken] IS NOT NULL");
             e.HasQueryFilter(s => s.TenantId == _tenantContext.TenantId);
             e.Ignore(s => s.DomainEvents);
         });
@@ -123,9 +169,36 @@ public class SubscriptionsDbContext : DbContext
             e.Property(p => p.Status).HasMaxLength(20).IsRequired();
             e.Property(p => p.Method).HasMaxLength(100);
             e.Property(p => p.Notes).HasMaxLength(500);
+            e.Property(p => p.DunningStatus).HasMaxLength(20);
+            e.Property(p => p.GatewayPaymentId).HasMaxLength(200);
+            e.Property(p => p.GatewayProvider).HasMaxLength(100);
             e.HasIndex(p => p.SubscriptionId);
             e.HasQueryFilter(p => p.TenantId == _tenantContext.TenantId);
             e.Ignore(p => p.DomainEvents);
+        });
+
+        modelBuilder.Entity<SubscriptionDunningLog>(e =>
+        {
+            e.HasKey(d => d.Id);
+            e.Property(d => d.Status).HasMaxLength(20).IsRequired();
+            e.Property(d => d.ErrorMessage).HasMaxLength(500);
+            e.Property(d => d.GatewayProvider).HasMaxLength(100);
+            e.HasIndex(d => d.PaymentId);
+            e.HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
+            e.Ignore(d => d.DomainEvents);
+        });
+
+        modelBuilder.Entity<SubscriptionRevenueEntry>(e =>
+        {
+            e.HasKey(r => r.Id);
+            e.Property(r => r.TotalAmount).HasColumnType("decimal(18,2)");
+            e.Property(r => r.RecognizedAmount).HasColumnType("decimal(18,2)");
+            e.Property(r => r.DeferredAmount).HasColumnType("decimal(18,2)");
+            e.Property(r => r.Status).HasMaxLength(20).IsRequired();
+            e.HasIndex(r => r.SubscriptionId);
+            e.HasIndex(r => new { r.TenantId, r.SubscriptionId, r.PeriodStart }).IsUnique();
+            e.HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
+            e.Ignore(r => r.DomainEvents);
         });
     }
 }

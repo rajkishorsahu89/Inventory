@@ -14,15 +14,20 @@ import { TableToolbarComponent } from '../../shared/components/table-toolbar.com
 import { ToastService } from '../../core/toast/toast.service';
 import { OrgUser, UsersService } from '../team/users.service';
 import {
+  CreateExpenseRequest,
   CreateMilestoneRequest,
   CreateProjectRequest,
   CreateTaskRequest,
   Project,
+  ProjectBudgetSummary,
+  ProjectExpense,
+  ProjectHealth,
   ProjectMilestone,
   ProjectNote,
   ProjectService,
   ProjectStatus,
   ProjectTask,
+  TaskAttachment,
   TaskComment,
   TaskPriority,
   TaskStatus,
@@ -32,7 +37,7 @@ import {
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 
-type Tab = 'overview' | 'tasks' | 'milestones' | 'notes' | 'members';
+type Tab = 'overview' | 'tasks' | 'milestones' | 'notes' | 'members' | 'expenses' | 'health';
 
 const STATUS_TONES: Record<string, BadgeTone> = {
   NotStarted: 'neutral',
@@ -105,6 +110,7 @@ export class ProjectDetailComponent implements OnInit {
     priority: 'Medium',
     assigneeId: null,
     dueDate: null,
+    dependsOnTaskId: null,
   };
 
   addingMilestone = signal(false);
@@ -125,20 +131,43 @@ export class ProjectDetailComponent implements OnInit {
   dragOverStatus = signal<string | null>(null);
 
   editingTask = signal<ProjectTask | null>(null);
-  editTaskForm: UpdateTaskRequest = { title: '', description: '', priority: 'Medium', assigneeId: null, dueDate: null };
+  editTaskForm: UpdateTaskRequest = { title: '', description: '', priority: 'Medium', assigneeId: null, dueDate: null, dependsOnTaskId: null };
   editTaskSaving = signal(false);
   editTaskError = signal('');
   taskComments = signal<TaskComment[]>([]);
   commentsLoading = signal(false);
   commentText = '';
   commentSaving = signal(false);
-  taskDetailTab = signal<'details' | 'comments'>('details');
+  taskDetailTab = signal<'details' | 'comments' | 'attachments'>('details');
 
   editingCommentId = signal<string | null>(null);
   editCommentText = '';
   editCommentSaving = signal(false);
 
   editTaskStatus = signal<TaskStatus>('ToDo');
+
+  // Attachments
+  taskAttachments = signal<TaskAttachment[]>([]);
+  attachmentsLoading = signal(false);
+  attachmentUploading = signal(false);
+
+  // Expenses
+  expenses = signal<ProjectExpense[]>([]);
+  budgetSummary = signal<ProjectBudgetSummary | null>(null);
+  expensesLoaded = signal(false);
+  expenseForm: CreateExpenseRequest = { description: '', category: 'Other', amount: 0, date: '', notes: null };
+  showExpenseModal = signal(false);
+  editingExpense = signal<ProjectExpense | null>(null);
+  expenseSaving = signal(false);
+  expenseError = signal('');
+  deletingExpense = signal<ProjectExpense | null>(null);
+  expenseDeleteSaving = signal(false);
+
+  readonly expenseCategories = ['Labour', 'Materials', 'Travel', 'Software', 'Equipment', 'Other'];
+
+  // Health
+  health = signal<ProjectHealth | null>(null);
+  healthLoaded = signal(false);
 
   showDeleteConfirm = signal(false);
   deleteProjectSaving = signal(false);
@@ -157,6 +186,7 @@ export class ProjectDetailComponent implements OnInit {
   editProjectForm: CreateProjectRequest = {
     name: '', description: '', status: 'NotStarted' as ProjectStatus,
     startDate: '', endDate: null, budget: null, ownerId: null,
+    contractId: null, salesOrderId: null,
   };
 
   showMembersModal = signal(false);
@@ -301,6 +331,129 @@ export class ProjectDetailComponent implements OnInit {
     if (tab === 'tasks' && !this.tasksLoaded()) await this.loadTasks();
     if (tab === 'milestones' && !this.milestonesLoaded()) await this.loadMilestones();
     if (tab === 'notes' && !this.notesLoaded()) await this.loadNotes();
+    if (tab === 'expenses' && !this.expensesLoaded()) await this.loadExpenses();
+    if (tab === 'health' && !this.healthLoaded()) await this.loadHealth();
+  }
+
+  private async loadExpenses(): Promise<void> {
+    const [expenses, budget] = await Promise.all([
+      this.projectService.getExpenses(this.id).catch(() => []),
+      this.projectService.getBudgetSummary(this.id).catch(() => null),
+    ]);
+    this.expenses.set(expenses);
+    this.budgetSummary.set(budget);
+    this.expensesLoaded.set(true);
+  }
+
+  private async loadHealth(): Promise<void> {
+    const h = await this.projectService.getProjectHealth(this.id).catch(() => null);
+    this.health.set(h);
+    this.healthLoaded.set(true);
+  }
+
+  openAddExpense(): void {
+    this.editingExpense.set(null);
+    this.expenseForm = { description: '', category: 'Other', amount: 0, date: new Date().toISOString().slice(0, 10), notes: null };
+    this.expenseError.set('');
+    this.showExpenseModal.set(true);
+  }
+
+  openEditExpense(e: ProjectExpense): void {
+    this.editingExpense.set(e);
+    this.expenseForm = { description: e.description, category: e.category, amount: e.amount, date: e.date, notes: e.notes };
+    this.expenseError.set('');
+    this.showExpenseModal.set(true);
+  }
+
+  async saveExpense(): Promise<void> {
+    if (!this.expenseForm.description.trim() || !this.expenseForm.amount) {
+      this.expenseError.set('Description and amount are required.');
+      return;
+    }
+    this.expenseSaving.set(true);
+    this.expenseError.set('');
+    try {
+      const editing = this.editingExpense();
+      if (editing) {
+        await this.projectService.updateExpense(this.id, editing.id, this.expenseForm);
+      } else {
+        await this.projectService.createExpense(this.id, this.expenseForm);
+      }
+      this.toast.success(editing ? 'Expense updated.' : 'Expense added.');
+      this.showExpenseModal.set(false);
+      this.expensesLoaded.set(false);
+      await this.loadExpenses();
+    } catch {
+      this.expenseError.set('Could not save expense.');
+    } finally {
+      this.expenseSaving.set(false);
+    }
+  }
+
+  async confirmDeleteExpense(): Promise<void> {
+    const e = this.deletingExpense();
+    if (!e) return;
+    this.expenseDeleteSaving.set(true);
+    try {
+      await this.projectService.deleteExpense(this.id, e.id);
+      this.toast.success('Expense deleted.');
+      this.deletingExpense.set(null);
+      this.expensesLoaded.set(false);
+      await this.loadExpenses();
+    } catch {
+      this.toast.error('Could not delete expense.');
+    } finally {
+      this.expenseDeleteSaving.set(false);
+    }
+  }
+
+  async loadTaskAttachments(taskId: string): Promise<void> {
+    this.attachmentsLoading.set(true);
+    try {
+      this.taskAttachments.set(await this.projectService.getAttachments(this.id, taskId));
+    } finally {
+      this.attachmentsLoading.set(false);
+    }
+  }
+
+  async uploadAttachment(taskId: string, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.attachmentUploading.set(true);
+    try {
+      await this.projectService.uploadAttachment(this.id, taskId, file);
+      this.toast.success('File attached.');
+      await this.loadTaskAttachments(taskId);
+    } catch {
+      this.toast.error('Could not upload file.');
+    } finally {
+      this.attachmentUploading.set(false);
+      input.value = '';
+    }
+  }
+
+  async deleteAttachment(taskId: string, attachmentId: string): Promise<void> {
+    try {
+      await this.projectService.deleteAttachment(this.id, taskId, attachmentId);
+      this.taskAttachments.update((list) => list.filter((a) => a.id !== attachmentId));
+    } catch {
+      this.toast.error('Could not delete attachment.');
+    }
+  }
+
+  attachmentDownloadUrl(taskId: string, attachmentId: string): string {
+    return this.projectService.attachmentDownloadUrl(this.id, taskId, attachmentId);
+  }
+
+  formatFileSize(bytes: number): string {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1048576).toFixed(1) + ' MB';
+  }
+
+  healthTone(status: string): BadgeTone {
+    return status === 'OnTrack' ? 'success' : status === 'AtRisk' ? 'warning' : 'danger';
   }
 
   private async loadTasks(): Promise<void> {
@@ -329,6 +482,7 @@ export class ProjectDetailComponent implements OnInit {
       priority: 'Medium',
       assigneeId: null,
       dueDate: null,
+      dependsOnTaskId: null,
     };
     this.addingTask.set(true);
   }
@@ -549,6 +703,8 @@ export class ProjectDetailComponent implements OnInit {
       endDate: p.endDate,
       budget: p.budget,
       ownerId: p.ownerId,
+      contractId: p.contractId,
+      salesOrderId: p.salesOrderId,
     };
     this.editProjectError.set('');
     this.showEditProjectModal.set(true);
@@ -680,11 +836,14 @@ export class ProjectDetailComponent implements OnInit {
       priority: task.priority,
       assigneeId: task.assigneeId,
       dueDate: task.dueDate,
+      dependsOnTaskId: task.dependsOnTaskId,
     };
     this.editTaskError.set('');
     this.taskDetailTab.set('details');
     this.taskComments.set([]);
+    this.taskAttachments.set([]);
     this.loadTaskComments(task.id);
+    this.loadTaskAttachments(task.id);
   }
 
   async loadTaskComments(taskId: string): Promise<void> {

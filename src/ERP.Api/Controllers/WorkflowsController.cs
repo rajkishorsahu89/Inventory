@@ -145,9 +145,34 @@ public class WorkflowsController : ControllerBase
                 .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                 .Contains(callerEmail);
 
+        // Check delegation: caller may be acting on behalf of a delegated approver
+        string actorEmail = callerSummary.Email;
+        if (!isApprover && step.ApproverType == "User")
+        {
+            var delegators = await _workflows.GetActiveDelegators(_tenant.TenantId, callerEmail, ct);
+            if (delegators.Count > 0)
+            {
+                var approverList = step.ApproverId
+                    .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+                var delegatedApprover = approverList.FirstOrDefault(a =>
+                    delegators.Any(d => d.Equals(a, StringComparison.OrdinalIgnoreCase)));
+                if (delegatedApprover is not null)
+                {
+                    isApprover = true;
+                    actorEmail = delegatedApprover; // record decision under delegator's identity
+                }
+            }
+        }
+
         if (!isApprover) return Forbid();
 
-        await _workflows.Decide(id, callerSummary.Email, new DecideRequest(request.Decision, request.Notes), ct);
+        // For parallel steps, block duplicate votes
+        if (step.IsParallel && instance.Decisions.Any(d =>
+            d.StepOrder == instance.CurrentStepOrder &&
+            d.ActorId.Equals(actorEmail, StringComparison.OrdinalIgnoreCase)))
+            return BadRequest(new { error = "You have already voted on this step." });
+
+        await _workflows.Decide(id, actorEmail, new DecideRequest(request.Decision, request.Notes), ct);
 
         var updated = await _workflows.GetInstance(id, ct);
 
@@ -162,11 +187,14 @@ public class WorkflowsController : ControllerBase
                         await _sales.ConfirmOrder(updated.EntityId, ct);
                     else if (updated.EntityType == "PurchaseOrder")
                         await _purchasing.ApproveOrder(updated.EntityId, ct);
+                    // HR / other entity types: status is signalled via the workflow instance itself;
+                    // each module queries GetInstanceByEntity to read the outcome
                 }
                 else if (updated.Status == "Rejected")
                 {
                     if (updated.EntityType == "SalesOrder")
                         await _sales.RejectOrder(updated.EntityId, "Rejected by workflow", ct);
+                    // Other modules read the rejected instance via GetInstanceByEntity
                 }
             }
             catch { /* entity may already be in target state */ }
@@ -182,9 +210,12 @@ public class WorkflowsController : ControllerBase
                         $"Workflow {updated.Status}: {updated.DefinitionName}",
                         $"{callerSummary.FirstName} {callerSummary.LastName} {updated.Status.ToLower()} the {updated.EntityType} workflow.",
                         updated.EntityType switch {
-                            "SalesOrder" => "/sales/orders",
-                            "PurchaseOrder" => "/purchasing/orders",
-                            _ => "/workflows/pending"
+                            "SalesOrder"     => "/sales/orders",
+                            "PurchaseOrder"  => "/purchasing/orders",
+                            "HrLeaveRequest" => "/hr/leave",
+                            "HrExpenseClaim" => "/hr/expenses",
+                            "Contract"       => "/sales/contracts",
+                            _                => "/workflows/pending"
                         },
                         NotificationCategory.WorkflowDecision, ct);
             }
@@ -203,6 +234,29 @@ public class WorkflowsController : ControllerBase
         var ids = await _workflows.GetPendingEntityIds(entityType, _tenant.TenantId, ct);
         return Ok(ids);
     }
+
+    // ── Delegation endpoints ───────────────────────────────────────────────
+
+    [HttpGet("delegations")]
+    public async Task<IActionResult> GetDelegations(CancellationToken ct)
+        => Ok(await _workflows.GetDelegations(_tenant.TenantId, ct));
+
+    [HttpPost("delegations")]
+    public async Task<IActionResult> CreateDelegation([FromBody] CreateDelegationRequest request, CancellationToken ct)
+        => Ok(new { id = await _workflows.CreateDelegation(_tenant.TenantId, request, ct) });
+
+    [HttpDelete("delegations/{id:guid}")]
+    public async Task<IActionResult> DeleteDelegation(Guid id, CancellationToken ct)
+    {
+        await _workflows.DeleteDelegation(id, ct);
+        return NoContent();
+    }
+
+    // ── Escalation endpoint ────────────────────────────────────────────────
+
+    [HttpGet("instances/overdue")]
+    public async Task<IActionResult> GetOverdueInstances(CancellationToken ct)
+        => Ok(await _workflows.GetOverdueInstances(ct));
 
     private async Task NotifyStepApproversAsync(Guid instanceId, CancellationToken ct)
     {

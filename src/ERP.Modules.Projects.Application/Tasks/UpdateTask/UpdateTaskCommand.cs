@@ -10,4 +10,5 @@ public record UpdateTaskCommand(
     string Description,
     TaskPriority Priority,
     Guid? AssigneeId,
-    DateOnly? DueDate) : IRequest;
+    DateOnly? DueDate,
+    Guid? DependsOnTaskId = null) : IRequest;

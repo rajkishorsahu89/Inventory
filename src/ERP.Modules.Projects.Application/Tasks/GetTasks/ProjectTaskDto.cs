@@ -9,4 +9,5 @@ public record ProjectTaskDto(
     string Priority,
     Guid? AssigneeId,
     DateOnly? DueDate,
+    Guid? DependsOnTaskId,
     DateTime CreatedAt);

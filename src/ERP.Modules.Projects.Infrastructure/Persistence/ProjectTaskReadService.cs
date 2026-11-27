@@ -17,6 +17,6 @@ public class ProjectTaskReadService : IProjectTaskReadService
             .Select(t => new ProjectTaskDto(
                 t.Id, t.ProjectId, t.Title, t.Description,
                 t.Status.ToString(), t.Priority.ToString(),
-                t.AssigneeId, t.DueDate, t.CreatedAt))
+                t.AssigneeId, t.DueDate, t.DependsOnTaskId, t.CreatedAt))
             .ToListAsync(cancellationToken);
 }

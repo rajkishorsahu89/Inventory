@@ -37,7 +37,12 @@
                   </span>
                 </td>
                 <td>{{ s.assetName || '—' }}</td>
-                <td>{{ s.frequency }}</td>
+                <td>
+                  {{ s.frequency }}
+                  @if (s.scheduleType === 'Meter') {
+                    <span class="ml-1 rounded-full bg-primary-bg px-1.5 py-0.5 text-[10px] font-medium text-primary">Meter</span>
+                  }
+                </td>
                 <td>{{ s.nextDueDate | date:'mediumDate' }}</td>
                 <td>
                   <span [class]="s.isActive ? 'text-success font-medium' : 'text-fg-subtle font-medium'">
@@ -71,6 +76,16 @@
                         Generate PO
                       </button>
                     }
+                  }
+                  @if (s.scheduleType === 'Meter') {
+                    <button type="button"
+                      class="rounded-lg px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
+                      (click)="openMeterModal(s)">
+                      Log Reading
+                      @if (s.currentMeterReading !== null) {
+                        <span class="ml-1 text-[11px] text-fg-subtle">({{ s.currentMeterReading }} {{ s.meterUnit }})</span>
+                      }
+                    </button>
                   }
                   <!-- Pause / Activate -->
                   <button type="button"
@@ -137,6 +152,34 @@
           }
         }
       </div>
+
+      <!-- Schedule Type -->
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Schedule Type</label>
+        <div class="flex gap-4">
+          <label class="flex items-center gap-2 cursor-pointer text-[13px]">
+            <input type="radio" [(ngModel)]="form.scheduleType" value="Time" class="accent-primary" /> Time-based
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer text-[13px]">
+            <input type="radio" [(ngModel)]="form.scheduleType" value="Meter" class="accent-primary" /> Meter-based
+          </label>
+        </div>
+      </div>
+
+      @if (form.scheduleType === 'Meter') {
+        <div class="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-hover p-3">
+          <div>
+            <label class="mb-1 block text-[11px] font-medium text-fg">Meter Unit</label>
+            <input [(ngModel)]="form.meterUnit" placeholder="km, hours, cycles…"
+              class="w-full rounded-[5px] border border-border bg-surface px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+          </div>
+          <div>
+            <label class="mb-1 block text-[11px] font-medium text-fg">Threshold (auto-generate WO when reached)</label>
+            <input type="number" min="0" [(ngModel)]="form.meterThreshold" placeholder="e.g. 5000"
+              class="w-full rounded-[5px] border border-border bg-surface px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+          </div>
+        </div>
+      }
 
       <div class="grid grid-cols-2 gap-3">
         <div>
@@ -327,6 +370,35 @@
       <app-button variant="danger" [loading]="acting() === deleteTarget.id" [disabled]="!!acting()" (click)="confirmDelete()">
         Delete Schedule
       </app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- ── Log Meter Reading Modal ──────────────────────────────────────────────── -->
+@if (showMeterModal && meterTarget) {
+  <app-modal title="Log Meter Reading" icon="activity" (close)="showMeterModal=false">
+    <div class="space-y-4">
+      <div class="rounded-xl bg-surface-hover px-4 py-3">
+        <p class="text-[13px] font-semibold text-fg">{{ meterTarget.title }}</p>
+        <p class="mt-0.5 text-[12px] text-fg-muted">
+          Threshold: {{ meterTarget.meterThreshold }} {{ meterTarget.meterUnit }}
+          @if (meterTarget.currentMeterReading !== null) {
+            · Current: {{ meterTarget.currentMeterReading }} {{ meterTarget.meterUnit }}
+          }
+        </p>
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">New Reading ({{ meterTarget.meterUnit }})</label>
+        <input type="number" min="0" step="0.01" [(ngModel)]="meterReadingValue"
+          class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+      </div>
+      <p class="text-[12px] text-fg-muted">
+        If this reading crosses the threshold, a work order will be automatically generated.
+      </p>
+    </div>
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="showMeterModal=false">Cancel</app-button>
+      <app-button [loading]="loggingMeter()" (click)="confirmLogMeter()">Log Reading</app-button>
     </div>
   </app-modal>
 }

@@ -270,6 +270,101 @@ namespace ERP.Modules.Assets.Infrastructure.Migrations
 
                     b.ToTable("AssetMaintenances", "assets");
                 });
+
+            modelBuilder.Entity("ERP.Modules.Assets.Application.AssetAudit", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<string>("Title").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("Description").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<DateTime>("AuditDate").HasColumnType("datetime2");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<string>("InitiatedBy").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime?>("CompletedAt").HasColumnType("datetime2");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.HasKey("Id");
+                    b.HasIndex("TenantId");
+                    b.ToTable("AssetAudits", "assets");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Assets.Application.AssetAuditItem", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("AuditId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("AssetId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("AssetCode").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<string>("AssetName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<string>("VerifiedBy").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime?>("VerifiedAt").HasColumnType("datetime2");
+                    b.Property<string>("Condition").HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<string>("Notes").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.HasKey("Id");
+                    b.HasIndex("AuditId");
+                    b.HasIndex("TenantId");
+                    b.ToTable("AssetAuditItems", "assets");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Assets.Application.AssetTransferRequest", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("AssetId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("AssetCode").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<string>("AssetName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("RequestedBy").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime>("RequestedAt").HasColumnType("datetime2");
+                    b.Property<string>("FromLocation").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("ToLocation").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("Reason").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<string>("ApprovedBy").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime?>("ApprovedAt").HasColumnType("datetime2");
+                    b.Property<DateTime?>("CompletedAt").HasColumnType("datetime2");
+                    b.Property<string>("RejectedReason").HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.HasKey("Id");
+                    b.HasIndex("AssetId");
+                    b.HasIndex("TenantId");
+                    b.ToTable("AssetTransferRequests", "assets");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Assets.Application.AssetTransferApprovalPolicy", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<bool>("IsEnabled").HasColumnType("bit").HasDefaultValue(false);
+                    b.Property<decimal?>("RequireAboveValue").HasColumnType("decimal(18,2)");
+                    b.HasKey("Id");
+                    b.ToTable("AssetTransferApprovalPolicies", "assets");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Assets.Application.AssetTransferApprovalChainStep", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("PolicyId").HasColumnType("uniqueidentifier");
+                    b.Property<int>("Order").HasColumnType("int");
+                    b.Property<string>("ApproverName").IsRequired().HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<string>("ApproverEmail").IsRequired().HasMaxLength(300).HasColumnType("nvarchar(300)");
+                    b.HasKey("Id");
+                    b.HasIndex("PolicyId");
+                    b.ToTable("AssetTransferApprovalChainSteps", "assets");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Assets.Application.AssetTransferApprovalChainStep", b =>
+                {
+                    b.HasOne("ERP.Modules.Assets.Application.AssetTransferApprovalPolicy", null)
+                        .WithMany("Steps")
+                        .HasForeignKey("PolicyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ERP.Modules.Assets.Application.AssetTransferApprovalPolicy", b =>
+                {
+                    b.Navigation("Steps");
+                });
 #pragma warning restore 612, 618
         }
     }

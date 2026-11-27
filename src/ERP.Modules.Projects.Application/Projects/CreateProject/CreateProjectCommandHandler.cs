@@ -22,7 +22,8 @@ public class CreateProjectCommandHandler : IRequestHandler<CreateProjectCommand,
     {
         var project = Project.Create(
             _tenantContext.TenantId, request.Name, request.Description, request.Status,
-            request.StartDate, request.EndDate, request.Budget, request.OwnerId);
+            request.StartDate, request.EndDate, request.Budget, request.OwnerId,
+            request.ContractId, request.SalesOrderId);
 
         await _projectRepository.Add(project, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

@@ -11,4 +11,6 @@ public record UpdateProjectCommand(
     DateOnly StartDate,
     DateOnly? EndDate,
     decimal? Budget,
-    Guid? OwnerId) : IRequest;
+    Guid? OwnerId,
+    Guid? ContractId = null,
+    Guid? SalesOrderId = null) : IRequest;

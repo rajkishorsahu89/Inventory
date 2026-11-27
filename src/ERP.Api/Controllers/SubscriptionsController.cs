@@ -100,6 +100,16 @@ public class SubscriptionsController : ControllerBase
         return NoContent();
     }
 
+    // ── Upgrade / downgrade ───────────────────────────────────────────────────
+
+    [HttpPost("{id:guid}/change-plan")]
+    [RequirePermission("Subscription.Manage")]
+    public async Task<IActionResult> ChangePlan(Guid id, [FromBody] ChangePlanRequest request, CancellationToken ct)
+    {
+        await _subscriptions.ChangePlan(id, _tenant.TenantId, request, ct);
+        return NoContent();
+    }
+
     // ── History ───────────────────────────────────────────────────────────────
 
     [HttpGet("{id:guid}/history")]
@@ -131,6 +141,71 @@ public class SubscriptionsController : ControllerBase
             ], ct);
         }
 
+        return NoContent();
+    }
+
+    // ── Dunning ───────────────────────────────────────────────────────────────
+
+    [HttpPost("payments/{id:guid}/retry")]
+    [RequirePermission("Subscription.Manage")]
+    public async Task<IActionResult> RetryPayment(Guid id, CancellationToken ct)
+    {
+        await _subscriptions.RetryFailedPayment(id, ct);
+        return NoContent();
+    }
+
+    [HttpGet("dunning/queue")]
+    public async Task<IActionResult> GetDunningQueue(CancellationToken ct)
+        => Ok(await _subscriptions.GetDunningQueue(ct));
+
+    [HttpGet("{id:guid}/dunning")]
+    public async Task<IActionResult> GetDunningLogs(Guid id, CancellationToken ct)
+    {
+        var payments = await _subscriptions.GetPayments(id, ct);
+        var logs = new List<SubscriptionDunningLogDto>();
+        foreach (var p in payments.Where(p => p.FailedAttempts > 0))
+            logs.AddRange(await _subscriptions.GetDunningLogs(p.Id, ct));
+        return Ok(logs);
+    }
+
+    // ── Revenue recognition ───────────────────────────────────────────────────
+
+    [HttpGet("{id:guid}/revenue")]
+    public async Task<IActionResult> GetRevenueEntries(Guid id, CancellationToken ct)
+        => Ok(await _subscriptions.GetRevenueEntries(id, ct));
+
+    [HttpPost("revenue/generate")]
+    [RequirePermission("Subscription.Manage")]
+    public async Task<IActionResult> GenerateRevenueEntries(CancellationToken ct)
+    {
+        await _subscriptions.GenerateRevenueEntries(_tenant.TenantId, ct);
+        return NoContent();
+    }
+
+    // ── Self-service portal (unauthenticated) ─────────────────────────────────
+
+    [HttpGet("portal/{token}")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetPortal(string token, CancellationToken ct)
+    {
+        var sub = await _subscriptions.GetSubscriptionByToken(token, ct);
+        if (sub is null) return NotFound();
+        return Ok(new
+        {
+            sub.Id, sub.CustomerName, sub.CustomerEmail, sub.PlanName,
+            sub.BillingCycle, sub.Price, sub.Status, sub.CurrentPeriodEnd,
+            sub.StartDate, sub.TrialEndsAt,
+        });
+    }
+
+    [HttpPost("portal/{token}/cancel")]
+    [AllowAnonymous]
+    public async Task<IActionResult> PortalCancel(string token, CancellationToken ct)
+    {
+        var sub = await _subscriptions.GetSubscriptionByToken(token, ct);
+        if (sub is null) return NotFound();
+        if (sub.Status == "Cancelled") return BadRequest(new { error = "Subscription is already cancelled." });
+        await _subscriptions.CancelSubscription(sub.Id, ct);
         return NoContent();
     }
 

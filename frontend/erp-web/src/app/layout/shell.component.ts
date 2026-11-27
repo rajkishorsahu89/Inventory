@@ -128,6 +128,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   actedNotifications = signal<Map<string, string>>(new Map());
   batchStatuses = signal<Record<string, string>>({});
   contractStatuses = signal<Record<string, string>>({});
+  transferStatuses = signal<Record<string, string>>({});
 
   constructor() {
     this.routerSub = this.router.events
@@ -176,7 +177,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     }
 
     this.inventoryAlerts.load();
-    this.contractApprovals.load();
+    if (this.userPermissions.hasPermission('Contract.View')) this.contractApprovals.load();
     this.crmFollowUp.load();
     this.activityTracker.start();
   }
@@ -244,6 +245,24 @@ export class ShellComponent implements OnInit, OnDestroy {
         this.contractStatuses.set(statuses);
       } catch { /* non-critical */ }
     }
+
+    // Check asset transfer statuses so stale Approve/Reject buttons are hidden
+    const transferPattern = /\/assets\/transfers\/([0-9a-f-]{36})\/approve/i;
+    const transferIds = new Set<string>();
+    for (const n of notifications) {
+      for (const a of n.actions ?? []) {
+        const m = (a.postUrl ?? '').match(transferPattern);
+        if (m) transferIds.add(m[1]);
+      }
+    }
+    if (transferIds.size > 0) {
+      try {
+        const statuses = await firstValueFrom(
+          this.http.get<Record<string, string>>(`${API_BASE_URL}/api/assets/transfers/statuses?ids=${[...transferIds].join(',')}`)
+        );
+        this.transferStatuses.set(statuses);
+      } catch { /* non-critical */ }
+    }
   }
 
   batchStatusForNotification(notification: AppNotification): string | null {
@@ -266,6 +285,16 @@ export class ShellComponent implements OnInit, OnDestroy {
       const m = (a.link ?? '').match(contractPattern);
       if (m) {
         const s = this.contractStatuses()[m[1].toLowerCase()] ?? this.contractStatuses()[m[1]];
+        if (s && s !== 'Pending') return s;
+      }
+    }
+
+    // Check asset transfer status (hides stale Approve/Reject buttons)
+    const transferPattern = /\/assets\/transfers\/([0-9a-f-]{36})\/approve/i;
+    for (const a of notification.actions ?? []) {
+      const m = (a.postUrl ?? '').match(transferPattern);
+      if (m) {
+        const s = this.transferStatuses()[m[1].toLowerCase()] ?? this.transferStatuses()[m[1]];
         if (s && s !== 'Pending') return s;
       }
     }

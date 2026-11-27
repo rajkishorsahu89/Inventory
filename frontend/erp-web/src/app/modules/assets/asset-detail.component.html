@@ -11,6 +11,10 @@
         <app-icon name="printer" [size]="3.5" />
         Print label
       </app-button>
+      <app-button variant="ghost" (click)="downloadLabelSvg()">
+        <app-icon name="tag" [size]="3.5" />
+        SVG label
+      </app-button>
       @if (a.status !== 'Disposed') {
         <app-button variant="ghost" (click)="openRevalueModal()">
           <app-icon name="refresh" [size]="3.5" />

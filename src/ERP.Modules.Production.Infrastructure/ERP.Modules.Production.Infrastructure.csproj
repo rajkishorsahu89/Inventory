@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ERP.Modules.Production.Application\ERP.Modules.Production.Application.csproj" />
     <ProjectReference Include="..\ERP.Modules.Inventory.Application\ERP.Modules.Inventory.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Quality.Application\ERP.Modules.Quality.Application.csproj" />
     <ProjectReference Include="..\ERP.Infrastructure\ERP.Infrastructure.csproj" />
   </ItemGroup>
 

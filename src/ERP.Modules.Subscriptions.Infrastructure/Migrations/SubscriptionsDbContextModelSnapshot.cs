@@ -56,6 +56,9 @@ namespace ERP.Modules.Subscriptions.Infrastructure.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
 
+                    b.Property<DateTime?>("PlanChangedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid>("PlanId")
                         .HasColumnType("uniqueidentifier");
 
@@ -64,8 +67,19 @@ namespace ERP.Modules.Subscriptions.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<Guid?>("PreviousPlanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PreviousPlanName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("SelfServiceToken")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
@@ -82,6 +96,11 @@ namespace ERP.Modules.Subscriptions.Infrastructure.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "SelfServiceToken")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Subscriptions_TenantId_SelfServiceToken")
+                        .HasFilter("[SelfServiceToken] IS NOT NULL");
 
                     b.ToTable("Subscriptions", "subscriptions");
                 });
@@ -121,6 +140,44 @@ namespace ERP.Modules.Subscriptions.Infrastructure.Migrations
                     b.ToTable("History", "subscriptions");
                 });
 
+            modelBuilder.Entity("ERP.Modules.Subscriptions.Infrastructure.Persistence.SubscriptionDunningLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AttemptedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("AttemptNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("GatewayProvider")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("PaymentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaymentId");
+
+                    b.ToTable("DunningLogs", "subscriptions");
+                });
+
             modelBuilder.Entity("ERP.Modules.Subscriptions.Infrastructure.Persistence.SubscriptionPayment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -138,9 +195,27 @@ namespace ERP.Modules.Subscriptions.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DunningStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<string>("GatewayPaymentId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("GatewayProvider")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Method")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("NextRetryAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
@@ -165,6 +240,58 @@ namespace ERP.Modules.Subscriptions.Infrastructure.Migrations
                     b.HasIndex("SubscriptionId");
 
                     b.ToTable("Payments", "subscriptions");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Subscriptions.Infrastructure.Persistence.SubscriptionRevenueEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("DeferredAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("PeriodEnd")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("PeriodStart")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PostedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("RecognizedAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("RecognizedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SubscriptionId");
+
+                    b.HasIndex("TenantId", "SubscriptionId", "PeriodStart")
+                        .IsUnique()
+                        .HasDatabaseName("IX_RevenueEntries_TenantId_SubscriptionId_PeriodStart");
+
+                    b.ToTable("RevenueEntries", "subscriptions");
                 });
 
             modelBuilder.Entity("ERP.Modules.Subscriptions.Infrastructure.Persistence.SubscriptionPlan", b =>

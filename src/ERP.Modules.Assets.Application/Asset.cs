@@ -193,6 +193,142 @@ public class AssetAssignmentHistory : Entity
     public void Close(DateTime returnedAt) => ReturnedAt = returnedAt;
 }
 
+public class AssetAudit : Entity
+{
+    public string Title { get; private set; } = null!;
+    public string? Description { get; private set; }
+    public DateTime AuditDate { get; private set; }
+    public string Status { get; private set; } = "Draft"; // Draft / InProgress / Completed
+    public string InitiatedBy { get; private set; } = null!;
+    public DateTime? CompletedAt { get; private set; }
+    public DateTime CreatedAt { get; private set; }
+
+    private AssetAudit() { }
+
+    public static AssetAudit Create(Guid tenantId, string title, string? description, DateTime auditDate, string initiatedBy)
+        => new()
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            Title = title.Trim(),
+            Description = description?.Trim(),
+            AuditDate = auditDate,
+            Status = "Draft",
+            InitiatedBy = initiatedBy,
+            CreatedAt = DateTime.UtcNow,
+        };
+
+    public void Start() => Status = "InProgress";
+    public void Complete() { Status = "Completed"; CompletedAt = DateTime.UtcNow; }
+}
+
+public class AssetAuditItem : Entity
+{
+    public Guid AuditId { get; private set; }
+    public Guid AssetId { get; private set; }
+    public string AssetCode { get; private set; } = null!;
+    public string AssetName { get; private set; } = null!;
+    public string Status { get; private set; } = "Pending"; // Pending / Verified / NotFound / Damaged
+    public string? VerifiedBy { get; private set; }
+    public DateTime? VerifiedAt { get; private set; }
+    public string? Condition { get; private set; }
+    public string? Notes { get; private set; }
+
+    private AssetAuditItem() { }
+
+    public static AssetAuditItem Create(Guid tenantId, Guid auditId, Guid assetId, string assetCode, string assetName)
+        => new()
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            AuditId = auditId,
+            AssetId = assetId,
+            AssetCode = assetCode,
+            AssetName = assetName,
+            Status = "Pending",
+        };
+
+    public void Verify(string status, string? verifiedBy, string? condition, string? notes)
+    {
+        Status = status;
+        VerifiedBy = verifiedBy?.Trim();
+        Condition = condition?.Trim();
+        Notes = notes?.Trim();
+        VerifiedAt = DateTime.UtcNow;
+    }
+}
+
+public class AssetTransferRequest : Entity
+{
+    public Guid AssetId { get; private set; }
+    public string AssetCode { get; private set; } = null!;
+    public string AssetName { get; private set; } = null!;
+    public string RequestedBy { get; private set; } = null!;
+    public DateTime RequestedAt { get; private set; }
+    public string? FromLocation { get; private set; }
+    public string ToLocation { get; private set; } = null!;
+    public string? Reason { get; private set; }
+    public string Status { get; private set; } = "Pending"; // Pending / Approved / Rejected / Completed
+    public string? ApprovedBy { get; private set; }
+    public DateTime? ApprovedAt { get; private set; }
+    public DateTime? CompletedAt { get; private set; }
+    public string? RejectedReason { get; private set; }
+
+    private AssetTransferRequest() { }
+
+    public static AssetTransferRequest Create(Guid tenantId, Guid assetId, string assetCode, string assetName,
+        string requestedBy, string? fromLocation, string toLocation, string? reason)
+        => new()
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            AssetId = assetId,
+            AssetCode = assetCode,
+            AssetName = assetName,
+            RequestedBy = requestedBy,
+            RequestedAt = DateTime.UtcNow,
+            FromLocation = fromLocation?.Trim(),
+            ToLocation = toLocation.Trim(),
+            Reason = reason?.Trim(),
+            Status = "Pending",
+        };
+
+    public void Approve(string approvedBy) { Status = "Approved"; ApprovedBy = approvedBy; ApprovedAt = DateTime.UtcNow; }
+    public void Reject(string reason) { Status = "Rejected"; RejectedReason = reason?.Trim(); }
+    public void Complete() { Status = "Completed"; CompletedAt = DateTime.UtcNow; }
+}
+
+public class AssetTransferApprovalPolicy : Entity
+{
+    public bool IsEnabled { get; private set; }
+    public decimal? RequireAboveValue { get; private set; }
+    public List<AssetTransferApprovalChainStep> Steps { get; private set; } = new();
+
+    private AssetTransferApprovalPolicy() { }
+
+    public static AssetTransferApprovalPolicy Create(Guid tenantId, bool isEnabled, decimal? requireAboveValue)
+        => new() { Id = tenantId, TenantId = tenantId, IsEnabled = isEnabled, RequireAboveValue = requireAboveValue };
+
+    public void Update(bool isEnabled, decimal? requireAboveValue)
+    {
+        IsEnabled = isEnabled;
+        RequireAboveValue = requireAboveValue;
+    }
+}
+
+public class AssetTransferApprovalChainStep : Entity
+{
+    public Guid PolicyId { get; private set; }
+    public int Order { get; private set; }
+    public string ApproverName { get; private set; } = "";
+    public string ApproverEmail { get; private set; } = "";
+
+    private AssetTransferApprovalChainStep() { }
+
+    public static AssetTransferApprovalChainStep Create(Guid tenantId, Guid policyId, int order, string name, string email)
+        => new() { Id = Guid.NewGuid(), TenantId = tenantId, PolicyId = policyId, Order = order, ApproverName = name, ApproverEmail = email };
+}
+
 public class AssetDepreciation : Entity
 {
     public Guid AssetId { get; private set; }

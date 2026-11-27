@@ -21,6 +21,114 @@
       }
     </app-page-header>
 
+    <!-- SLA badges -->
+    @let sla = slaStatus(wo);
+    @if (sla.responseOk !== null || sla.resolutionOk !== null) {
+      <div class="flex flex-wrap gap-2">
+        @if (sla.responseOk !== null) {
+          <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold"
+            [class.bg-success/10]="sla.responseOk"
+            [class.text-success]="sla.responseOk"
+            [class.bg-danger/10]="!sla.responseOk"
+            [class.text-danger]="!sla.responseOk">
+            <app-icon [name]="sla.responseOk ? 'check-circle' : 'alert-circle'" [size]="3.5" />
+            Response SLA: {{ sla.responseOk ? 'Met' : 'Breached' }}
+          </span>
+        }
+        @if (sla.resolutionOk !== null) {
+          <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold"
+            [class.bg-success/10]="sla.resolutionOk"
+            [class.text-success]="sla.resolutionOk"
+            [class.bg-danger/10]="!sla.resolutionOk"
+            [class.text-danger]="!sla.resolutionOk"
+            [class.bg-warning-bg]="sla.resolutionOk && sla.resolutionHrsLeft !== null && sla.resolutionHrsLeft < 4"
+            [class.text-warning]="sla.resolutionOk && sla.resolutionHrsLeft !== null && sla.resolutionHrsLeft < 4">
+            <app-icon [name]="sla.resolutionOk ? 'clock' : 'alert-circle'" [size]="3.5" />
+            Resolution SLA:
+            @if (!sla.resolutionOk) { Breached }
+            @else if (sla.resolutionHrsLeft !== null) { {{ sla.resolutionHrsLeft }}h left }
+            @else { Met }
+          </span>
+        }
+      </div>
+    }
+
+    <!-- Tab nav -->
+    <div class="inline-flex rounded-[5px] border border-border bg-surface-hover p-1">
+      <button type="button"
+        (click)="activeTab.set('details')"
+        [class]="activeTab() === 'details'
+          ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+          : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'">
+        Details
+      </button>
+      <button type="button"
+        (click)="activeTab.set('parts')"
+        [class]="activeTab() === 'parts'
+          ? 'rounded-[3px] bg-primary px-3 py-1.5 text-[11px] font-medium text-white transition-colors'
+          : 'rounded-[3px] px-3 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:bg-surface-hover'">
+        Parts ({{ partLines().length }})
+      </button>
+    </div>
+
+    @if (activeTab() === 'parts') {
+      <!-- Parts tab -->
+      <app-card>
+        <div class="flex items-center justify-between px-5 py-4 border-b border-border">
+          <p class="text-[13px] font-semibold text-fg">Spare Parts Required</p>
+          <app-button size="sm" (click)="openAddPart()">
+            <app-icon name="plus" [size]="3.5" /> Add Part
+          </app-button>
+        </div>
+        @if (partsLoading()) {
+          <div class="p-5"><app-skeleton [rows]="2" /></div>
+        } @else if (partLines().length === 0) {
+          <div class="p-8 text-center text-[13px] text-fg-muted">No parts added yet.</div>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-[13px]">
+              <thead class="bg-surface-hover">
+                <tr>
+                  <th class="px-4 py-2 text-left text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Part</th>
+                  <th class="px-4 py-2 text-left text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Required</th>
+                  <th class="px-4 py-2 text-left text-[11px] font-semibold uppercase tracking-[.6px] text-fg-muted">Issued</th>
+                  <th class="px-4 py-2"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (line of partLines(); track line.id) {
+                  <tr class="hover:bg-surface-hover/50">
+                    <td class="px-4 py-2 font-medium text-fg">{{ line.productName }}</td>
+                    <td class="px-4 py-2 text-fg-muted">{{ line.qtyRequired }} {{ line.unit }}</td>
+                    <td class="px-4 py-2">
+                      @if (line.issuedAt) {
+                        <span class="text-success font-medium">{{ line.qtyIssued }} {{ line.unit }}</span>
+                      } @else {
+                        <span class="text-fg-subtle">—</span>
+                      }
+                    </td>
+                    <td class="px-4 py-2">
+                      <div class="flex gap-1 justify-end">
+                        @if (!line.issuedAt && line.productId) {
+                          <app-button size="sm" [loading]="partsActing()" (click)="issuePart(line.id)">Issue</app-button>
+                        }
+                        @if (!line.issuedAt) {
+                          <app-button size="sm" variant="danger" [loading]="partsActing()" (click)="removePart(line.id)">
+                            <app-icon name="trash" [size]="3.5" />
+                          </app-button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </app-card>
+    }
+
+    @if (activeTab() === 'details') {
     <!-- Details card -->
     <app-card>
       <div class="divide-y divide-border">
@@ -172,9 +280,39 @@
 
       </div>
     </app-card>
+    } <!-- end @if activeTab details -->
 
   }
 </div>
+
+<!-- Add Part Modal -->
+@if (showAddPartModal()) {
+  <app-modal title="Add Part Requirement" (close)="showAddPartModal.set(false)">
+    <div class="space-y-4">
+      <div>
+        <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Part Name *</label>
+        <input [(ngModel)]="addPartForm.productName" placeholder="e.g. Oil filter, Bearing #6204"
+          class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Qty Required</label>
+          <input type="number" min="0.01" step="0.01" [(ngModel)]="addPartForm.qtyRequired"
+            class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        </div>
+        <div>
+          <label class="mb-1 block text-[11px] font-semibold uppercase tracking-[.7px] text-fg-muted">Unit</label>
+          <input [(ngModel)]="addPartForm.unit" placeholder="pcs"
+            class="w-full rounded-[5px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        </div>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 pt-4">
+      <app-button variant="secondary" (click)="showAddPartModal.set(false)">Cancel</app-button>
+      <app-button [loading]="partsActing()" (click)="saveAddPart()">Add Part</app-button>
+    </div>
+  </app-modal>
+}
 
 <!-- Start Work Confirmation Modal -->
 @if (showStartModal()) {

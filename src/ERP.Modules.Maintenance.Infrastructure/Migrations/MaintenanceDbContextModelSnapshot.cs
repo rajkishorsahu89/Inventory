@@ -25,127 +25,83 @@ namespace ERP.Modules.Maintenance.Infrastructure.Migrations
 
             modelBuilder.Entity("ERP.Modules.Maintenance.Infrastructure.Persistence.MaintenanceSchedule", b =>
                 {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("AssetId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("AssetName")
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
-                    b.Property<string>("AssignedTo")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Frequency")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<string>("Instructions")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("LastCompletedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("NextDueDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("PendingPoId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid?>("AssetId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("AssetName").HasMaxLength(300).HasColumnType("nvarchar(300)");
+                    b.Property<string>("AssignedTo").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<decimal?>("CurrentMeterReading").HasColumnType("decimal(18,4)");
+                    b.Property<string>("Frequency").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<string>("Instructions").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<bool>("IsActive").HasColumnType("bit");
+                    b.Property<DateTime?>("LastCompletedAt").HasColumnType("datetime2");
+                    b.Property<DateTime?>("LastMeterReadingAt").HasColumnType("datetime2");
+                    b.Property<decimal?>("MeterThreshold").HasColumnType("decimal(18,4)");
+                    b.Property<string>("MeterUnit").HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<DateTime>("NextDueDate").HasColumnType("datetime2");
+                    b.Property<Guid?>("PendingPoId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("ScheduleType").IsRequired().HasMaxLength(20).HasDefaultValue("Time").HasColumnType("nvarchar(20)");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Title").IsRequired().HasMaxLength(300).HasColumnType("nvarchar(300)");
                     b.HasKey("Id");
-
                     b.ToTable("Schedules", "maintenance");
                 });
 
             modelBuilder.Entity("ERP.Modules.Maintenance.Infrastructure.Persistence.MaintenanceWorkOrder", b =>
                 {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<decimal?>("ActualCost")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<Guid?>("AssetId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("AssetName")
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
-                    b.Property<string>("AssignedTo")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<DateTime?>("CompletedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
-                    b.Property<DateTime>("DueDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<decimal>("EstimatedCost")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("Notes")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
-                    b.Property<string>("Priority")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<Guid?>("ScheduleId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
-
-                    b.Property<string>("WorkOrderNumber")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<decimal?>("ActualCost").HasColumnType("decimal(18,2)");
+                    b.Property<Guid?>("AssetId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("AssetName").HasMaxLength(300).HasColumnType("nvarchar(300)");
+                    b.Property<string>("AssignedTo").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime?>("CompletedAt").HasColumnType("datetime2");
+                    b.Property<DateTime>("CreatedAt").HasColumnType("datetime2");
+                    b.Property<string>("Description").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<DateTime>("DueDate").HasColumnType("datetime2");
+                    b.Property<decimal>("EstimatedCost").HasColumnType("decimal(18,2)");
+                    b.Property<string>("Notes").HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<DateTime>("OpenedAt").HasColumnType("datetime2");
+                    b.Property<string>("Priority").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<bool>("ResolutionBreached").HasColumnType("bit");
+                    b.Property<DateTime?>("RespondedAt").HasColumnType("datetime2");
+                    b.Property<bool>("ResponseBreached").HasColumnType("bit");
+                    b.Property<Guid?>("ScheduleId").HasColumnType("uniqueidentifier");
+                    b.Property<int?>("SlaResolutionHours").HasColumnType("int");
+                    b.Property<int?>("SlaResponseHours").HasColumnType("int");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Title").IsRequired().HasMaxLength(300).HasColumnType("nvarchar(300)");
+                    b.Property<string>("WorkOrderNumber").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
                     b.HasKey("Id");
-
                     b.ToTable("WorkOrders", "maintenance");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Maintenance.Infrastructure.Persistence.MaintenanceScheduleMeterLog", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<string>("ReadingBy").HasMaxLength(200).HasColumnType("nvarchar(200)");
+                    b.Property<DateTime>("ReadingDate").HasColumnType("datetime2");
+                    b.Property<decimal>("ReadingValue").HasColumnType("decimal(18,4)");
+                    b.Property<Guid>("ScheduleId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid?>("TriggeredWorkOrderId").HasColumnType("uniqueidentifier");
+                    b.HasKey("Id");
+                    b.ToTable("ScheduleMeterLogs", "maintenance");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Maintenance.Infrastructure.Persistence.MaintenancePartLine", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<DateTime?>("IssuedAt").HasColumnType("datetime2");
+                    b.Property<Guid?>("ProductId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("ProductName").IsRequired().HasMaxLength(300).HasColumnType("nvarchar(300)");
+                    b.Property<decimal>("QtyIssued").HasColumnType("decimal(18,4)");
+                    b.Property<decimal>("QtyRequired").HasColumnType("decimal(18,4)");
+                    b.Property<Guid>("TenantId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Unit").IsRequired().HasMaxLength(50).HasColumnType("nvarchar(50)");
+                    b.Property<Guid>("WorkOrderId").HasColumnType("uniqueidentifier");
+                    b.HasKey("Id");
+                    b.ToTable("WorkOrderPartLines", "maintenance");
                 });
 #pragma warning restore 612, 618
         }

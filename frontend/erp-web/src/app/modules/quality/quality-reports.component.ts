@@ -8,7 +8,7 @@ import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
-import { QualityInspection, QualityService } from './quality.service';
+import { QualityInspection, QualityMetrics, QualityService } from './quality.service';
 
 @Component({
   selector: 'app-quality-reports',
@@ -21,6 +21,7 @@ export class QualityReportsComponent implements OnInit {
   protected readonly aiFeature = inject(AiFeatureService);
 
   inspections = signal<QualityInspection[]>([]);
+  metrics = signal<QualityMetrics | null>(null);
   loading = signal(true);
   activeTab = signal<'overview' | 'inspector' | 'product' | 'trend'>('overview');
   showAiPanel = signal(false);
@@ -117,6 +118,13 @@ export class QualityReportsComponent implements OnInit {
 
   async ngOnInit() {
     this.loading.set(true);
-    try { this.inspections.set(await this.service.getInspections()); } finally { this.loading.set(false); }
+    try {
+      const [inspections, metrics] = await Promise.all([
+        this.service.getInspections(),
+        this.service.getMetrics(),
+      ]);
+      this.inspections.set(inspections);
+      this.metrics.set(metrics);
+    } finally { this.loading.set(false); }
   }
 }

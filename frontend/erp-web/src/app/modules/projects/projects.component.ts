@@ -70,6 +70,8 @@ export class ProjectsComponent implements OnInit {
     endDate: null,
     budget: null,
     ownerId: null,
+    contractId: null,
+    salesOrderId: null,
   };
   addError = signal('');
 
@@ -86,6 +88,8 @@ export class ProjectsComponent implements OnInit {
     endDate: null,
     budget: null,
     ownerId: null,
+    contractId: null,
+    salesOrderId: null,
   };
   editError = signal('');
   editSaving = signal(false);
@@ -266,6 +270,8 @@ export class ProjectsComponent implements OnInit {
       endDate: null,
       budget: null,
       ownerId: null,
+      contractId: null,
+      salesOrderId: null,
     };
     this.addError.set('');
     this.showAddModal.set(true);
@@ -281,6 +287,8 @@ export class ProjectsComponent implements OnInit {
       endDate: project.endDate,
       budget: project.budget,
       ownerId: project.ownerId,
+      contractId: project.contractId,
+      salesOrderId: project.salesOrderId,
     };
     this.editError.set('');
     this.showEditModal.set(true);

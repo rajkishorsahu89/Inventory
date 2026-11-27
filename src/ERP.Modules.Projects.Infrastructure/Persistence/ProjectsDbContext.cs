@@ -1,5 +1,6 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Projects.Application;
+using ERP.Modules.Projects.Domain.Expenses;
 using ERP.Modules.Projects.Domain.Milestones;
 using ERP.Modules.Projects.Domain.Notes;
 using ERP.Modules.Projects.Domain.Projects;
@@ -25,6 +26,8 @@ public class ProjectsDbContext : DbContext
     public DbSet<ProjectNote> Notes => Set<ProjectNote>();
     public DbSet<TaskComment> TaskComments => Set<TaskComment>();
     public DbSet<TimeEntry> TimeEntries => Set<TimeEntry>();
+    public DbSet<ProjectExpense> Expenses => Set<ProjectExpense>();
+    public DbSet<TaskAttachment> TaskAttachments => Set<TaskAttachment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -37,6 +40,8 @@ public class ProjectsDbContext : DbContext
         modelBuilder.Entity<Milestone>().HasQueryFilter(m => m.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<ProjectNote>().HasQueryFilter(n => n.TenantId == _tenantContext.TenantId);
         modelBuilder.Entity<TaskComment>().HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<ProjectExpense>().HasQueryFilter(e => e.TenantId == _tenantContext.TenantId);
+        modelBuilder.Entity<TaskAttachment>().HasQueryFilter(a => a.TenantId == _tenantContext.TenantId);
 
         modelBuilder.Entity<TimeEntry>(e =>
         {

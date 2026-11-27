@@ -69,7 +69,7 @@ export class ProjectBoardComponent implements OnInit {
 
   // Edit task modal state
   editingTask = signal<ProjectTask | null>(null);
-  editTaskForm: UpdateTaskRequest = { title: '', description: '', priority: 'Medium', assigneeId: null, dueDate: null };
+  editTaskForm: UpdateTaskRequest = { title: '', description: '', priority: 'Medium', assigneeId: null, dueDate: null, dependsOnTaskId: null };
   editTaskSaving = signal(false);
   editTaskError = signal('');
   editTaskStatus = signal<TaskStatus>('ToDo');
@@ -176,6 +176,7 @@ export class ProjectBoardComponent implements OnInit {
       priority: task.priority,
       assigneeId: task.assigneeId,
       dueDate: task.dueDate,
+      dependsOnTaskId: task.dependsOnTaskId,
     };
     this.editTaskError.set('');
     this.taskDetailTab.set('details');
