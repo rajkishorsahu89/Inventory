@@ -1,4 +1,5 @@
 using ERP.Modules.Purchasing.Application;
+using ERP.Modules.Quality.Application;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Modules.Purchasing.Infrastructure.Persistence;
@@ -7,6 +8,7 @@ public class PurchasingService : IPurchasingService
 {
     private readonly PurchasingDbContext _db;
     private readonly ISupplierInvoiceAttachmentStorage _attachmentStorage;
+    private readonly IQualityService _quality;
 
     private static readonly HashSet<string> AllowedExtensions =
         new(StringComparer.OrdinalIgnoreCase) { ".pdf", ".jpg", ".jpeg", ".png", ".webp" };
@@ -20,10 +22,11 @@ public class PurchasingService : IPurchasingService
         { ".webp", "image/webp" },
     };
 
-    public PurchasingService(PurchasingDbContext db, ISupplierInvoiceAttachmentStorage attachmentStorage)
+    public PurchasingService(PurchasingDbContext db, ISupplierInvoiceAttachmentStorage attachmentStorage, IQualityService quality)
     {
         _db = db;
         _attachmentStorage = attachmentStorage;
+        _quality = quality;
     }
 
     public async Task<IReadOnlyList<SupplierDto>> GetSuppliers(CancellationToken ct)
@@ -327,6 +330,15 @@ public class PurchasingService : IPurchasingService
         }
 
         await _db.SaveChangesAsync(ct);
+
+        // Auto-trigger quality inspection on GRN confirm
+        try
+        {
+            var lines = grn.Lines.Select(l => new CreateQualityLineRequest(l.ProductId, l.ProductName, (int)l.ReceivedQty)).ToList();
+            await _quality.CreateInspection(grn.TenantId, new CreateInspectionRequest(
+                "GRN", grn.Id, grn.SupplierName, $"Auto-generated from GRN {grn.GrnNumber}", lines), ct);
+        }
+        catch { /* quality trigger must never block receiving */ }
     }
 
     public async Task<ThreeWayMatchDto?> GetThreeWayMatch(Guid poId, CancellationToken ct)

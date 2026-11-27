@@ -4,7 +4,9 @@ namespace ERP.Modules.Workflows.Application;
 
 public record WorkflowStepDto(
     Guid Id, int StepOrder, string StepName,
-    string ApproverType, string ApproverId, int DaysToRespond);
+    string ApproverType, string ApproverId, int DaysToRespond,
+    bool IsParallel = false, string? EscalateTo = null,
+    string? StepCondition = null, decimal? StepConditionValue = null);
 
 public record WorkflowDefinitionDto(
     Guid Id, string Name, string EntityType,
@@ -34,7 +36,17 @@ public record WorkflowInstanceDto(
 
 public record WorkflowStepRequest(
     int StepOrder, string StepName,
-    string ApproverType, string ApproverId, int DaysToRespond);
+    string ApproverType, string ApproverId, int DaysToRespond,
+    bool IsParallel = false, string? EscalateTo = null,
+    string? StepCondition = null, decimal? StepConditionValue = null);
+
+public record WorkflowDelegationDto(
+    Guid Id, string DelegatorEmail, string DelegateEmail,
+    DateTime FromDate, DateTime ToDate, bool IsActive, string? Reason, DateTime CreatedAt);
+
+public record CreateDelegationRequest(
+    string DelegatorEmail, string DelegateEmail,
+    DateTime FromDate, DateTime ToDate, string? Reason);
 
 public record CreateWorkflowDefinitionRequest(
     string Name, string EntityType,
@@ -76,4 +88,13 @@ public interface IWorkflowsService
     Task<IReadOnlyList<string>> GetPendingEntityIds(string entityType, Guid tenantId, CancellationToken ct);
     Task<IReadOnlyList<WorkflowInstanceDto>> GetInstancesForDefinition(Guid definitionId, CancellationToken ct);
     Task<WorkflowDashboardDto> GetDashboard(CancellationToken ct);
+
+    // Delegation
+    Task<IReadOnlyList<WorkflowDelegationDto>> GetDelegations(Guid tenantId, CancellationToken ct);
+    Task<Guid> CreateDelegation(Guid tenantId, CreateDelegationRequest request, CancellationToken ct);
+    Task DeleteDelegation(Guid id, CancellationToken ct);
+    Task<IReadOnlyList<string>> GetActiveDelegators(Guid tenantId, string delegateEmail, CancellationToken ct);
+
+    // Escalation
+    Task<IReadOnlyList<WorkflowInstanceDto>> GetOverdueInstances(CancellationToken ct);
 }

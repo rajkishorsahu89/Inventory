@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ERP.Modules.Purchasing.Application\ERP.Modules.Purchasing.Application.csproj" />
+    <ProjectReference Include="..\ERP.Modules.Quality.Application\ERP.Modules.Quality.Application.csproj" />
     <ProjectReference Include="..\ERP.Infrastructure\ERP.Infrastructure.csproj" />
   </ItemGroup>
 
