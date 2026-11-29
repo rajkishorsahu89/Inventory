@@ -10,7 +10,7 @@ import { SelectComponent, SelectOption } from '../../shared/components/select.co
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
 import { SupplierAuthService } from './supplier-auth.service';
-import { SupplierPortalService, SupplierMe, SupplierPo, SupplierInvoice } from './supplier-portal.service';
+import { SupplierPortalService, SupplierMe, SupplierPo, SupplierInvoice, SupplierDocument, SupplierRfq } from './supplier-portal.service';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
 import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 
@@ -29,8 +29,10 @@ export class SupplierPortalComponent implements OnInit {
   me = signal<SupplierMe | null>(null);
   pos = signal<SupplierPo[]>([]);
   invoices = signal<SupplierInvoice[]>([]);
+  documents = signal<SupplierDocument[]>([]);
+  rfqs = signal<SupplierRfq[]>([]);
   loading = signal(true);
-  activeTab = signal<'orders' | 'invoices'>('orders');
+  activeTab = signal<'orders' | 'invoices' | 'delivery' | 'documents' | 'rfqs'>('orders');
   expandedPoId = signal<string | null>(null);
 
   showInvoiceForm = signal(false);
@@ -47,16 +49,52 @@ export class SupplierPortalComponent implements OnInit {
   totalOutstanding = computed(() => this.invoices().reduce((s, i) => s + i.outstanding, 0));
   totalPosValue = computed(() => this.pos().reduce((s, po) => s + po.totalAmount, 0));
 
+  // PO acknowledge
+  acknowledgingPoId = signal<string | null>(null);
+  acknowledgeNote = '';
+
+  // Delivery notification
+  deliveryPoId = signal<string | null>(null);
+  deliveryForm: { deliveredDate: string; notes: string; lines: { poLineId: string; productName: string; deliveredQty: number }[] } = { deliveredDate: '', notes: '', lines: [] };
+  deliverySaving = signal(false);
+  deliverySuccess = signal('');
+  deliveryError = signal('');
+
+  // Document upload
+  docForm = { documentType: 'QualityCertificate', description: '', poId: '' };
+  docFile: File | null = null;
+  docSaving = signal(false);
+  docSuccess = signal(false);
+  docError = signal('');
+  readonly docTypeOptions = [
+    { value: 'QualityCertificate', label: 'Quality Certificate' },
+    { value: 'TestReport', label: 'Test Report' },
+    { value: 'PackingList', label: 'Packing List' },
+    { value: 'Other', label: 'Other' },
+  ];
+
+  // RFQ response
+  respondingRfqId = signal<string | null>(null);
+  rfqResponseNotes = '';
+  rfqLinePrices: Record<string, number> = {};
+  rfqSaving = signal(false);
+  rfqSuccess = signal('');
+  rfqError = signal('');
+
   async ngOnInit(): Promise<void> {
     try {
-      const [me, pos, invoices] = await Promise.all([
+      const [me, pos, invoices, documents, rfqs] = await Promise.all([
         this.service.getMe(),
         this.service.getPurchaseOrders(),
         this.service.getInvoices(),
+        this.service.getDocuments(),
+        this.service.getRfqs(),
       ]);
       this.me.set(me);
       this.pos.set(pos);
       this.invoices.set(invoices);
+      this.documents.set(documents);
+      this.rfqs.set(rfqs);
     } catch {
       // Token may be expired — redirect to login
       this.auth.logout();
@@ -109,6 +147,127 @@ export class SupplierPortalComponent implements OnInit {
     } finally {
       this.invoiceSaving.set(false);
     }
+  }
+
+  async acknowledgePo(poId: string): Promise<void> {
+    this.acknowledgingPoId.set(poId);
+    try {
+      await this.service.acknowledgePo(poId, this.acknowledgeNote || null);
+      const pos = await this.service.getPurchaseOrders();
+      this.pos.set(pos);
+      this.acknowledgeNote = '';
+    } finally {
+      this.acknowledgingPoId.set(null);
+    }
+  }
+
+  startDelivery(po: SupplierPo): void {
+    this.deliveryPoId.set(po.id);
+    this.deliveryForm = {
+      deliveredDate: new Date().toISOString().slice(0, 10),
+      notes: '',
+      lines: po.lines.map(l => ({ poLineId: l.id, productName: l.productName, deliveredQty: l.orderedQty - l.receivedQty })),
+    };
+    this.deliverySuccess.set('');
+    this.deliveryError.set('');
+  }
+
+  cancelDelivery(): void {
+    this.deliveryPoId.set(null);
+  }
+
+  async submitDelivery(): Promise<void> {
+    const poId = this.deliveryPoId();
+    if (!poId) return;
+    this.deliverySaving.set(true);
+    this.deliveryError.set('');
+    try {
+      const result = await this.service.submitDeliveryNotification(poId, {
+        deliveredDate: this.deliveryForm.deliveredDate || null,
+        notes: this.deliveryForm.notes || null,
+        lines: this.deliveryForm.lines.filter(l => l.deliveredQty > 0),
+      });
+      this.deliverySuccess.set(`Delivery notification ${result.grnNumber} submitted.`);
+      this.deliveryPoId.set(null);
+      const pos = await this.service.getPurchaseOrders();
+      this.pos.set(pos);
+    } catch {
+      this.deliveryError.set('Could not submit delivery notification. Please try again.');
+    } finally {
+      this.deliverySaving.set(false);
+    }
+  }
+
+  onDocFileChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.docFile = input.files?.[0] ?? null;
+  }
+
+  async uploadDocument(): Promise<void> {
+    if (!this.docFile) { this.docError.set('Please select a file.'); return; }
+    this.docSaving.set(true);
+    this.docError.set('');
+    try {
+      const fd = new FormData();
+      fd.append('documentType', this.docForm.documentType);
+      fd.append('description', this.docForm.description);
+      if (this.docForm.poId) fd.append('poId', this.docForm.poId);
+      fd.append('file', this.docFile);
+      const doc = await this.service.uploadDocument(fd);
+      this.documents.update(d => [doc, ...d]);
+      this.docSuccess.set(true);
+      this.docForm = { documentType: 'QualityCertificate', description: '', poId: '' };
+      this.docFile = null;
+    } catch {
+      this.docError.set('Upload failed. Please try again.');
+    } finally {
+      this.docSaving.set(false);
+    }
+  }
+
+  startRfqResponse(rfq: SupplierRfq): void {
+    this.respondingRfqId.set(rfq.id);
+    this.rfqResponseNotes = '';
+    this.rfqLinePrices = {};
+    rfq.lines.forEach(l => { this.rfqLinePrices[l.id] = l.unitPrice ?? 0; });
+    this.rfqSuccess.set('');
+    this.rfqError.set('');
+  }
+
+  cancelRfqResponse(): void {
+    this.respondingRfqId.set(null);
+  }
+
+  async submitRfqResponse(): Promise<void> {
+    const rfqId = this.respondingRfqId();
+    if (!rfqId) return;
+    this.rfqSaving.set(true);
+    this.rfqError.set('');
+    try {
+      await this.service.respondToRfq(rfqId, {
+        notes: this.rfqResponseNotes || null,
+        lines: Object.entries(this.rfqLinePrices).map(([lineId, quotedPrice]) => ({ lineId, quotedPrice })),
+      });
+      this.rfqSuccess.set('Quote submitted successfully.');
+      this.respondingRfqId.set(null);
+      const rfqs = await this.service.getRfqs();
+      this.rfqs.set(rfqs);
+    } catch {
+      this.rfqError.set('Could not submit quote. Please try again.');
+    } finally {
+      this.rfqSaving.set(false);
+    }
+  }
+
+  rfqTone(status: string): BadgeTone {
+    if (status === 'Received') return 'success';
+    if (status === 'Sent') return 'primary';
+    if (status === 'Cancelled') return 'neutral';
+    return 'warning';
+  }
+
+  docTypLabel(type: string): string {
+    return this.docTypeOptions.find(o => o.value === type)?.label ?? type;
   }
 
   signOut(): void {

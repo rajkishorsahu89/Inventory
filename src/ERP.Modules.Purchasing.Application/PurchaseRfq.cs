@@ -11,6 +11,7 @@ public class PurchaseRfq : Entity
     public DateTime? ExpiryDate { get; private set; }
     public string Status { get; private set; } = "Draft"; // Draft / Sent / Received / Converted / Cancelled
     public string? Notes { get; private set; }
+    public string? ResponseNotes { get; private set; }
     public List<PurchaseRfqLine> Lines { get; private set; } = [];
 
     private PurchaseRfq() { }
@@ -31,6 +32,15 @@ public class PurchaseRfq : Entity
     public void MarkReceived() => Status = "Received";
     public void MarkConverted() => Status = "Converted";
     public void Cancel() => Status = "Cancelled";
+
+    public void SubmitResponse(string? notes)
+    {
+        ResponseNotes = notes?.Trim();
+        Status = "Received";
+    }
+
+    public void RespondToLine(Guid lineId, decimal quotedPrice)
+        => Lines.FirstOrDefault(l => l.Id == lineId)?.SetQuote(quotedPrice);
 }
 
 public class PurchaseRfqLine : Entity
@@ -45,4 +55,6 @@ public class PurchaseRfqLine : Entity
 
     public static PurchaseRfqLine Create(Guid tenantId, Guid rfqId, Guid productId, string productName, int qty, decimal? unitPrice)
         => new() { Id = Guid.NewGuid(), TenantId = tenantId, RfqId = rfqId, ProductId = productId, ProductName = productName, Qty = qty, UnitPrice = unitPrice };
+
+    public void SetQuote(decimal price) => UnitPrice = price;
 }

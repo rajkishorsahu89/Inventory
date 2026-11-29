@@ -30,23 +30,23 @@
       </div>
 
       <!-- Tabs -->
-      <div class="flex gap-1 mb-4 bg-surface border border-border rounded-[5px] p-1 w-fit">
-        <button
-          class="rounded-[3px] px-4 py-1.5 text-[11px] font-medium transition-colors"
-          [class.bg-primary]="activeTab() === 'orders'"
-          [class.text-white]="activeTab() === 'orders'"
-          [class.text-fg-muted]="activeTab() !== 'orders'"
-          (click)="activeTab.set('orders')">
-          Purchase Orders
-        </button>
-        <button
-          class="rounded-[3px] px-4 py-1.5 text-[11px] font-medium transition-colors"
-          [class.bg-primary]="activeTab() === 'invoices'"
-          [class.text-white]="activeTab() === 'invoices'"
-          [class.text-fg-muted]="activeTab() !== 'invoices'"
-          (click)="activeTab.set('invoices')">
-          Invoices
-        </button>
+      <div class="flex flex-wrap gap-1 mb-4 bg-surface border border-border rounded-[5px] p-1 w-fit">
+        @for (tab of [
+          {id:'orders', label:'Purchase Orders'},
+          {id:'invoices', label:'Invoices'},
+          {id:'delivery', label:'Delivery'},
+          {id:'documents', label:'Documents'},
+          {id:'rfqs', label:'RFQ Responses'}
+        ]; track tab.id) {
+          <button
+            class="rounded-[3px] px-4 py-1.5 text-[11px] font-medium transition-colors"
+            [class.bg-primary]="activeTab() === tab.id"
+            [class.text-white]="activeTab() === tab.id"
+            [class.text-fg-muted]="activeTab() !== tab.id"
+            (click)="activeTab.set($any(tab.id))">
+            {{ tab.label }}
+          </button>
+        }
       </div>
 
       <!-- Purchase Orders tab -->
@@ -105,6 +105,20 @@
                     @if (po.notes) {
                       <p class="text-[11px] text-fg-muted mt-3">Note: {{ po.notes }}</p>
                     }
+                    <!-- Acknowledge action -->
+                    <div class="mt-4 pt-3 border-t border-border flex flex-wrap items-end gap-2">
+                      @if (po.acknowledgedAt) {
+                        <span class="text-[11px] text-success flex items-center gap-1"><app-icon name="check-circle" [size]="3.5" />Acknowledged {{ po.acknowledgedAt | date:'mediumDate' }}</span>
+                      } @else {
+                        <app-input label="Acknowledgement note (optional)" [(ngModel)]="acknowledgeNote" [name]="'ackNote_'+po.id" class="flex-1 min-w-[180px]" />
+                        <app-button size="sm" [loading]="acknowledgingPoId() === po.id" (click)="acknowledgePo(po.id)">Acknowledge PO</app-button>
+                      }
+                      @if (po.status === 'Approved' || po.status === 'PartiallyReceived') {
+                        <app-button size="sm" variant="ghost" (click)="startDelivery(po); activeTab.set('delivery')">
+                          <app-icon name="truck" [size]="3.5" />Notify Delivery
+                        </app-button>
+                      }
+                    </div>
                   </div>
                 }
               </div>
@@ -192,6 +206,194 @@
                 }
               </tbody>
             </table>
+          </div>
+        }
+      }
+
+      <!-- Delivery Notification tab -->
+      @if (activeTab() === 'delivery') {
+        @if (deliverySuccess()) {
+          <div class="flex items-center gap-3 rounded-xl bg-success-bg border border-success/30 px-4 py-3 mb-4 text-[13px] text-success">
+            <app-icon name="check-circle" [size]="4" />{{ deliverySuccess() }}
+          </div>
+        }
+
+        @if (deliveryPoId()) {
+          <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] p-5 mb-4">
+            <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted mb-4">Delivery Notification</h3>
+            <div class="grid gap-3 sm:grid-cols-2 mb-4">
+              <app-input label="Delivery Date" type="date" [(ngModel)]="deliveryForm.deliveredDate" name="delDate" />
+              <app-input label="Notes" [(ngModel)]="deliveryForm.notes" name="delNotes" />
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="text-left border-b border-border text-fg-muted text-[11px] uppercase tracking-wide">
+                    <th class="py-2 pr-4">Item</th>
+                    <th class="py-2 text-right">Delivered Qty</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border/50">
+                  @for (line of deliveryForm.lines; track line.poLineId; let i = $index) {
+                    <tr>
+                      <td class="py-2 pr-4 text-fg">{{ line.productName }}</td>
+                      <td class="py-2">
+                        <input type="number" min="0" [(ngModel)]="deliveryForm.lines[i].deliveredQty"
+                          class="w-20 text-right text-[13px] rounded border border-border bg-surface-hover px-2 py-1 ml-auto block" />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            @if (deliveryError()) {
+              <p class="text-[13px] text-danger mt-2">{{ deliveryError() }}</p>
+            }
+            <div class="flex gap-2 mt-4">
+              <app-button [loading]="deliverySaving()" (click)="submitDelivery()">Submit Delivery Notification</app-button>
+              <app-button variant="ghost" (click)="cancelDelivery()">Cancel</app-button>
+            </div>
+          </div>
+        } @else {
+          <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] p-6">
+            <p class="text-[13px] text-fg-muted text-center">Select an Approved or Partially Received PO from the Purchase Orders tab and click "Notify Delivery".</p>
+          </div>
+        }
+      }
+
+      <!-- Documents tab -->
+      @if (activeTab() === 'documents') {
+        <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] p-5 mb-4">
+          <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted mb-4">Upload Document</h3>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="flex flex-col gap-1">
+              <label class="text-[11px] font-medium text-fg-muted uppercase tracking-wide">Document Type</label>
+              <select [(ngModel)]="docForm.documentType" name="docType"
+                class="rounded border border-border bg-surface-hover px-3 py-2 text-[13px]">
+                @for (opt of docTypeOptions; track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+            <app-select label="Related PO (optional)" [options]="[{value:'',label:'— None —'}, ...poOptions()]" [(ngModel)]="docForm.poId" name="docPo" />
+            <app-input label="Description" [(ngModel)]="docForm.description" name="docDesc" class="sm:col-span-2" />
+            <div class="flex flex-col gap-1 sm:col-span-2">
+              <label class="text-[11px] font-medium text-fg-muted uppercase tracking-wide">File (PDF, JPG, PNG, DOCX, XLSX — max 10 MB)</label>
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" (change)="onDocFileChange($event)" class="text-[13px]" />
+            </div>
+          </div>
+          @if (docSuccess()) {
+            <p class="text-[13px] text-success mt-2 flex items-center gap-1"><app-icon name="check-circle" [size]="3.5" />File uploaded successfully.</p>
+          }
+          @if (docError()) {
+            <p class="text-[13px] text-danger mt-2">{{ docError() }}</p>
+          }
+          <div class="mt-4">
+            <app-button [loading]="docSaving()" (click)="uploadDocument()">Upload Document</app-button>
+          </div>
+        </div>
+
+        @if (documents().length > 0) {
+          <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
+            <table class="w-full text-[13px]">
+              <thead>
+                <tr class="border-b border-border bg-surface-hover">
+                  <th class="px-4 py-3 text-left font-medium text-fg-muted text-[11px] uppercase tracking-wide">Type</th>
+                  <th class="px-4 py-3 text-left font-medium text-fg-muted text-[11px] uppercase tracking-wide">File</th>
+                  <th class="px-4 py-3 text-left font-medium text-fg-muted text-[11px] uppercase tracking-wide">Description</th>
+                  <th class="px-4 py-3 text-left font-medium text-fg-muted text-[11px] uppercase tracking-wide">Uploaded</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (doc of documents(); track doc.id) {
+                  <tr class="hover:bg-surface-hover">
+                    <td class="px-4 py-3"><app-badge tone="primary">{{ docTypLabel(doc.documentType) }}</app-badge></td>
+                    <td class="px-4 py-3 text-fg truncate max-w-[200px]">{{ doc.fileName }}</td>
+                    <td class="px-4 py-3 text-fg-muted">{{ doc.description || '—' }}</td>
+                    <td class="px-4 py-3 text-fg-muted text-[11px]">{{ doc.uploadedAt | date:'mediumDate' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+
+      <!-- RFQ Responses tab -->
+      @if (activeTab() === 'rfqs') {
+        @if (rfqSuccess()) {
+          <div class="flex items-center gap-3 rounded-xl bg-success-bg border border-success/30 px-4 py-3 mb-4 text-[13px] text-success">
+            <app-icon name="check-circle" [size]="4" />{{ rfqSuccess() }}
+          </div>
+        }
+
+        @if (respondingRfqId()) {
+          @let rfq = rfqs().find(r => r.id === respondingRfqId())!;
+          <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] p-5 mb-4">
+            <h3 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted mb-1">Submit Quote — {{ rfq.rfqNumber }}</h3>
+            <p class="text-[11px] text-fg-muted mb-4">Enter your quoted price for each item below.</p>
+            <div class="overflow-x-auto mb-4">
+              <table class="w-full text-[13px]">
+                <thead>
+                  <tr class="text-left border-b border-border text-fg-muted text-[11px] uppercase tracking-wide">
+                    <th class="py-2 pr-4">Item</th>
+                    <th class="py-2 pr-4 text-right">Requested Qty</th>
+                    <th class="py-2 text-right">Your Unit Price</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border/50">
+                  @for (line of rfq.lines; track line.id) {
+                    <tr>
+                      <td class="py-2 pr-4 text-fg">{{ line.productName }}</td>
+                      <td class="py-2 pr-4 text-right text-fg">{{ line.qty }}</td>
+                      <td class="py-2">
+                        <input type="number" min="0" step="0.01" [(ngModel)]="rfqLinePrices[line.id]"
+                          class="w-28 text-right text-[13px] rounded border border-border bg-surface-hover px-2 py-1 ml-auto block" />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <app-input label="Notes / Terms" [(ngModel)]="rfqResponseNotes" name="rfqNotes" />
+            @if (rfqError()) {
+              <p class="text-[13px] text-danger mt-2">{{ rfqError() }}</p>
+            }
+            <div class="flex gap-2 mt-4">
+              <app-button [loading]="rfqSaving()" (click)="submitRfqResponse()">Submit Quote</app-button>
+              <app-button variant="ghost" (click)="cancelRfqResponse()">Cancel</app-button>
+            </div>
+          </div>
+        }
+
+        @if (rfqs().length === 0) {
+          <div class="flex flex-col items-center gap-3 py-20 text-fg-muted">
+            <app-icon name="file-text" [size]="6" />
+            <p class="text-[13px]">No pending RFQs</p>
+          </div>
+        } @else {
+          <div class="flex flex-col gap-3">
+            @for (rfq of rfqs(); track rfq.id) {
+              <div class="rounded-[5px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+                <div class="flex items-center gap-3 flex-wrap">
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-mono text-[13px] font-medium text-fg">{{ rfq.rfqNumber }}</span>
+                      <app-badge [tone]="rfqTone(rfq.status)">{{ rfq.status }}</app-badge>
+                    </div>
+                    <p class="text-[11px] text-fg-muted mt-0.5">
+                      {{ rfq.lines.length }} item{{ rfq.lines.length === 1 ? '' : 's' }}
+                      @if (rfq.expiryDate) { · Expires {{ rfq.expiryDate | date:'mediumDate' }} }
+                    </p>
+                  </div>
+                  @if (rfq.status === 'Sent' && respondingRfqId() !== rfq.id) {
+                    <app-button size="sm" (click)="startRfqResponse(rfq)">
+                      <app-icon name="edit" [size]="3.5" />Respond
+                    </app-button>
+                  }
+                </div>
+              </div>
+            }
           </div>
         }
       }

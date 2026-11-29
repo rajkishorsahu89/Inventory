@@ -359,6 +359,10 @@ namespace ERP.Modules.Purchasing.Infrastructure.Migrations
                     b.Property<DateTime>("RfqDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("ResponseNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("RfqNumber")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -462,6 +466,50 @@ namespace ERP.Modules.Purchasing.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Suppliers", "purchasing");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Purchasing.Application.SupplierDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("PoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SupplierId");
+
+                    b.ToTable("SupplierDocuments", "purchasing");
                 });
 
             modelBuilder.Entity("ERP.Modules.Purchasing.Application.SupplierInvoice", b =>

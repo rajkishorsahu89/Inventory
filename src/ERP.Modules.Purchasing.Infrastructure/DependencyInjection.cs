@@ -17,6 +17,7 @@ public static class DependencyInjection
             options.ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning));
         });
         services.AddScoped<ISupplierInvoiceAttachmentStorage, LocalSupplierInvoiceAttachmentStorage>();
+        services.AddScoped<ISupplierDocumentStorage, LocalSupplierDocumentStorage>();
         services.AddScoped<IPurchasingService, PurchasingService>();
         return services;
     }

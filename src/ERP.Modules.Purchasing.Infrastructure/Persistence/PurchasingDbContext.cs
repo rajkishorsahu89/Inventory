@@ -27,6 +27,7 @@ public class PurchasingDbContext : DbContext
     public DbSet<SupplierRating> SupplierRatings => Set<SupplierRating>();
     public DbSet<SupplierPaymentSchedule> SupplierPaymentSchedules => Set<SupplierPaymentSchedule>();
     public DbSet<PurchaseBudget> PurchaseBudgets => Set<PurchaseBudget>();
+    public DbSet<SupplierDocument> SupplierDocuments => Set<SupplierDocument>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -209,6 +210,22 @@ public class PurchasingDbContext : DbContext
             e.Property(b => b.Notes).HasMaxLength(500);
             e.HasIndex(b => new { b.TenantId, b.Year, b.Month }).IsUnique();
             e.HasQueryFilter(b => b.TenantId == _tenantContext.TenantId);
+        });
+
+        modelBuilder.Entity<PurchaseRfq>(e =>
+        {
+            e.Property(r => r.ResponseNotes).HasMaxLength(1000);
+        });
+
+        modelBuilder.Entity<SupplierDocument>(e =>
+        {
+            e.HasKey(d => d.Id);
+            e.Property(d => d.DocumentType).HasMaxLength(50).IsRequired();
+            e.Property(d => d.FileName).HasMaxLength(500).IsRequired();
+            e.Property(d => d.StorageKey).HasMaxLength(1000).IsRequired();
+            e.Property(d => d.Description).HasMaxLength(500);
+            e.HasIndex(d => d.SupplierId);
+            e.HasQueryFilter(d => d.TenantId == _tenantContext.TenantId);
         });
     }
 }

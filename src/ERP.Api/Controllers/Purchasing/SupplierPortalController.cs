@@ -21,12 +21,15 @@ public class SupplierPortalController : ControllerBase
     private readonly PurchasingDbContext _db;
     private readonly ICurrentSupplierContext _currentSupplier;
     private readonly ITenantContext _tenant;
+    private readonly ISupplierDocumentStorage _documentStorage;
 
-    public SupplierPortalController(PurchasingDbContext db, ICurrentSupplierContext currentSupplier, ITenantContext tenant)
+    public SupplierPortalController(PurchasingDbContext db, ICurrentSupplierContext currentSupplier,
+        ITenantContext tenant, ISupplierDocumentStorage documentStorage)
     {
         _db = db;
         _currentSupplier = currentSupplier;
         _tenant = tenant;
+        _documentStorage = documentStorage;
     }
 
     [HttpGet("me")]
@@ -59,6 +62,8 @@ public class SupplierPortalController : ControllerBase
             po.OrderDate,
             po.ExpectedDate,
             po.Notes,
+            po.AcknowledgedAt,
+            po.AcknowledgementNote,
             TotalAmount = po.Lines.Sum(l => l.OrderedQty * l.UnitPrice),
             Lines = po.Lines.Select(l => new
             {
@@ -140,6 +145,172 @@ public class SupplierPortalController : ControllerBase
 
         return Ok(new { invoice.Id });
     }
+
+    // Gap 1: PO acknowledgement from supplier
+    [HttpPost("purchase-orders/{id:guid}/acknowledge")]
+    public async Task<IActionResult> AcknowledgePurchaseOrder(Guid id,
+        [FromBody] AcknowledgePoPortalRequest request, CancellationToken cancellationToken)
+    {
+        var po = await _db.PurchaseOrders
+            .Where(p => p.Id == id && p.SupplierId == _currentSupplier.SupplierId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (po is null) return NotFound();
+
+        po.Acknowledge(request.Note);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return Ok(new { po.Id, po.AcknowledgedAt, po.AcknowledgementNote });
+    }
+
+    // Gap 3: Delivery notification from supplier (creates GRN draft)
+    [HttpPost("purchase-orders/{id:guid}/delivery-notification")]
+    public async Task<IActionResult> SubmitDeliveryNotification(Guid id,
+        [FromBody] DeliveryNotificationRequest request, CancellationToken cancellationToken)
+    {
+        var supplierId = _currentSupplier.SupplierId;
+        var po = await _db.PurchaseOrders
+            .Include(p => p.Lines)
+            .Where(p => p.Id == id && p.SupplierId == supplierId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (po is null) return NotFound();
+        if (po.Status is not ("Approved" or "PartiallyReceived"))
+            return BadRequest("Purchase order is not in a state that accepts delivery notifications.");
+
+        var supplier = await _db.Suppliers.AsNoTracking()
+            .Where(s => s.Id == supplierId)
+            .Select(s => new { s.Name })
+            .SingleAsync(cancellationToken);
+
+        var grnCount = await _db.GoodsReceiptNotes
+            .CountAsync(g => g.PurchaseOrderId == id, cancellationToken);
+        var grnNumber = $"GRN-SUPP-{po.PoNumber}-{grnCount + 1:00}";
+
+        var grn = GoodsReceiptNote.Create(_tenant.TenantId, grnNumber, po.Id, po.PoNumber,
+            supplierId, supplier.Name, request.DeliveredDate, request.Notes);
+
+        foreach (var line in request.Lines)
+        {
+            var poLine = po.Lines.FirstOrDefault(l => l.Id == line.PoLineId);
+            if (poLine is null) continue;
+            grn.AddLine(_tenant.TenantId, poLine.Id, poLine.ProductId, poLine.ProductName,
+                line.DeliveredQty, poLine.UnitPrice);
+        }
+
+        _db.GoodsReceiptNotes.Add(grn);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return Ok(new { grn.Id, grn.GrnNumber });
+    }
+
+    // Gap 4: Document upload (quality certificates, test reports)
+    [HttpGet("documents")]
+    public async Task<IActionResult> GetDocuments(CancellationToken cancellationToken)
+    {
+        var docs = await _db.SupplierDocuments
+            .AsNoTracking()
+            .Where(d => d.SupplierId == _currentSupplier.SupplierId)
+            .OrderByDescending(d => d.UploadedAt)
+            .Select(d => new
+            {
+                d.Id, d.DocumentType, d.FileName, d.Description, d.PoId, d.UploadedAt
+            })
+            .ToListAsync(cancellationToken);
+
+        return Ok(docs);
+    }
+
+    [HttpPost("documents")]
+    [RequestSizeLimit(10_485_760)] // 10 MB
+    public async Task<IActionResult> UploadDocument(
+        [FromForm] string documentType,
+        [FromForm] string? description,
+        [FromForm] Guid? poId,
+        IFormFile file,
+        CancellationToken cancellationToken)
+    {
+        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "QualityCertificate", "TestReport", "PackingList", "Other" };
+        if (!allowed.Contains(documentType))
+            return BadRequest("Invalid document type.");
+
+        var allowedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { ".pdf", ".jpg", ".jpeg", ".png", ".docx", ".xlsx" };
+        var ext = Path.GetExtension(file.FileName);
+        if (!allowedExtensions.Contains(ext))
+            return BadRequest("File type not allowed.");
+
+        var supplierId = _currentSupplier.SupplierId;
+
+        if (poId.HasValue)
+        {
+            var poExists = await _db.PurchaseOrders.AsNoTracking()
+                .AnyAsync(p => p.Id == poId.Value && p.SupplierId == supplierId, cancellationToken);
+            if (!poExists) return BadRequest("Purchase order not found or does not belong to you.");
+        }
+
+        var documentId = Guid.NewGuid();
+        await using var stream = file.OpenReadStream();
+        var storageKey = await _documentStorage.Save(_tenant.TenantId, documentId, ext, stream, cancellationToken);
+
+        var doc = SupplierDocument.Create(_tenant.TenantId, supplierId, poId,
+            documentType, file.FileName, storageKey, description);
+
+        _db.SupplierDocuments.Add(doc);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return Ok(new { doc.Id, doc.FileName, doc.DocumentType, doc.UploadedAt });
+    }
+
+    // Gap 5: RFQ response / quote submission
+    [HttpGet("rfqs")]
+    public async Task<IActionResult> GetRfqs(CancellationToken cancellationToken)
+    {
+        var rfqs = await _db.PurchaseRfqs
+            .Include(r => r.Lines)
+            .AsNoTracking()
+            .Where(r => r.SupplierId == _currentSupplier.SupplierId && r.Status == "Sent")
+            .OrderByDescending(r => r.RfqDate)
+            .ToListAsync(cancellationToken);
+
+        var result = rfqs.Select(r => new
+        {
+            r.Id, r.RfqNumber, r.Status, r.RfqDate, r.ExpiryDate, r.Notes,
+            Lines = r.Lines.Select(l => new
+            {
+                l.Id, l.ProductName, l.Qty, l.UnitPrice
+            })
+        });
+
+        return Ok(result);
+    }
+
+    [HttpPost("rfqs/{id:guid}/respond")]
+    public async Task<IActionResult> RespondToRfq(Guid id,
+        [FromBody] RfqResponseRequest request, CancellationToken cancellationToken)
+    {
+        var rfq = await _db.PurchaseRfqs
+            .Include(r => r.Lines)
+            .Where(r => r.Id == id && r.SupplierId == _currentSupplier.SupplierId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (rfq is null) return NotFound();
+        if (rfq.Status != "Sent") return BadRequest("RFQ is not in Sent status.");
+
+        foreach (var line in request.Lines)
+            rfq.RespondToLine(line.LineId, line.QuotedPrice);
+
+        rfq.SubmitResponse(request.Notes);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return Ok(new { rfq.Id, rfq.Status, rfq.ResponseNotes });
+    }
 }
 
 public record SubmitInvoicePortalRequest(Guid PoId, string InvoiceNumber, DateTime InvoiceDate, DateTime? DueDate, decimal TotalAmount, string? Notes);
+public record AcknowledgePoPortalRequest(string? Note);
+public record DeliveryNotificationLineRequest(Guid PoLineId, int DeliveredQty);
+public record DeliveryNotificationRequest(DateTime? DeliveredDate, string? Notes, List<DeliveryNotificationLineRequest> Lines);
+public record RfqLineResponseRequest(Guid LineId, decimal QuotedPrice);
+public record RfqResponseRequest(string? Notes, List<RfqLineResponseRequest> Lines);
