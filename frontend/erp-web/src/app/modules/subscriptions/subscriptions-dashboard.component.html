@@ -33,6 +33,13 @@
       <app-stat-card label="ARR" [value]="formatInr(arr())" icon="trending-up" tone="accent" />
     </div>
 
+    <!-- Support Ticket Insights -->
+    <div class="grid grid-cols-3 gap-4">
+      <app-stat-card label="Open Tickets" [value]="openTickets()" icon="chat-bubble-left-right" tone="warning" />
+      <app-stat-card label="In Progress" [value]="inProgressTickets()" icon="refresh" tone="primary" />
+      <app-stat-card label="Resolved Today" [value]="resolvedToday()" icon="check-circle" tone="success" />
+    </div>
+
     <!-- Status Donut + Billing Cycle + MRR Trend -->
     <div class="grid gap-6 lg:grid-cols-3">
       <!-- Status Distribution -->
@@ -170,6 +177,33 @@
         }
       </app-card>
 
+      <!-- Open Support Tickets -->
+      <app-card>
+        <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Open Tickets</h2>
+          <a routerLink="/subscriptions/support" class="text-[12px] text-primary hover:underline">View all</a>
+        </div>
+        @if (recentOpenTickets().length === 0) {
+          <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No open tickets</div>
+        } @else {
+          <div class="divide-y divide-border">
+            @for (t of recentOpenTickets(); track t.id) {
+              <a [routerLink]="['/subscriptions/support', t.id]" class="flex items-start gap-3 px-5 py-3 hover:bg-surface-hover transition-colors no-underline">
+                <div class="flex size-7 shrink-0 items-center justify-center rounded-full bg-warning/10 text-[10px] font-bold text-warning mt-0.5">
+                  {{ t.priority[0] }}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-[13px] font-medium text-fg">{{ t.subject }}</p>
+                  <p class="truncate text-[11px] text-fg-muted">{{ t.customerName }}</p>
+                </div>
+                <app-badge [tone]="ticketStatusTone(t.status)" class="shrink-0 text-[10px]">
+                  {{ t.status === 'InProgress' ? 'In Progress' : t.status }}
+                </app-badge>
+              </a>
+            }
+          </div>
+        }
+      </app-card>
     </div>
 
     <!-- Expiring trials + renewing soon -->

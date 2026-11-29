@@ -6,7 +6,7 @@
         <app-icon name="building" [size]="4" />
       </div>
       <div>
-        <p class="text-[13px] font-semibold text-fg">Supplier Portal</p>
+        <p class="text-[13px] font-semibold text-fg">{{ auth.orgName() || 'Supplier Portal' }}</p>
         @if (me()) {
           <p class="text-[11px] text-fg-muted">{{ me()!.name }}</p>
         }

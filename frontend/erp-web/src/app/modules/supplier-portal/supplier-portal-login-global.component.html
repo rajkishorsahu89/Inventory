@@ -1,0 +1,78 @@
+<div class="min-h-screen flex items-center justify-center bg-surface-muted px-4">
+  <div class="w-full max-w-sm">
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center size-14 rounded-2xl bg-accent-bg text-accent mb-4">
+        <app-icon name="building" [size]="7" />
+      </div>
+      <h1 class="text-xl font-semibold text-fg">Supplier Portal</h1>
+      <p class="text-[13px] text-fg-muted mt-1">Sign in to view your orders, invoices and more</p>
+    </div>
+
+    <app-card>
+      <!-- Sent confirmation -->
+      @if (sent()) {
+        <div class="flex flex-col items-center gap-4 py-4 text-center">
+          <div class="size-12 rounded-full bg-success-bg text-success flex items-center justify-center">
+            <app-icon name="mail" [size]="6" />
+          </div>
+          <div>
+            <p class="font-medium text-fg">Check your email</p>
+            <p class="text-[13px] text-fg-muted mt-1">We sent a sign-in link to <span class="font-medium">{{ email }}</span>. It expires in 15 minutes.</p>
+          </div>
+          <button class="text-[13px] text-primary underline" (click)="reset()">Try a different email</button>
+        </div>
+
+      <!-- Multi-org picker -->
+      } @else if (multipleOrgs()) {
+        <div class="flex flex-col gap-4">
+          <div>
+            <p class="font-medium text-fg">Select your organisation</p>
+            <p class="text-[13px] text-fg-muted mt-1">Your email is linked to multiple organisations. Choose which one to sign in to.</p>
+          </div>
+          <div class="flex flex-col gap-2">
+            @for (org of orgChoices(); track org.id) {
+              <button
+                class="flex items-center gap-3 w-full rounded-[5px] border border-border bg-surface-hover hover:bg-surface px-4 py-3 text-left transition-colors disabled:opacity-60"
+                [disabled]="orgSending() === org.id"
+                (click)="sendForOrg(org)">
+                <div class="flex items-center justify-center size-8 rounded-lg bg-accent-bg text-accent shrink-0">
+                  <app-icon name="building" [size]="4" />
+                </div>
+                <span class="flex-1 font-medium text-[13px] text-fg">{{ org.name }}</span>
+                @if (orgSending() === org.id) {
+                  <app-icon name="refresh" [size]="4" class="text-fg-muted animate-spin" />
+                } @else {
+                  <app-icon name="chevron-right" [size]="4" class="text-fg-muted" />
+                }
+              </button>
+            }
+          </div>
+          @if (error()) {
+            <p class="text-[13px] text-danger">{{ error() }}</p>
+          }
+          <button class="text-[13px] text-fg-muted underline text-left" (click)="reset()">Use a different email</button>
+        </div>
+
+      <!-- Email form -->
+      } @else {
+        <form (ngSubmit)="send()" class="flex flex-col gap-4">
+          <app-input
+            label="Email address"
+            [(ngModel)]="email"
+            name="email"
+            type="email"
+            placeholder="your@email.com"
+            autocomplete="email" />
+
+          @if (error()) {
+            <p class="text-[13px] text-danger">{{ error() }}</p>
+          }
+
+          <app-button type="submit" variant="primary" [loading]="sending()" class="w-full">
+            Send sign-in link
+          </app-button>
+        </form>
+      }
+    </app-card>
+  </div>
+</div>

@@ -47,8 +47,8 @@ export class SupplierPortalLoginVerifyComponent implements OnInit {
     }
 
     try {
-      await this.supplierAuth.verifyLoginToken(this.organisationId, token);
-      await this.router.navigate(['/suppliers', this.organisationId, 'portal']);
+      const orgSlug = await this.supplierAuth.verifyLoginToken(this.organisationId, token);
+      await this.router.navigate(['/suppliers', orgSlug, 'portal']);
     } catch {
       this.verifying.set(false);
       this.error.set('This sign-in link is invalid or has expired. Please request a new one.');

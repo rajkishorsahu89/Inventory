@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { SupplierAuthService } from './supplier-auth.service';
 
-export const supplierPortalGuard: CanActivateFn = (route) => {
+export const supplierPortalGuard: CanActivateFn = () => {
   const supplierAuth = inject(SupplierAuthService);
   const router = inject(Router);
 
@@ -10,5 +10,5 @@ export const supplierPortalGuard: CanActivateFn = (route) => {
     return true;
   }
 
-  return router.createUrlTree(['/suppliers', route.paramMap.get('orgId'), 'login']);
+  return router.createUrlTree(['/supplier-portal']);
 };

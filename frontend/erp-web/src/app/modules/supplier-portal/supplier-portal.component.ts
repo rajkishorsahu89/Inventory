@@ -23,7 +23,7 @@ import { OrgCurrencyPipe } from '../../shared/pipes/org-currency.pipe';
 export class SupplierPortalComponent implements OnInit {
   private readonly service = inject(SupplierPortalService);
   readonly orgCurrency = inject(OrgCurrencyService);
-  private readonly auth = inject(SupplierAuthService);
+  readonly auth = inject(SupplierAuthService);
   private readonly router = inject(Router);
 
   me = signal<SupplierMe | null>(null);
@@ -272,6 +272,6 @@ export class SupplierPortalComponent implements OnInit {
 
   signOut(): void {
     this.auth.logout();
-    this.router.navigate(['/']);
+    this.router.navigate(['/supplier-portal']);
   }
 }

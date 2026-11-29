@@ -64,6 +64,22 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/customer-portal/customer-portal.component').then((m) => m.CustomerPortalComponent),
     canActivate: [customerPortalGuard],
   },
+  // Universal supplier portal (no org ID required)
+  {
+    path: 'supplier-portal',
+    loadComponent: () => import('./modules/supplier-portal/supplier-portal-login-global.component').then((m) => m.SupplierPortalLoginGlobalComponent),
+  },
+  {
+    path: 'supplier-portal/verify',
+    loadComponent: () => import('./modules/supplier-portal/supplier-portal-verify-global.component').then((m) => m.SupplierPortalVerifyGlobalComponent),
+  },
+  // Org-slug portal (after login)
+  {
+    path: 'suppliers/:orgId/portal',
+    loadComponent: () => import('./modules/supplier-portal/supplier-portal.component').then((m) => m.SupplierPortalComponent),
+    canActivate: [supplierPortalGuard],
+  },
+  // Legacy login routes — kept so old in-flight magic links still resolve
   {
     path: 'suppliers/:orgId/login',
     loadComponent: () => import('./modules/supplier-portal/supplier-portal-login.component').then((m) => m.SupplierPortalLoginComponent),
@@ -71,11 +87,6 @@ export const routes: Routes = [
   {
     path: 'suppliers/:orgId/login/verify',
     loadComponent: () => import('./modules/supplier-portal/supplier-portal-login-verify.component').then((m) => m.SupplierPortalLoginVerifyComponent),
-  },
-  {
-    path: 'suppliers/:orgId/portal',
-    loadComponent: () => import('./modules/supplier-portal/supplier-portal.component').then((m) => m.SupplierPortalComponent),
-    canActivate: [supplierPortalGuard],
   },
   {
     path: 'subscriptions/portal/request-access',
@@ -1377,6 +1388,14 @@ export const routes: Routes = [
           {
             path: 'subscriptions/list',
             loadComponent: () => import('./modules/subscriptions/subscriptions.component').then((m) => m.SubscriptionsComponent),
+          },
+          {
+            path: 'subscriptions/support',
+            loadComponent: () => import('./modules/subscriptions/subscriptions-support.component').then((m) => m.SubscriptionsSupportComponent),
+          },
+          {
+            path: 'subscriptions/support/:id',
+            loadComponent: () => import('./modules/subscriptions/subscription-ticket-detail.component').then((m) => m.SubscriptionTicketDetailComponent),
           },
           {
             path: 'subscriptions/:id',
