@@ -28,7 +28,8 @@ public static class EmailTemplateCatalog
     public const string DunningNotice            = "dunning-notice";
     public const string TicketAssigned          = "ticket-assigned";
     public const string TicketUpdated           = "ticket-updated";
-    public const string NoticePeriodStarted     = "notice-period-started";
+    public const string NoticePeriodStarted          = "notice-period-started";
+    public const string SubscriptionPortalLinks       = "subscription-portal-links";
 
     // ── Template loading ──────────────────────────────────────────────────
     // Loads an embedded HTML file from Email/Templates/ by its code name.
@@ -140,12 +141,25 @@ public static class EmailTemplateCatalog
             "Notice period recorded",
             "Your notice period has been recorded – LWD {{ LastWorkingDay }}",
             LoadAndWrap(NoticePeriodStarted),
-            ["FirstName", "ResignationDate", "NoticePeriodDays", "LastWorkingDay", "SenderName"])
+            ["FirstName", "ResignationDate", "NoticePeriodDays", "LastWorkingDay", "SenderName"]),
+
+        new(SubscriptionPortalLinks,
+            "Subscription portal access link",
+            "Your subscription portal link — {{ CompanyName }}",
+            LoadAndWrap(SubscriptionPortalLinks),
+            ["CustomerName", "SubscriptionRows", "LinkCount", "CompanyName", "SenderName"])
     ];
 
     public static EmailTemplateDefinition Get(string code)
         => Definitions.SingleOrDefault(d => d.Code == code)
             ?? throw new ArgumentException($"Unknown email template code '{code}'.");
+
+    // Renders a named catalog template with the given placeholders and returns the full HTML body.
+    public static string BuildBodyFromTemplate(string code, IReadOnlyDictionary<string, string> placeholders)
+    {
+        var def = Get(code);
+        return LiquidTemplateRenderer.Render(def.DefaultBody, placeholders);
+    }
 
     // Builds a one-off styled magic-link email (candidate / supplier / customer portals).
     // Variables are known at call time so we render here directly.

@@ -3,6 +3,7 @@ import { CurrencyPipe, DatePipe, NgClass } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AiFeatureService } from '../../core/ai-report/ai-feature.service';
 import { OrgCurrencyService } from '../../core/organisation/org-currency.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { SubscriptionsService, Subscription } from './subscriptions.service';
 import { AiSummarizeButtonComponent } from '../../shared/components/ai-summarize-button.component';
 import { AiReportPanelComponent } from '../../shared/components/ai-report-panel.component';
@@ -25,6 +26,7 @@ import { IconComponent } from '../../shared/components/icon.component';
 export class SubscriptionsReportsComponent implements OnInit {
   private svc = inject(SubscriptionsService);
   readonly orgCurrency = inject(OrgCurrencyService);
+  private toast = inject(ToastService);
 
   private readonly aiFeature = inject(AiFeatureService);
   readonly aiEnabled = computed(() => this.aiFeature.isModuleEnabled('subscriptions'));
@@ -32,6 +34,7 @@ export class SubscriptionsReportsComponent implements OnInit {
   subs = signal<Subscription[]>([]);
   loading = signal(true);
   showAiPanel = signal(false);
+  generatingRevenue = signal(false);
 
   // ── Core KPIs ──────────────────────────────────────────────────────────────
   readonly active = computed(() => this.subs().filter(s => s.status === 'Active').length);
@@ -181,5 +184,17 @@ export class SubscriptionsReportsComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     try { this.subs.set(await this.svc.getSubscriptions()); }
     finally { this.loading.set(false); }
+  }
+
+  async generateRevenue() {
+    this.generatingRevenue.set(true);
+    try {
+      await this.svc.generateRevenueEntries();
+      this.toast.success('Revenue entries generated for all active subscriptions.');
+    } catch {
+      this.toast.error('Failed to generate revenue entries.');
+    } finally {
+      this.generatingRevenue.set(false);
+    }
   }
 }

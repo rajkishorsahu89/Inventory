@@ -19,6 +19,11 @@ public class SubscriptionsService : ISubscriptionsService
     public async Task<IReadOnlyList<SubscriptionPlanDto>> GetPlans(CancellationToken ct)
         => (await _db.Plans.AsNoTracking().OrderBy(p => p.Name).ToListAsync(ct)).Select(ToDto).ToList();
 
+    public async Task<IReadOnlyList<SubscriptionPlanDto>> GetPlansByTenant(Guid tenantId, CancellationToken ct)
+        => (await _db.Plans.IgnoreQueryFilters().AsNoTracking()
+            .Where(p => p.TenantId == tenantId && p.IsActive)
+            .OrderBy(p => p.Price).ToListAsync(ct)).Select(ToDto).ToList();
+
     public async Task<Guid> CreatePlan(Guid tenantId, CreatePlanRequest request, CancellationToken ct)
     {
         var plan = new SubscriptionPlan
@@ -214,6 +219,15 @@ public class SubscriptionsService : ISubscriptionsService
         var s = await _db.Subscriptions.IgnoreQueryFilters()
             .SingleOrDefaultAsync(x => x.SelfServiceToken == token, ct);
         return s is null ? null : ToDto(s);
+    }
+
+    public async Task<IReadOnlyList<SubscriptionDto>> GetSubscriptionsByEmail(string email, CancellationToken ct)
+    {
+        var rows = await _db.Subscriptions.IgnoreQueryFilters().AsNoTracking()
+            .Where(s => s.CustomerEmail == email && s.SelfServiceToken != null && s.Status != "Cancelled")
+            .OrderByDescending(s => s.CreatedAt)
+            .ToListAsync(ct);
+        return rows.Select(ToDto).ToList();
     }
 
     // ── History ───────────────────────────────────────────────────────────────
@@ -456,7 +470,7 @@ public class SubscriptionsService : ISubscriptionsService
         new(p.Id, p.Name, p.Description, p.BillingCycle, p.Price, p.TrialDays, p.IsActive, p.CreatedAt);
 
     private static SubscriptionDto ToDto(Subscription s) =>
-        new(s.Id, s.CustomerId, s.CustomerName, s.CustomerEmail, s.PlanId, s.PlanName,
+        new(s.Id, s.TenantId, s.CustomerId, s.CustomerName, s.CustomerEmail, s.PlanId, s.PlanName,
             s.BillingCycle, s.Price, s.Status, s.StartDate, s.CurrentPeriodEnd,
             s.TrialEndsAt, s.CancelledAt, s.CreatedAt,
             s.PreviousPlanId, s.PreviousPlanName, s.PlanChangedAt, s.SelfServiceToken);
@@ -464,4 +478,38 @@ public class SubscriptionsService : ISubscriptionsService
     private static SubscriptionPaymentDto ToPaymentDto(SubscriptionPayment p) =>
         new(p.Id, p.SubscriptionId, p.Amount, p.BillingPeriod, p.PaidAt, p.Status, p.Method, p.Notes, p.CreatedAt,
             p.FailedAttempts, p.NextRetryAt, p.DunningStatus, p.GatewayPaymentId, p.GatewayProvider);
+
+    // ── Support Tickets ───────────────────────────────────────────────────────
+
+    public async Task<Guid> CreateSupportTicket(Guid tenantId, Guid subscriptionId, CreateSupportTicketRequest request, CancellationToken ct)
+    {
+        var sub = await _db.Subscriptions.FindAsync([subscriptionId], ct)
+            ?? throw new InvalidOperationException("Subscription not found.");
+        var ticket = new SubscriptionSupportTicket
+        {
+            Id = Guid.NewGuid(), TenantId = tenantId, SubscriptionId = subscriptionId,
+            CustomerName = sub.CustomerName, CustomerEmail = sub.CustomerEmail,
+            Subject = request.Subject, Description = request.Description,
+            Priority = request.Priority, Status = "Open",
+            CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
+        };
+        _db.SupportTickets.Add(ticket);
+        await _db.SaveChangesAsync(ct);
+        return ticket.Id;
+    }
+
+    public async Task<IReadOnlyList<SubscriptionSupportTicketDto>> GetSupportTickets(Guid subscriptionId, CancellationToken ct)
+        => (await _db.SupportTickets.AsNoTracking()
+            .Where(t => t.SubscriptionId == subscriptionId)
+            .OrderByDescending(t => t.CreatedAt).ToListAsync(ct))
+            .Select(ToTicketDto).ToList();
+
+    public async Task<IReadOnlyList<SubscriptionSupportTicketDto>> GetAllSupportTickets(CancellationToken ct)
+        => (await _db.SupportTickets.AsNoTracking()
+            .OrderByDescending(t => t.CreatedAt).ToListAsync(ct))
+            .Select(ToTicketDto).ToList();
+
+    private static SubscriptionSupportTicketDto ToTicketDto(SubscriptionSupportTicket t) =>
+        new(t.Id, t.SubscriptionId, t.CustomerName, t.CustomerEmail,
+            t.Subject, t.Description, t.Status, t.Priority, t.Resolution, t.CreatedAt, t.UpdatedAt);
 }

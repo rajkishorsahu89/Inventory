@@ -1,11 +1,15 @@
 using ERP.BuildingBlocks.MultiTenancy;
+using ERP.Modules.Contracts.Application;
 using ERP.Modules.Finance.Application;
+using ERP.Modules.Sales.Application;
 using ERP.Modules.Subscriptions.Application;
 using ERP.Platform.Authorization;
 using ERP.Platform.Email;
 using ERP.Platform.Entitlement;
+using ERP.Platform.Organisations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 
 namespace ERP.Api.Controllers;
 
@@ -19,16 +23,28 @@ public class SubscriptionsController : ControllerBase
     private readonly ISubscriptionsService _subscriptions;
     private readonly ITenantContext _tenant;
     private readonly IEmailSender _email;
+    private readonly IEmailTemplateService _emailTemplates;
     private readonly IFinanceService _finance;
     private readonly IEntitlementService _entitlement;
+    private readonly IOrganisationProfileService _orgProfile;
+    private readonly ISalesService _sales;
+    private readonly IContractsService _contracts;
+    private readonly string _webBaseUrl;
 
-    public SubscriptionsController(ISubscriptionsService subscriptions, ITenantContext tenant, IEmailSender email, IFinanceService finance, IEntitlementService entitlement)
+    public SubscriptionsController(ISubscriptionsService subscriptions, ITenantContext tenant, IEmailSender email,
+        IEmailTemplateService emailTemplates, IFinanceService finance, IEntitlementService entitlement,
+        IOrganisationProfileService orgProfile, ISalesService sales, IContractsService contracts, IConfiguration config)
     {
         _subscriptions = subscriptions;
         _tenant = tenant;
         _email = email;
+        _emailTemplates = emailTemplates;
         _finance = finance;
         _entitlement = entitlement;
+        _orgProfile = orgProfile;
+        _sales = sales;
+        _contracts = contracts;
+        _webBaseUrl = config["Frontend:WebBaseUrl"] ?? "http://localhost:4200";
     }
 
     // ── Plans ─────────────────────────────────────────────────────────────────
@@ -190,11 +206,38 @@ public class SubscriptionsController : ControllerBase
     {
         var sub = await _subscriptions.GetSubscriptionByToken(token, ct);
         if (sub is null) return NotFound();
+        var orgTask        = _orgProfile.Get(sub.TenantId, ct);
+        var plansTask      = _subscriptions.GetPlansByTenant(sub.TenantId, ct);
+        var paymentsTask   = _subscriptions.GetPayments(sub.Id, ct);
+        var quotationsTask = _sales.GetQuotationsByCustomerEmail(sub.TenantId, sub.CustomerEmail, ct);
+        var contractsTask  = _contracts.GetByPartyName(sub.TenantId, sub.CustomerName, ct);
+        var ticketsTask    = _subscriptions.GetSupportTickets(sub.Id, ct);
+        await Task.WhenAll(
+            orgTask.ContinueWith(_ => { }, CancellationToken.None),
+            plansTask.ContinueWith(_ => { }, CancellationToken.None),
+            paymentsTask.ContinueWith(_ => { }, CancellationToken.None),
+            quotationsTask.ContinueWith(_ => { }, CancellationToken.None),
+            contractsTask.ContinueWith(_ => { }, CancellationToken.None),
+            ticketsTask.ContinueWith(_ => { }, CancellationToken.None));
+        var org        = orgTask.IsCompletedSuccessfully ? orgTask.Result : null;
+        var plans      = plansTask.IsCompletedSuccessfully ? plansTask.Result : Array.Empty<SubscriptionPlanDto>();
+        var payments   = paymentsTask.IsCompletedSuccessfully ? paymentsTask.Result : Array.Empty<SubscriptionPaymentDto>();
+        var quotations = quotationsTask.IsCompletedSuccessfully ? quotationsTask.Result : Array.Empty<SalesQuotationDto>();
+        var contracts  = contractsTask.IsCompletedSuccessfully ? contractsTask.Result : Array.Empty<ContractSummaryDto>();
+        var tickets    = ticketsTask.IsCompletedSuccessfully ? ticketsTask.Result : Array.Empty<SubscriptionSupportTicketDto>();
         return Ok(new
         {
-            sub.Id, sub.CustomerName, sub.CustomerEmail, sub.PlanName,
+            sub.Id, sub.CustomerName, sub.CustomerEmail, sub.PlanName, sub.PlanId,
             sub.BillingCycle, sub.Price, sub.Status, sub.CurrentPeriodEnd,
-            sub.StartDate, sub.TrialEndsAt,
+            sub.StartDate, sub.TrialEndsAt, sub.CreatedAt,
+            OrgName = org?.Name ?? "StackKit Labs | ERP Platform",
+            OrgLogoUrl = org?.LogoUrl,
+            OrgEmail = org?.Email,
+            Plans = plans,
+            Payments = payments,
+            Quotations = quotations,
+            Contracts = contracts,
+            SupportTickets = tickets,
         });
     }
 
@@ -207,6 +250,130 @@ public class SubscriptionsController : ControllerBase
         if (sub.Status == "Cancelled") return BadRequest(new { error = "Subscription is already cancelled." });
         await _subscriptions.CancelSubscription(sub.Id, ct);
         return NoContent();
+    }
+
+    [HttpPost("portal/{token}/support")]
+    [AllowAnonymous]
+    public async Task<IActionResult> PortalCreateTicket(string token, [FromBody] CreateSupportTicketRequest request, CancellationToken ct)
+    {
+        var sub = await _subscriptions.GetSubscriptionByToken(token, ct);
+        if (sub is null) return NotFound();
+        var id = await _subscriptions.CreateSupportTicket(sub.TenantId, sub.Id, request, ct);
+        return Ok(new { id });
+    }
+
+    [HttpGet("portal/{token}/support")]
+    [AllowAnonymous]
+    public async Task<IActionResult> PortalGetTickets(string token, CancellationToken ct)
+    {
+        var sub = await _subscriptions.GetSubscriptionByToken(token, ct);
+        if (sub is null) return NotFound();
+        return Ok(await _subscriptions.GetSupportTickets(sub.Id, ct));
+    }
+
+    [HttpPost("portal/{token}/quotations/{id:guid}/accept")]
+    [AllowAnonymous]
+    public async Task<IActionResult> PortalAcceptQuotation(string token, Guid id, CancellationToken ct)
+    {
+        var sub = await _subscriptions.GetSubscriptionByToken(token, ct);
+        if (sub is null) return NotFound();
+        var q = await _sales.GetQuotation(id, ct);
+        if (q is null || !string.Equals(q.CustomerEmail, sub.CustomerEmail, StringComparison.OrdinalIgnoreCase))
+            return Forbid();
+        await _sales.AcceptQuotation(id, ct);
+        return NoContent();
+    }
+
+    [HttpPost("portal/{token}/quotations/{id:guid}/reject")]
+    [AllowAnonymous]
+    public async Task<IActionResult> PortalRejectQuotation(string token, Guid id, CancellationToken ct)
+    {
+        var sub = await _subscriptions.GetSubscriptionByToken(token, ct);
+        if (sub is null) return NotFound();
+        var q = await _sales.GetQuotation(id, ct);
+        if (q is null || !string.Equals(q.CustomerEmail, sub.CustomerEmail, StringComparison.OrdinalIgnoreCase))
+            return Forbid();
+        await _sales.RejectQuotation(id, ct);
+        return NoContent();
+    }
+
+    // Admin: support ticket management
+    [HttpGet("support")]
+    [RequirePermission("Subscription.View")]
+    public async Task<IActionResult> GetAllSupportTickets(CancellationToken ct)
+        => Ok(await _subscriptions.GetAllSupportTickets(ct));
+
+    // ── Portal: Request Access ─────────────────────────────────────────────────
+
+    [HttpPost("portal/request-access")]
+    [AllowAnonymous]
+    public async Task<IActionResult> RequestPortalAccess([FromBody] RequestPortalAccessRequest request, CancellationToken ct)
+    {
+        var subs = await _subscriptions.GetSubscriptionsByEmail(request.Email, ct);
+        if (subs.Count > 0)
+        {
+            var rows = string.Join("", subs.Select(s =>
+            {
+                var url = $"{_webBaseUrl}/subscriptions/portal/{s.SelfServiceToken}";
+                var statusColor = s.Status switch
+                {
+                    "Active" => "#16a34a",
+                    "Trial"  => "#6366f1",
+                    "Paused" => "#d97706",
+                    _        => "#64748b",
+                };
+                return $"""
+                    <table cellpadding="0" cellspacing="0" role="presentation"
+                           style="width:100%;margin-bottom:12px;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
+                      <tr>
+                        <td style="padding:16px 20px;background:#f8fafc">
+                          <table cellpadding="0" cellspacing="0" role="presentation" style="width:100%">
+                            <tr>
+                              <td style="vertical-align:top">
+                                <p style="margin:0;font-size:15px;font-weight:600;color:#0f172a">{s.PlanName}</p>
+                                <p style="margin:4px 0 0;font-size:13px;color:#64748b">{s.BillingCycle} &middot; ₹{s.Price:N0}</p>
+                              </td>
+                              <td style="vertical-align:top;text-align:right">
+                                <span style="display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;
+                                             font-weight:600;color:{statusColor};background:{statusColor}1a">{s.Status}</span>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td colspan="2" style="padding-top:14px">
+                                <a href="{url}"
+                                   style="display:inline-block;padding:10px 20px;background:#6366f1;color:#ffffff;
+                                          font-size:14px;font-weight:600;text-decoration:none;border-radius:6px">
+                                  Open My Portal &rarr;
+                                </a>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+                    """;
+            }));
+
+            var tenantId = subs[0].TenantId;
+            var org = await _orgProfile.Get(tenantId, ct);
+            var companyName = org?.Name ?? "StackKit Labs | ERP Platform";
+
+            var (subject, body) = await _emailTemplates.Render(tenantId,
+                EmailTemplateCatalog.SubscriptionPortalLinks,
+                new Dictionary<string, string>
+                {
+                    ["CustomerName"]     = subs[0].CustomerName,
+                    ["SubscriptionRows"] = rows,
+                    ["LinkCount"]        = subs.Count.ToString(),
+                    ["CompanyName"]      = companyName,
+                    ["OrgLogoUrl"]       = org?.LogoUrl ?? "",
+                    ["SenderName"]       = companyName,
+                }, ct);
+
+            await _email.SendAsync(request.Email, subject, body, ct, context: "subscription.portal_link_requested");
+        }
+        // Always return OK to avoid email enumeration
+        return Ok(new { message = "If we found subscriptions for that email, a link has been sent." });
     }
 
     // ── Reminder ──────────────────────────────────────────────────────────────
@@ -233,3 +400,4 @@ public class SubscriptionsController : ControllerBase
 }
 
 public record SendReminderRequest(string Email);
+public record RequestPortalAccessRequest(string Email);

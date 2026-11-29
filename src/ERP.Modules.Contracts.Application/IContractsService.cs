@@ -107,6 +107,7 @@ public record BulkCreateContractsRequest(
 public interface IContractsService
 {
     Task<IReadOnlyList<ContractSummaryDto>> GetAll(CancellationToken ct);
+    Task<IReadOnlyList<ContractSummaryDto>> GetByPartyName(Guid tenantId, string partyName, CancellationToken ct);
     Task<ContractDto?> GetById(Guid id, CancellationToken ct);
     Task<Guid> Create(Guid tenantId, CreateContractRequest request, CancellationToken ct);
     Task Update(Guid id, UpdateContractRequest request, CancellationToken ct);

@@ -22,6 +22,14 @@ public class ContractsService : IContractsService
         return rows.Select(ToSummary).ToList();
     }
 
+    public async Task<IReadOnlyList<ContractSummaryDto>> GetByPartyName(Guid tenantId, string partyName, CancellationToken ct)
+    {
+        var rows = await _db.Contracts.IgnoreQueryFilters().AsNoTracking()
+            .Where(c => c.TenantId == tenantId && c.PartyName.Contains(partyName))
+            .OrderByDescending(c => c.CreatedAt).ToListAsync(ct);
+        return rows.Select(ToSummary).ToList();
+    }
+
     public async Task<ContractDto?> GetById(Guid id, CancellationToken ct)
     {
         var c = await _db.Contracts.AsNoTracking().Include(x => x.Lines)

@@ -39,6 +39,12 @@ export interface RecordPaymentRequest {
 export interface ChangePlanRequest { newPlanId: string; effective: 'Immediate' | 'NextCycle'; }
 export interface CreatePlanRequest { name: string; description: string | null; billingCycle: string; price: number; trialDays: number; }
 export interface CreateSubscriptionRequest { customerId: string | null; customerName: string; customerEmail: string; planId: string; }
+export interface CreateSupportTicketRequest { subject: string; description: string; priority: 'Low' | 'Medium' | 'High'; }
+export interface SubscriptionSupportTicket {
+  id: string; subscriptionId: string; customerName: string; customerEmail: string;
+  subject: string; description: string; status: string; priority: string;
+  resolution: string | null; createdAt: string; updatedAt: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class SubscriptionsService {
@@ -76,6 +82,10 @@ export class SubscriptionsService {
   generateRevenueEntries() { return firstValueFrom(this.http.post(`${this.base}/api/subscriptions/revenue/generate`, {})); }
 
   // Self-service portal
-  getPortal(token: string) { return firstValueFrom(this.http.get<Partial<Subscription>>(`${this.base}/api/subscriptions/portal/${token}`)); }
+  getPortal(token: string) { return firstValueFrom(this.http.get<Partial<Subscription> & { orgName: string; orgLogoUrl: string | null; orgEmail: string | null; planId: string; plans: SubscriptionPlan[]; payments: SubscriptionPayment[]; quotations: any[]; contracts: any[]; supportTickets: SubscriptionSupportTicket[] }>(`${this.base}/api/subscriptions/portal/${token}`)); }
+  requestPortalAccess(email: string) { return firstValueFrom(this.http.post(`${this.base}/api/subscriptions/portal/request-access`, { email })); }
   portalCancel(token: string) { return firstValueFrom(this.http.post(`${this.base}/api/subscriptions/portal/${token}/cancel`, {})); }
+  portalCreateTicket(token: string, r: CreateSupportTicketRequest) { return firstValueFrom(this.http.post<{ id: string }>(`${this.base}/api/subscriptions/portal/${token}/support`, r)); }
+  portalAcceptQuotation(token: string, id: string) { return firstValueFrom(this.http.post(`${this.base}/api/subscriptions/portal/${token}/quotations/${id}/accept`, {})); }
+  portalRejectQuotation(token: string, id: string) { return firstValueFrom(this.http.post(`${this.base}/api/subscriptions/portal/${token}/quotations/${id}/reject`, {})); }
 }

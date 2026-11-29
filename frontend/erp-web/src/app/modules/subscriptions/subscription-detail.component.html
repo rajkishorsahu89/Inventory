@@ -89,7 +89,19 @@
           @if (s.selfServiceToken) {
             <div class="col-span-full">
               <p class="text-[11px] text-fg-muted">Self-Service Portal</p>
-              <p class="mt-0.5 text-[12px] font-mono text-primary truncate">/subscriptions/portal/{{ s.selfServiceToken }}</p>
+              <div class="mt-1 flex items-center gap-2">
+                <p class="text-[12px] font-mono text-primary truncate">/subscriptions/portal/{{ s.selfServiceToken }}</p>
+                <button (click)="copyPortalLink(s.selfServiceToken)"
+                  class="shrink-0 rounded-md border border-border px-2 py-0.5 text-[11px] text-fg-muted hover:bg-surface-hover transition-colors flex items-center gap-1">
+                  <app-icon name="copy" [size]="3" />
+                  {{ copied() ? 'Copied!' : 'Copy' }}
+                </button>
+                <a [href]="'/subscriptions/portal/' + s.selfServiceToken" target="_blank"
+                  class="shrink-0 rounded-md border border-border px-2 py-0.5 text-[11px] text-fg-muted hover:bg-surface-hover transition-colors flex items-center gap-1">
+                  <app-icon name="link" [size]="3" />
+                  Open
+                </a>
+              </div>
             </div>
           }
         </div>
@@ -103,7 +115,7 @@
         @if (history().length === 0) {
           <div class="px-5 py-6 text-center text-[13px] text-fg-muted">No history yet</div>
         } @else {
-          <div class="px-5 py-4">
+          <div class="px-5 py-4 max-h-[320px] overflow-y-auto scrollbar-thin-light">
             <ol class="relative border-l border-border pl-4 space-y-4">
               @for (h of history(); track h.id) {
                 <li class="relative">
@@ -177,6 +189,42 @@
         </div>
       }
     </app-card>
+    <!-- Revenue Recognition -->
+    @if (revenueEntries().length > 0) {
+      <app-card>
+        <div class="border-b border-border px-5 py-3.5">
+          <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Revenue Recognition</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="app-table">
+            <thead>
+              <tr>
+                <th>Period</th>
+                <th class="text-right">Total</th>
+                <th class="text-right">Recognized</th>
+                <th class="text-right">Deferred</th>
+                <th>Status</th>
+                <th>Recognized At</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of revenueEntries(); track r.id) {
+                <tr>
+                  <td class="font-medium text-fg tabular-nums">
+                    {{ r.periodStart | date:'mediumDate' }} – {{ r.periodEnd | date:'mediumDate' }}
+                  </td>
+                  <td class="text-right tabular-nums">{{ r.totalAmount | currency:'INR':'symbol':'1.0-0' }}</td>
+                  <td class="text-right tabular-nums text-success">{{ r.recognizedAmount | currency:'INR':'symbol':'1.0-0' }}</td>
+                  <td class="text-right tabular-nums text-warning">{{ r.deferredAmount | currency:'INR':'symbol':'1.0-0' }}</td>
+                  <td><app-badge [tone]="r.status === 'FullyRecognized' ? 'success' : 'warning'">{{ r.status }}</app-badge></td>
+                  <td class="text-fg-muted text-[12px]">{{ r.recognizedAt ? (r.recognizedAt | date:'mediumDate') : '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </app-card>
+    }
   }
 </div>
 

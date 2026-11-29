@@ -102,6 +102,22 @@ public class SubscriptionRevenueEntry : Entity
     public DateTime CreatedAt { get; set; }
 }
 
+public class SubscriptionSupportTicket : Entity
+{
+    public new Guid Id { get => base.Id; set => base.Id = value; }
+    public new Guid TenantId { get => base.TenantId; set => base.TenantId = value; }
+    public Guid SubscriptionId { get; set; }
+    public string CustomerName { get; set; } = null!;
+    public string CustomerEmail { get; set; } = null!;
+    public string Subject { get; set; } = null!;
+    public string Description { get; set; } = null!;
+    public string Status { get; set; } = "Open";   // Open / InProgress / Resolved / Closed
+    public string Priority { get; set; } = "Medium"; // Low / Medium / High
+    public string? Resolution { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
+
 public class SubscriptionsDbContext : DbContext
 {
     private readonly ITenantContext _tenantContext;
@@ -118,6 +134,7 @@ public class SubscriptionsDbContext : DbContext
     public DbSet<SubscriptionPayment> Payments => Set<SubscriptionPayment>();
     public DbSet<SubscriptionDunningLog> DunningLogs => Set<SubscriptionDunningLog>();
     public DbSet<SubscriptionRevenueEntry> RevenueEntries => Set<SubscriptionRevenueEntry>();
+    public DbSet<SubscriptionSupportTicket> SupportTickets => Set<SubscriptionSupportTicket>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -199,6 +216,21 @@ public class SubscriptionsDbContext : DbContext
             e.HasIndex(r => new { r.TenantId, r.SubscriptionId, r.PeriodStart }).IsUnique();
             e.HasQueryFilter(r => r.TenantId == _tenantContext.TenantId);
             e.Ignore(r => r.DomainEvents);
+        });
+
+        modelBuilder.Entity<SubscriptionSupportTicket>(e =>
+        {
+            e.HasKey(t => t.Id);
+            e.Property(t => t.CustomerName).HasMaxLength(300).IsRequired();
+            e.Property(t => t.CustomerEmail).HasMaxLength(300).IsRequired();
+            e.Property(t => t.Subject).HasMaxLength(500).IsRequired();
+            e.Property(t => t.Description).HasMaxLength(4000).IsRequired();
+            e.Property(t => t.Status).HasMaxLength(20).IsRequired();
+            e.Property(t => t.Priority).HasMaxLength(20).IsRequired();
+            e.Property(t => t.Resolution).HasMaxLength(2000);
+            e.HasIndex(t => t.SubscriptionId);
+            e.HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
+            e.Ignore(t => t.DomainEvents);
         });
     }
 }

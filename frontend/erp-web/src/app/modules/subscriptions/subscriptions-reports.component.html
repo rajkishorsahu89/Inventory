@@ -8,6 +8,10 @@
         <app-icon name="sparkle" [size]="3.5" /> AI Report
       </app-button>
     }
+    <app-button variant="secondary" [loading]="generatingRevenue()" [disabled]="generatingRevenue()" (click)="generateRevenue()">
+      <app-icon name="bar-chart" [size]="3.5" />
+      Generate Revenue Entries
+    </app-button>
     <app-button variant="secondary" routerLink="/subscriptions">Back to Dashboard</app-button>
   </app-page-header>
 

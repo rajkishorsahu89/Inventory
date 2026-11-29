@@ -78,6 +78,10 @@ export const routes: Routes = [
     canActivate: [supplierPortalGuard],
   },
   {
+    path: 'subscriptions/portal/request-access',
+    loadComponent: () => import('./modules/subscriptions/subscription-portal-request.component').then((m) => m.SubscriptionPortalRequestComponent),
+  },
+  {
     path: 'subscriptions/portal/:token',
     loadComponent: () => import('./modules/subscriptions/subscription-portal.component').then((m) => m.SubscriptionPortalComponent),
   },

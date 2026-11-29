@@ -195,6 +195,14 @@ public class SalesService : ISalesService
         return rows.Select(ToQuotationDto).ToList();
     }
 
+    public async Task<IReadOnlyList<SalesQuotationDto>> GetQuotationsByCustomerEmail(Guid tenantId, string email, CancellationToken ct)
+    {
+        var rows = await _db.SalesQuotations.IgnoreQueryFilters().AsNoTracking().Include(q => q.Lines)
+            .Where(q => q.TenantId == tenantId && q.CustomerEmail == email && (q.Status == "Sent" || q.Status == "Draft"))
+            .OrderByDescending(q => q.QuoteDate).ToListAsync(ct);
+        return rows.Select(ToQuotationDto).ToList();
+    }
+
     public async Task<SalesQuotationDto?> GetQuotation(Guid id, CancellationToken ct)
     {
         var q = await _db.SalesQuotations.AsNoTracking().Include(q => q.Lines).SingleOrDefaultAsync(q => q.Id == id, ct);

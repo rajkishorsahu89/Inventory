@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { SubscriptionsService, Subscription, SubscriptionPlan, SubscriptionHistoryEntry, SubscriptionPayment, RecordPaymentRequest, ChangePlanRequest } from './subscriptions.service';
+import { SubscriptionsService, Subscription, SubscriptionPlan, SubscriptionHistoryEntry, SubscriptionPayment, SubscriptionRevenueEntry, RecordPaymentRequest, ChangePlanRequest } from './subscriptions.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -29,6 +29,7 @@ export class SubscriptionDetailComponent implements OnInit {
   sub = signal<Subscription | null>(null);
   history = signal<SubscriptionHistoryEntry[]>([]);
   payments = signal<SubscriptionPayment[]>([]);
+  revenueEntries = signal<SubscriptionRevenueEntry[]>([]);
   loading = signal(true);
   acting = signal(false);
 
@@ -57,14 +58,16 @@ export class SubscriptionDetailComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id')!;
     try {
-      const [sub, history, payments] = await Promise.all([
+      const [sub, history, payments, revenue] = await Promise.all([
         this.svc.getById(id),
         this.svc.getHistory(id),
         this.svc.getPayments(id),
+        this.svc.getRevenueEntries(id),
       ]);
       this.sub.set(sub);
       this.history.set(history);
       this.payments.set(payments);
+      this.revenueEntries.set(revenue);
       this.reminderEmail.set(sub.customerEmail);
     } catch {
       this.toast.error('Failed to load subscription.');
@@ -93,7 +96,12 @@ export class SubscriptionDetailComponent implements OnInit {
       await this.svc.recordPayment(id, this.paymentForm);
       this.toast.success('Payment recorded.');
       this.showPaymentModal.set(false);
-      this.payments.set(await this.svc.getPayments(id));
+      const [payments, history] = await Promise.all([
+        this.svc.getPayments(id),
+        this.svc.getHistory(id),
+      ]);
+      this.payments.set(payments);
+      this.history.set(history);
     } catch {
       this.toast.error('Failed to record payment.');
     } finally {
@@ -199,6 +207,18 @@ export class SubscriptionDetailComponent implements OnInit {
     if (s === 'Trial') return 'primary';
     if (s === 'Paused') return 'warning';
     return 'neutral';
+  }
+
+  copied = signal(false);
+
+  async copyPortalLink(token: string) {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/subscriptions/portal/${token}`);
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 2000);
+    } catch {
+      this.toast.error('Could not copy to clipboard.');
+    }
   }
 
   retryingPaymentId = signal<string | null>(null);

@@ -47,6 +47,7 @@ public interface ISalesService
 
     // Quotations
     Task<IReadOnlyList<SalesQuotationDto>> GetQuotations(CancellationToken ct);
+    Task<IReadOnlyList<SalesQuotationDto>> GetQuotationsByCustomerEmail(Guid tenantId, string email, CancellationToken ct);
     Task<SalesQuotationDto?> GetQuotation(Guid id, CancellationToken ct);
     Task<Guid> CreateQuotation(Guid tenantId, CreateQuotationRequest request, CancellationToken ct);
     Task SendQuotation(Guid id, CancellationToken ct);

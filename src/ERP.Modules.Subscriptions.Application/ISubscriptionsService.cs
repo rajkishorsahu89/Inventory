@@ -7,7 +7,7 @@ public record SubscriptionPlanDto(
     decimal Price, int TrialDays, bool IsActive, DateTime CreatedAt);
 
 public record SubscriptionDto(
-    Guid Id, Guid? CustomerId, string CustomerName, string CustomerEmail,
+    Guid Id, Guid TenantId, Guid? CustomerId, string CustomerName, string CustomerEmail,
     Guid PlanId, string PlanName, string BillingCycle, decimal Price,
     string Status, DateTime StartDate, DateTime CurrentPeriodEnd,
     DateTime? TrialEndsAt, DateTime? CancelledAt, DateTime CreatedAt,
@@ -39,6 +39,12 @@ public record UpdatePlanRequest(string Name, string? Description, string Billing
 public record CreateSubscriptionRequest(Guid? CustomerId, string CustomerName, string CustomerEmail, Guid PlanId);
 public record RecordPaymentRequest(decimal Amount, string BillingPeriod, DateTime PaidAt, string Method, string? Notes);
 public record ChangePlanRequest(Guid NewPlanId, string Effective = "Immediate");
+public record CreateSupportTicketRequest(string Subject, string Description, string Priority = "Medium");
+
+public record SubscriptionSupportTicketDto(
+    Guid Id, Guid SubscriptionId, string CustomerName, string CustomerEmail,
+    string Subject, string Description, string Status, string Priority,
+    string? Resolution, DateTime CreatedAt, DateTime UpdatedAt);
 
 // ── Interface ─────────────────────────────────────────────────────────────────
 
@@ -46,6 +52,7 @@ public interface ISubscriptionsService
 {
     // Plans
     Task<IReadOnlyList<SubscriptionPlanDto>> GetPlans(CancellationToken ct);
+    Task<IReadOnlyList<SubscriptionPlanDto>> GetPlansByTenant(Guid tenantId, CancellationToken ct);
     Task<Guid> CreatePlan(Guid tenantId, CreatePlanRequest request, CancellationToken ct);
     Task UpdatePlan(Guid id, UpdatePlanRequest request, CancellationToken ct);
     Task TogglePlan(Guid id, CancellationToken ct);
@@ -60,6 +67,7 @@ public interface ISubscriptionsService
     Task ResumeSubscription(Guid id, CancellationToken ct);
     Task ChangePlan(Guid id, Guid tenantId, ChangePlanRequest request, CancellationToken ct);
     Task<SubscriptionDto?> GetSubscriptionByToken(string token, CancellationToken ct);
+    Task<IReadOnlyList<SubscriptionDto>> GetSubscriptionsByEmail(string email, CancellationToken ct);
 
     // History
     Task<IReadOnlyList<SubscriptionHistoryEntryDto>> GetHistory(Guid subscriptionId, CancellationToken ct);
@@ -82,4 +90,9 @@ public interface ISubscriptionsService
     // Billing worker
     Task<IReadOnlyList<SubscriptionDto>> GetDueForBilling(DateTime now, CancellationToken ct);
     Task AdvanceBillingPeriod(Guid id, CancellationToken ct);
+
+    // Support tickets
+    Task<Guid> CreateSupportTicket(Guid tenantId, Guid subscriptionId, CreateSupportTicketRequest request, CancellationToken ct);
+    Task<IReadOnlyList<SubscriptionSupportTicketDto>> GetSupportTickets(Guid subscriptionId, CancellationToken ct);
+    Task<IReadOnlyList<SubscriptionSupportTicketDto>> GetAllSupportTickets(CancellationToken ct);
 }
