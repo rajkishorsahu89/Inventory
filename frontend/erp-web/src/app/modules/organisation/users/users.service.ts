@@ -33,4 +33,5 @@ export class UsersService {
   resetPassword(id: string, newPassword: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/reset-password`, { newPassword }), { defaultValue: undefined }); }
   deactivate(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/deactivate`, {}), { defaultValue: undefined }); }
   reactivate(id: string): Promise<void> { return firstValueFrom(this.http.post<void>(`${this.base}/${id}/reactivate`, {}), { defaultValue: undefined }); }
+  setBranchScope(id: string, branchIds: string[]): Promise<void> { return firstValueFrom(this.http.put<void>(`${this.base}/${id}/branch-scope`, { branchIds }), { defaultValue: undefined }); }
 }

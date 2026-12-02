@@ -1,14 +1,15 @@
 namespace ERP.Platform.Organisations;
 
-public record OrganisationSecurityPolicyDto(bool RequireMfaForAllUsers);
+public record OrganisationSecurityPolicyDto(bool RequireMfaForAllUsers, string? IpAllowlist);
 
-// Deliberately separate from IOrganisationProfileService (branding/display) and
-// IOrganisationComplianceService (statutory identifiers) — same "genuinely
-// different concern" split those two already made, applied to a third one:
-// security policy.
 public interface IOrganisationSecurityPolicyService
 {
     Task<OrganisationSecurityPolicyDto?> Get(Guid organisationId, CancellationToken cancellationToken);
 
     Task SetMfaRequirement(Guid organisationId, bool required, CancellationToken cancellationToken);
+
+    Task SetIpAllowlist(Guid organisationId, string? cidrList, CancellationToken cancellationToken);
+
+    // Returns the parsed CIDR list for the given org; empty list = no restriction.
+    Task<IReadOnlyList<string>> GetAllowedCidrs(Guid organisationId, CancellationToken cancellationToken);
 }

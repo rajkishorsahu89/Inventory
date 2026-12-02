@@ -518,6 +518,7 @@ export const ORGANIZATION_SECTION: ModuleDef = {
     { routerLink: '/organisation/activity-log', icon: 'clock', label: 'Activity Log', requiresPermission: 'User.Manage' },
     { routerLink: '/organisation/audit-log', icon: 'activity', label: 'Audit Log', requiresPermission: 'User.Manage' },
     { routerLink: '/organisation/profile', icon: 'building', label: 'Organisation Profile', group: 'Company', requiresPermission: 'User.Manage' },
+    { routerLink: '/organisation/sso', icon: 'key', label: 'SSO / Identity', requiresPermission: 'User.Manage' },
     {
       routerLink: '/organisation/billing', icon: 'wallet', label: 'Plan & Billing', requiresPermission: 'Billing.View',
       children: [

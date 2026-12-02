@@ -46,6 +46,9 @@
               <div class="flex items-center justify-end gap-1">
                 <app-button variant="ghost" (click)="openManageAccess(u)">Manage Access</app-button>
                 <app-button variant="ghost" (click)="openChangeRole(u)">Change Role</app-button>
+                @if (allBranches().length > 0) {
+                  <app-button variant="ghost" (click)="openBranchScope(u)">Branch Access</app-button>
+                }
                 <app-button variant="ghost" (click)="openReset(u)">Reset Password</app-button>
                 @if (u.isActive) {
                   <app-button variant="ghost" (click)="confirmDeactivate.set(u)">Deactivate</app-button>
@@ -203,6 +206,35 @@
       <div class="flex justify-end gap-2 pt-2">
         <app-button variant="ghost" (click)="confirmDeactivate.set(null)">Cancel</app-button>
         <app-button variant="danger" (click)="confirmAndDeactivate()">Deactivate</app-button>
+      </div>
+    </div>
+  </app-modal>
+}
+
+@if (showBranchScope() && branchScopeTarget()) {
+  <app-modal [title]="'Branch Access — ' + fullName(branchScopeTarget()!)" icon="building" (close)="showBranchScope.set(false)">
+    <div class="space-y-4">
+      <p class="text-[13px] text-fg-muted">
+        Select the branches this user can see. Leave all unchecked to allow access to all branches.
+      </p>
+      @if (allBranches().length === 0) {
+        <p class="text-[13px] text-fg-muted italic">No branches configured for this organisation.</p>
+      } @else {
+        <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+          @for (b of allBranches(); track b.id) {
+            <label class="flex items-center gap-3 cursor-pointer rounded-lg border border-border px-3 py-2.5 hover:bg-surface-hover text-[13px]">
+              <input type="checkbox" class="rounded border-border accent-primary" [checked]="hasBranch(b.id)" (change)="toggleBranch(b.id)" />
+              <span class="font-medium text-fg">{{ b.name }}</span>
+            </label>
+          }
+        </div>
+      }
+      @if (branchScopeError()) {
+        <p class="rounded-lg bg-danger/10 px-3 py-2 text-[13px] text-danger">{{ branchScopeError() }}</p>
+      }
+      <div class="flex justify-end gap-2 pt-2">
+        <app-button variant="ghost" (click)="showBranchScope.set(false)">Cancel</app-button>
+        <app-button [loading]="branchScopeSaving()" (click)="saveBranchScope()">Save</app-button>
       </div>
     </div>
   </app-modal>

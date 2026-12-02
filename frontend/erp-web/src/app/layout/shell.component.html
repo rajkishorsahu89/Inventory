@@ -391,6 +391,11 @@
               Mark all read
             </button>
           }
+          <a routerLink="/notifications/preferences" (click)="closeNotifications()"
+            class="mr-1 flex size-8 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
+            title="Notification preferences">
+            <app-icon name="settings" [size]="4" />
+          </a>
           <button type="button" (click)="closeNotifications()"
             class="flex size-8 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg">
             <app-icon name="x" [size]="4.5" />
@@ -435,6 +440,9 @@
                 [class.bg-transparent]="notification.isRead"></span>
               <div class="min-w-0 flex-1">
                 <button type="button" class="w-full text-left" (click)="openNotification(notification)">
+                  @if (notification.category && notification.category !== 'Uncategorized') {
+                    <span class="mb-1 inline-block rounded-full bg-surface-hover px-2 py-0.5 text-[10px] font-medium text-fg-muted">{{ notifCategoryLabel(notification.category) }}</span>
+                  }
                   <span class="block text-[13px] font-semibold text-fg">{{ notification.title }}</span>
                   <span class="mt-0.5 block text-[12.5px] text-fg-muted">{{ notification.body }}</span>
                   <span class="mt-1.5 block text-[11.5px] text-fg-muted">{{ notification.createdAt | date:'MMM d, h:mm a' }}</span>
@@ -461,6 +469,14 @@
               </div>
             </div>
           }
+        }
+        @if (hasMoreNotifications()) {
+          <div class="p-4 text-center">
+            <button type="button" (click)="loadMoreNotifications()"
+              class="text-[12px] font-semibold text-primary hover:underline">
+              Load more
+            </button>
+          </div>
         }
       </div>
     </div>

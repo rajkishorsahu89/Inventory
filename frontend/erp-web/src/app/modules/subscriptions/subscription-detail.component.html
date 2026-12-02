@@ -225,6 +225,57 @@
         </div>
       </app-card>
     }
+    <!-- Support Tickets -->
+    <app-card>
+      <div class="border-b border-border px-5 py-3.5">
+        <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Support Tickets</h2>
+      </div>
+      @if (supportTickets().length === 0) {
+        <div class="px-5 py-8 text-center text-[13px] text-fg-muted">No support tickets yet</div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="app-table">
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Submitted</th>
+                <th>Resolution</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of supportTickets(); track t.id) {
+                <tr>
+                  <td class="font-medium text-fg max-w-[260px]">
+                    <a [routerLink]="['/subscriptions/support', t.id]" class="truncate block hover:text-primary transition-colors">{{ t.subject }}</a>
+                    <p class="text-[11px] text-fg-muted truncate">{{ t.description }}</p>
+                  </td>
+                  <td>
+                    <app-badge [tone]="t.priority === 'High' ? 'danger' : t.priority === 'Medium' ? 'warning' : 'neutral'">{{ t.priority }}</app-badge>
+                  </td>
+                  <td><app-badge [tone]="ticketStatusTone(t.status)">{{ t.status }}</app-badge></td>
+                  <td class="text-[12px] text-fg-muted">{{ t.createdAt | date:'mediumDate' }}</td>
+                  <td class="text-[12px] text-fg-muted max-w-[200px]">
+                    @if (t.resolution) {
+                      <span class="truncate block">{{ t.resolution }}</span>
+                    } @else {
+                      <span class="text-fg-subtle">—</span>
+                    }
+                  </td>
+                  <td>
+                    @if (t.status !== 'Closed') {
+                      <app-button size="sm" variant="secondary" (click)="openTicketStatus(t)">Update</app-button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </app-card>
   }
 </div>
 
@@ -347,6 +398,40 @@
       <app-button [loading]="changingPlan()" [disabled]="changingPlan() || !changePlanForm.newPlanId" (click)="doChangePlan()">
         Change Plan
       </app-button>
+    </div>
+  </app-modal>
+}
+
+<!-- Ticket Status Modal -->
+@if (showTicketStatusModal()) {
+  <app-modal title="Update Support Ticket" icon="chat-bubble-left-right" (close)="showTicketStatusModal.set(false)">
+    @if (selectedTicket(); as t) {
+      <div class="mb-4 rounded-xl border border-border bg-surface-hover px-4 py-3">
+        <p class="text-[13px] font-medium text-fg">{{ t.subject }}</p>
+        <p class="mt-0.5 text-[12px] text-fg-muted">{{ t.description }}</p>
+        <p class="mt-1 text-[11px] text-fg-subtle">Submitted by {{ t.customerName }} · {{ t.createdAt | date:'mediumDate' }}</p>
+      </div>
+    }
+    <div class="grid gap-4">
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Status</label>
+        <div class="relative">
+          <select [(ngModel)]="ticketStatusForm.status"
+            class="w-full appearance-none rounded-xl border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10">
+            @for (s of TICKET_STATUSES; track s) { <option>{{ s }}</option> }
+          </select>
+          <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+        </div>
+      </div>
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Resolution <span class="text-fg-muted">(optional)</span></label>
+        <textarea [(ngModel)]="$any(ticketStatusForm).resolution" rows="3" placeholder="Describe how the issue was resolved…"
+          class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"></textarea>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <app-button variant="secondary" (click)="showTicketStatusModal.set(false)">Cancel</app-button>
+      <app-button [loading]="savingTicketStatus()" [disabled]="savingTicketStatus()" (click)="saveTicketStatus()">Save</app-button>
     </div>
   </app-modal>
 }

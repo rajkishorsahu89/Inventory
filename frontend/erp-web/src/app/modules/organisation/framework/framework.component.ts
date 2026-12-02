@@ -23,6 +23,7 @@ const TILES: FrameworkTile[] = [
   { label: 'Printing', icon: 'download' },
   { label: 'System', icon: 'settings' },
   { label: 'Users', icon: 'users', routerLink: '/organisation/users' },
+  { label: 'Notifications', icon: 'bell', routerLink: '/notifications/preferences' },
   { label: 'Roles', icon: 'shield', routerLink: '/organisation/roles' },
   { label: 'Website', icon: 'sitemap' },
 ];

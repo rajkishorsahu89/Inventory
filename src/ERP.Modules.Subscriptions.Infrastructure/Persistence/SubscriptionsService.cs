@@ -221,6 +221,14 @@ public class SubscriptionsService : ISubscriptionsService
         return s is null ? null : ToDto(s);
     }
 
+    public async Task RotateSelfServiceToken(Guid id, CancellationToken ct)
+    {
+        var s = await _db.Subscriptions.IgnoreQueryFilters().FirstOrDefaultAsync(x => x.Id == id, ct);
+        if (s is null) return;
+        s.SelfServiceToken = Guid.NewGuid().ToString("N");
+        await _db.SaveChangesAsync(ct);
+    }
+
     public async Task<IReadOnlyList<SubscriptionDto>> GetSubscriptionsByEmail(string email, CancellationToken ct)
     {
         var rows = await _db.Subscriptions.IgnoreQueryFilters().AsNoTracking()
@@ -498,8 +506,71 @@ public class SubscriptionsService : ISubscriptionsService
         return ticket.Id;
     }
 
+    public async Task UpdateSupportTicket(Guid id, CreateSupportTicketRequest request, CancellationToken ct)
+    {
+        var ticket = await _db.SupportTickets.IgnoreQueryFilters().FirstOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new InvalidOperationException("Ticket not found.");
+        ticket.Subject = request.Subject;
+        ticket.Description = request.Description;
+        ticket.Priority = request.Priority;
+        ticket.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task UpdateTicketStatus(Guid id, UpdateTicketStatusRequest request, CancellationToken ct)
+    {
+        var ticket = await _db.SupportTickets.IgnoreQueryFilters().FirstOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new InvalidOperationException("Ticket not found.");
+        ticket.Status = request.Status;
+        if (request.Resolution != null) ticket.Resolution = request.Resolution;
+        ticket.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task<SubscriptionSupportTicketDto?> GetTicket(Guid ticketId, CancellationToken ct)
+    {
+        var t = await _db.SupportTickets.AsNoTracking().IgnoreQueryFilters()
+            .FirstOrDefaultAsync(x => x.Id == ticketId, ct);
+        return t == null ? null : ToTicketDto(t);
+    }
+
+    public async Task<IReadOnlyList<TicketCommentDto>> GetTicketComments(Guid ticketId, CancellationToken ct)
+        => (await _db.TicketComments.AsNoTracking().IgnoreQueryFilters()
+            .Where(c => c.TicketId == ticketId)
+            .OrderBy(c => c.CreatedAt).ToListAsync(ct))
+            .Select(c => new TicketCommentDto(c.Id, c.TicketId, c.Body, c.AuthorName, c.AuthorType, c.CreatedAt))
+            .ToList();
+
+    public async Task<Guid> AddTicketComment(Guid tenantId, Guid ticketId, AddTicketCommentRequest request, CancellationToken ct)
+    {
+        var comment = new SubscriptionTicketComment
+        {
+            Id         = Guid.NewGuid(),
+            TenantId   = tenantId,
+            TicketId   = ticketId,
+            Body       = request.Body,
+            AuthorName = request.AuthorName,
+            AuthorType = request.AuthorType,
+            CreatedAt  = DateTime.UtcNow,
+        };
+        _db.TicketComments.Add(comment);
+        // Mark ticket as InProgress if still Open and a staff comment arrives
+        if (request.AuthorType == "Staff")
+        {
+            var ticket = await _db.SupportTickets.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(t => t.Id == ticketId, ct);
+            if (ticket != null && ticket.Status == "Open")
+            {
+                ticket.Status = "InProgress";
+                ticket.UpdatedAt = DateTime.UtcNow;
+            }
+        }
+        await _db.SaveChangesAsync(ct);
+        return comment.Id;
+    }
+
     public async Task<IReadOnlyList<SubscriptionSupportTicketDto>> GetSupportTickets(Guid subscriptionId, CancellationToken ct)
-        => (await _db.SupportTickets.AsNoTracking()
+        => (await _db.SupportTickets.AsNoTracking().IgnoreQueryFilters()
             .Where(t => t.SubscriptionId == subscriptionId)
             .OrderByDescending(t => t.CreatedAt).ToListAsync(ct))
             .Select(ToTicketDto).ToList();

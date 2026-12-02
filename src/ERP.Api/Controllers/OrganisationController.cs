@@ -172,6 +172,14 @@ public class OrganisationController : ControllerBase
         return NoContent();
     }
 
+    [HttpPut("security-policy/ip-allowlist")]
+    [RequirePermission("Organisation.ManageComplianceProfile")]
+    public async Task<IActionResult> UpdateIpAllowlist(UpdateIpAllowlistRequest body, CancellationToken cancellationToken)
+    {
+        await _securityPolicyService.SetIpAllowlist(_tenantContext.TenantId, body.IpAllowlist, cancellationToken);
+        return NoContent();
+    }
+
     // AI feature toggle — read open (same self-info reasoning as the other GET
     // endpoints above), write gated on the same admin permission used throughout
     // this controller.
@@ -224,6 +232,8 @@ public record UpdateProfileRequest(string Name, string? LogoUrl, string? Timezon
     string? Phone, string? Email, string? Website);
 
 public record UpdateSecurityPolicyRequest(bool RequireMfaForAllUsers);
+
+public record UpdateIpAllowlistRequest(string? IpAllowlist);
 
 public record UpdateAiSettingsRequest(bool AiEnabled, IReadOnlyList<string>? EnabledModules);
 

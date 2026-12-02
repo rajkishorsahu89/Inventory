@@ -92,6 +92,29 @@ public class User
         MfaEnabled = false;
     }
 
+    // Comma-separated list of Branch GUIDs this user is allowed to see. Null means
+    // no restriction (the user sees all branches). Used by HR query handlers to scope
+    // employee/attendance/leave results to the user's assigned branches only.
+    public string? AllowedBranchIds { get; private set; }
+
+    public void SetBranchScope(IEnumerable<Guid>? branchIds)
+    {
+        var ids = branchIds?.ToList();
+        AllowedBranchIds = (ids is null || ids.Count == 0)
+            ? null
+            : string.Join(',', ids.Select(id => id.ToString()));
+    }
+
+    public IReadOnlyList<Guid> GetAllowedBranchIds()
+        => string.IsNullOrWhiteSpace(AllowedBranchIds)
+            ? []
+            : AllowedBranchIds
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(s => Guid.TryParse(s, out var g) ? g : (Guid?)null)
+                .OfType<Guid>()
+                .ToList()
+                .AsReadOnly();
+
     public bool IsLockedOut() => LockedUntil is { } lockedUntil && lockedUntil > DateTime.UtcNow;
 
     public void RecordFailedLogin()

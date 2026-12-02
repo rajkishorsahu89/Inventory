@@ -62,6 +62,10 @@ public class Organisation
     // e.g. "1,2,3,4,5" = Mon–Fri. Null/empty → default Mon–Fri.
     public string? WorkingDays { get; private set; }
 
+    // Comma-separated CIDR ranges (e.g. "203.0.113.0/24,10.0.0.0/8") that are
+    // allowed to access the ERP. Null/empty means no IP restriction.
+    public string? IpAllowlist { get; private set; }
+
     private Organisation()
     {
         // EF Core
@@ -158,6 +162,17 @@ public class Organisation
         AiEnabledModules = (moduleIds == null || moduleIds.Count == 0)
             ? null
             : string.Join(',', moduleIds.Select(m => m.ToLowerInvariant()));
+    }
+
+    public void SetIpAllowlist(string? cidrList)
+    {
+        IpAllowlist = string.IsNullOrWhiteSpace(cidrList) ? null : cidrList.Trim();
+    }
+
+    public IReadOnlyList<string> GetAllowedCidrs()
+    {
+        if (string.IsNullOrWhiteSpace(IpAllowlist)) return [];
+        return IpAllowlist.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
     public IReadOnlyList<string> GetAiEnabledModuleIds()

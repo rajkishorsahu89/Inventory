@@ -26,6 +26,7 @@ export class SupplierPortalComponent implements OnInit {
   readonly auth = inject(SupplierAuthService);
   private readonly router = inject(Router);
 
+  readonly currentYear = new Date().getFullYear();
   me = signal<SupplierMe | null>(null);
   pos = signal<SupplierPo[]>([]);
   invoices = signal<SupplierInvoice[]>([]);
@@ -40,6 +41,8 @@ export class SupplierPortalComponent implements OnInit {
   invoiceSuccess = signal(false);
   invoiceError = signal('');
   invoiceForm = { poId: '', invoiceNumber: '', invoiceDate: '', dueDate: '', totalAmount: 0, notes: '' };
+  invoiceAttachment: File | null = null;
+  invoiceAttachmentName = signal('');
 
   poOptions = computed<SelectOption[]>(() =>
     this.pos().map(po => ({ value: po.id, label: `${po.poNumber} — ${this.orgCurrency.symbol()}${po.totalAmount.toLocaleString('en-IN')}` })));
@@ -91,6 +94,7 @@ export class SupplierPortalComponent implements OnInit {
         this.service.getRfqs(),
       ]);
       this.me.set(me);
+      this.auth.setOrgLogo(me.orgLogoUrl ?? null);
       this.pos.set(pos);
       this.invoices.set(invoices);
       this.documents.set(documents);
@@ -136,11 +140,14 @@ export class SupplierPortalComponent implements OnInit {
         dueDate: this.invoiceForm.dueDate || null,
         totalAmount: this.invoiceForm.totalAmount,
         notes: this.invoiceForm.notes || null,
+        attachment: this.invoiceAttachment,
       });
       const invoices = await this.service.getInvoices();
       this.invoices.set(invoices);
       this.invoiceSuccess.set(true);
       this.invoiceForm = { poId: '', invoiceNumber: '', invoiceDate: '', dueDate: '', totalAmount: 0, notes: '' };
+      this.invoiceAttachment = null;
+      this.invoiceAttachmentName.set('');
       this.showInvoiceForm.set(false);
     } catch {
       this.invoiceError.set('Could not submit invoice. Please try again.');
@@ -196,6 +203,12 @@ export class SupplierPortalComponent implements OnInit {
     } finally {
       this.deliverySaving.set(false);
     }
+  }
+
+  onInvoiceFileChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.invoiceAttachment = input.files?.[0] ?? null;
+    this.invoiceAttachmentName.set(this.invoiceAttachment?.name ?? '');
   }
 
   onDocFileChange(event: Event): void {

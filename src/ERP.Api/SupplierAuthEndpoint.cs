@@ -129,7 +129,7 @@ public static class SupplierAuthEndpoint
 
             var org = await platformDb.Organisations
                 .Where(o => o.Id == loginToken.TenantId)
-                .Select(o => new { o.Id, o.Name })
+                .Select(o => new { o.Id, o.Name, o.LogoUrl })
                 .SingleOrDefaultAsync(cancellationToken);
             if (org is null)
                 return Results.Json(new { error = "Organisation not found." }, statusCode: StatusCodes.Status400BadRequest);
@@ -151,6 +151,7 @@ public static class SupplierAuthEndpoint
                 supplierName = supplier.Name,
                 orgName = org.Name,
                 orgSlug = ToOrgSlug(org.Name),
+                orgLogoUrl = org.LogoUrl,
             });
         }).RequireRateLimiting("AuthEndpoints");
 
@@ -176,7 +177,7 @@ public static class SupplierAuthEndpoint
 
             var org = await platformDb.Organisations
                 .Where(o => o.Id == organisationId)
-                .Select(o => new { o.Id, o.Name })
+                .Select(o => new { o.Id, o.Name, o.LogoUrl })
                 .SingleOrDefaultAsync(cancellationToken);
 
             loginToken.MarkUsed();
@@ -196,6 +197,7 @@ public static class SupplierAuthEndpoint
                 supplierName = supplier.Name,
                 orgName = org?.Name ?? "",
                 orgSlug = org is null ? organisationId.ToString() : ToOrgSlug(org.Name),
+                orgLogoUrl = org?.LogoUrl,
             });
         }).RequireRateLimiting("AuthEndpoints");
     }

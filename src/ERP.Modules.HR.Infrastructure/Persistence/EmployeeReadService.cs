@@ -1,4 +1,5 @@
 using ERP.Modules.HR.Application.Employees;
+using ERP.Platform.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Modules.HR.Infrastructure.Persistence;
@@ -6,14 +7,21 @@ namespace ERP.Modules.HR.Infrastructure.Persistence;
 public class EmployeeReadService : IEmployeeReadService
 {
     private readonly HrDbContext _db;
+    private readonly ICurrentUserBranchScope _branchScope;
 
-    public EmployeeReadService(HrDbContext db)
+    public EmployeeReadService(HrDbContext db, ICurrentUserBranchScope branchScope)
     {
         _db = db;
+        _branchScope = branchScope;
     }
 
     public async Task<IReadOnlyList<EmployeeDto>> GetAll(CancellationToken cancellationToken)
-        => await Project(_db.Employees).ToListAsync(cancellationToken);
+    {
+        var query = _db.Employees.AsQueryable();
+        if (_branchScope.IsRestricted)
+            query = query.Where(e => e.BranchId != null && _branchScope.AllowedBranchIds.Contains(e.BranchId.Value));
+        return await Project(query).ToListAsync(cancellationToken);
+    }
 
     public async Task<EmployeeDto?> GetByUserId(Guid userId, CancellationToken cancellationToken)
         => await Project(_db.Employees.Where(e => e.UserId == userId)).SingleOrDefaultAsync(cancellationToken);

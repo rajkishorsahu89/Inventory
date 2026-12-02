@@ -1,0 +1,37 @@
+<div class="space-y-6">
+  <app-page-header
+    [breadcrumbs]="breadcrumbs"
+    title="Notification Preferences"
+    subtitle="Choose which notifications you want to receive in-app." />
+
+  @if (loading()) {
+    <app-card><app-skeleton [rows]="6" /></app-card>
+  } @else {
+    @for (group of grouped(); track group.group) {
+      <app-card>
+        <div class="p-5">
+          <h2 class="mb-4 text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">{{ group.group }}</h2>
+          <div class="divide-y divide-border">
+            @for (item of group.items; track item.category) {
+              <div class="flex items-center justify-between py-3">
+                <div>
+                  <p class="text-[13px] font-medium text-fg">{{ item.label }}</p>
+                </div>
+                <label class="relative inline-flex cursor-pointer items-center">
+                  <input
+                    type="checkbox"
+                    class="peer sr-only"
+                    [checked]="item.enabled"
+                    [disabled]="saving() === item.category"
+                    (change)="toggle(item.category, !item.enabled)"
+                  />
+                  <div class="h-5 w-9 rounded-full bg-border transition-colors peer-checked:bg-primary peer-disabled:opacity-50 after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:transition-transform after:content-[''] peer-checked:after:translate-x-4"></div>
+                </label>
+              </div>
+            }
+          </div>
+        </div>
+      </app-card>
+    }
+  }
+</div>

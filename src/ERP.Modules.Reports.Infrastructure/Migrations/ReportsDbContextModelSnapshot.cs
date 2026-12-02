@@ -38,6 +38,12 @@ namespace ERP.Modules.Reports.Infrastructure.Migrations
                     b.Property<int?>("DayOfWeek")
                         .HasColumnType("int");
 
+                    b.Property<string>("DeliveryChannel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasDefaultValue("Email")
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Frequency")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -53,6 +59,9 @@ namespace ERP.Modules.Reports.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Parameters")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Recipients")
                         .IsRequired()
@@ -73,6 +82,48 @@ namespace ERP.Modules.Reports.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("ScheduledReports", "reports");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Reports.Infrastructure.Persistence.ScheduledReportRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("RanAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RecipientCount")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ReportId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportId");
+
+                    b.ToTable("ScheduledReportRuns", "reports");
+                });
+
+            modelBuilder.Entity("ERP.Modules.Reports.Infrastructure.Persistence.ScheduledReportRun", b =>
+                {
+                    b.HasOne("ERP.Modules.Reports.Infrastructure.Persistence.ScheduledReport", null)
+                        .WithMany()
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

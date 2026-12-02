@@ -5,6 +5,7 @@ import { API_BASE_URL } from '../../../core/api/api.config';
 
 export interface OrganisationSecurityPolicy {
   requireMfaForAllUsers: boolean;
+  ipAllowlist: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -18,5 +19,9 @@ export class OrganisationSecurityPolicyService {
 
   setMfaRequirement(requireMfaForAllUsers: boolean): Promise<void> {
     return firstValueFrom(this.http.put<void>(this.baseUrl, { requireMfaForAllUsers }));
+  }
+
+  setIpAllowlist(ipAllowlist: string | null): Promise<void> {
+    return firstValueFrom(this.http.put<void>(`${this.baseUrl}/ip-allowlist`, { ipAllowlist }));
   }
 }

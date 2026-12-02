@@ -1,23 +1,30 @@
-<div class="min-h-screen bg-surface-muted">
+<div class="min-h-screen bg-surface-muted flex flex-col">
   <!-- Header -->
-  <header class="bg-surface border-b border-border px-4 py-3 flex items-center justify-between">
+  <header class="bg-surface border-b border-border px-5 py-3 flex items-center justify-between">
     <div class="flex items-center gap-3">
-      <div class="flex items-center justify-center size-8 rounded-xl bg-accent-bg text-accent">
-        <app-icon name="building" [size]="4" />
-      </div>
+      <!-- Org logo or initials fallback -->
+      @if (auth.orgLogo()) {
+        <img [src]="auth.orgLogo()" [alt]="auth.orgName() || 'Org logo'"
+          class="h-9 w-auto max-w-[80px] object-contain shrink-0" />
+      } @else {
+        <div class="flex items-center justify-center size-9 rounded-xl font-bold text-[13px] text-white shrink-0"
+          style="background: linear-gradient(135deg, #4f46e5, #7c3aed);">
+          {{ (auth.orgName() || 'S').slice(0,2).toUpperCase() }}
+        </div>
+      }
       <div>
-        <p class="text-[13px] font-semibold text-fg">{{ auth.orgName() || 'Supplier Portal' }}</p>
+        <p class="text-[14px] font-semibold text-fg leading-tight">{{ auth.orgName() || 'Supplier Portal' }}</p>
         @if (me()) {
-          <p class="text-[11px] text-fg-muted">{{ me()!.name }}</p>
+          <p class="text-[11px] text-fg-muted leading-tight">{{ me()!.name }}</p>
         }
       </div>
     </div>
-    <app-button variant="ghost" (click)="signOut()">
+    <app-button variant="ghost" size="sm" (click)="signOut()">
       <app-icon name="logout" [size]="3.5" />Sign out
     </app-button>
   </header>
 
-  <div class="max-w-5xl mx-auto px-4 py-6">
+  <div class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
     @if (loading()) {
       <app-skeleton [rows]="6" />
     } @else {
@@ -80,6 +87,7 @@
                     @if (po.expectedDate) {
                       <p class="text-[11px] text-fg-muted mb-3">Expected delivery: {{ po.expectedDate | date:'mediumDate' }}</p>
                     }
+                    <div class="overflow-x-auto">
                     <table class="w-full text-[13px]">
                       <thead>
                         <tr class="text-left text-fg-muted border-b border-border">
@@ -102,6 +110,7 @@
                         }
                       </tbody>
                     </table>
+                    </div>
                     @if (po.notes) {
                       <p class="text-[11px] text-fg-muted mt-3">Note: {{ po.notes }}</p>
                     }
@@ -154,6 +163,17 @@
               <app-input label="Due Date" type="date" [(ngModel)]="invoiceForm.dueDate" name="invDue" />
               <app-input [label]="'Total Amount (' + orgCurrency.symbol() + ') *'" type="number" [(ngModel)]="invoiceForm.totalAmount" name="invAmt" />
               <app-input label="Notes" [(ngModel)]="invoiceForm.notes" name="invNotes" class="sm:col-span-2" />
+              <!-- Attachment -->
+              <div class="sm:col-span-2 flex flex-col gap-1.5">
+                <label class="text-[11px] font-medium text-fg-muted uppercase tracking-wide">Invoice Attachment (optional)</label>
+                <label class="flex items-center gap-3 cursor-pointer rounded-xl border border-dashed border-border bg-surface-hover hover:bg-surface px-4 py-3 transition-colors">
+                  <app-icon name="upload" [size]="4" class="text-fg-muted shrink-0" />
+                  <span class="text-[13px]" [class.text-fg]="invoiceAttachmentName()" [class.text-fg-muted]="!invoiceAttachmentName()">
+                    {{ invoiceAttachmentName() || 'Click to attach PDF, JPG, PNG, DOCX, XLSX (max 10 MB)' }}
+                  </span>
+                  <input type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" (change)="onInvoiceFileChange($event)" class="hidden" />
+                </label>
+              </div>
             </div>
             @if (invoiceError()) {
               <p class="text-[13px] text-danger mt-2">{{ invoiceError() }}</p>
@@ -171,8 +191,8 @@
             <p class="text-[13px]">No invoices yet</p>
           </div>
         } @else {
-          <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
-            <table class="w-full text-[13px]">
+          <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-x-auto">
+            <table class="w-full min-w-[640px] text-[13px]">
               <thead>
                 <tr class="border-b border-border bg-surface-hover">
                   <th class="px-4 py-3 text-left font-medium text-fg-muted text-[11px] uppercase tracking-wide">Invoice #</th>
@@ -294,8 +314,8 @@
         </div>
 
         @if (documents().length > 0) {
-          <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-hidden">
-            <table class="w-full text-[13px]">
+          <div class="rounded-[5px] border border-border bg-surface shadow-[var(--shadow-card)] overflow-x-auto">
+            <table class="w-full min-w-[500px] text-[13px]">
               <thead>
                 <tr class="border-b border-border bg-surface-hover">
                   <th class="px-4 py-3 text-left font-medium text-fg-muted text-[11px] uppercase tracking-wide">Type</th>
@@ -399,4 +419,30 @@
       }
     }
   </div>
+
+  <!-- Footer -->
+  <footer class="mt-12 border-t border-border bg-surface">
+    <div class="max-w-5xl mx-auto px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <svg width="22" height="18" viewBox="0 0 120 96" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="footer-left" x1="26" y1="8" x2="26" y2="88" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#38BDF8"/><stop offset="0.45" stop-color="#0EA5E9"/><stop offset="1" stop-color="#1D4ED8"/>
+            </linearGradient>
+            <linearGradient id="footer-right" x1="94" y1="8" x2="94" y2="88" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#F0ABFC"/><stop offset="0.45" stop-color="#C026D3"/><stop offset="1" stop-color="#6D28D9"/>
+            </linearGradient>
+          </defs>
+          <path d="M36 10 12 48 36 86" stroke="url(#footer-left)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M84 10 108 48 84 86" stroke="url(#footer-right)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="58" y="33" width="20" height="6" rx="3" fill="#0F172A"/>
+          <rect x="44" y="45" width="16" height="6" rx="3" fill="rgba(15,23,42,0.4)"/>
+          <rect x="64" y="45" width="18" height="6" rx="3" fill="#C026D3"/>
+          <rect x="40" y="57" width="20" height="6" rx="3" fill="#0EA5E9"/>
+        </svg>
+        <span class="text-[12px] text-fg-muted">Powered by <span class="font-semibold text-fg">StackKit Labs ERP</span></span>
+      </div>
+      <p class="text-[11px] text-fg-subtle">Secure · Passwordless · © {{ currentYear }} StackKit Labs</p>
+    </div>
+  </footer>
 </div>

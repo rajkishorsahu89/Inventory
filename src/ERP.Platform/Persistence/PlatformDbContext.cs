@@ -51,6 +51,7 @@ public class PlatformDbContext : DbContext
     public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
     public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
     public DbSet<SubscribedAddOn> SubscribedAddOns => Set<SubscribedAddOn>();
+    public DbSet<SsoConfiguration> SsoConfigurations => Set<SsoConfiguration>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

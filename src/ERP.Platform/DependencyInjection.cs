@@ -14,6 +14,7 @@ using ERP.Platform.Staff;
 using ERP.Platform.Subscriptions;
 using ERP.Platform.Users;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<IOrganisationProfileService, OrganisationProfileService>();
         services.AddScoped<IOrganisationTimeZoneProvider, OrganisationTimeZoneProvider>();
         services.AddScoped<IOrganisationSecurityPolicyService, OrganisationSecurityPolicyService>();
+        services.AddScoped<ISsoConfigurationService, SsoConfigurationService>();
         services.AddScoped<IOrganisationAiSettingsService, OrganisationAiSettingsService>();
         services.AddScoped<IOrganisationActivitySettingsService, OrganisationActivitySettingsService>();
         services.AddScoped<IOrganisationWorkScheduleService, OrganisationWorkScheduleService>();
@@ -45,6 +47,7 @@ public static class DependencyInjection
             client.BaseAddress = new Uri("https://api.razorpay.com/v1/");
         });
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<ICurrentUserBranchScope, CurrentUserBranchScope>();
         services.AddScoped<IRoleService, RoleService>();
         services.AddScoped<IModuleAccessService, ModuleAccessService>();
         services.AddScoped<IPlatformStaffUserService, PlatformStaffUserService>();

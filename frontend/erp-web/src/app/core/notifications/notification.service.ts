@@ -17,6 +17,7 @@ export interface AppNotification {
   link: string | null;
   isRead: boolean;
   createdAt: string;
+  category: string;
   actions?: NotificationAction[] | null;
 }
 

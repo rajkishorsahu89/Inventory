@@ -1,8 +1,8 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
-import { SubscriptionsService, SubscriptionSupportTicket, CreateSupportTicketRequest } from './subscriptions.service';
+import { ActivatedRoute, Router } from '@angular/router';
+import { SubscriptionsService, SubscriptionSupportTicket, TicketComment, CreateSupportTicketRequest } from './subscriptions.service';
 import { CardComponent } from '../../shared/components/card.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { BadgeComponent } from '../../shared/components/badge.component';
@@ -31,7 +31,12 @@ type Tab = 'overview' | 'payments' | 'quotations' | 'documents' | 'support';
             }
             <span class="text-[14px] font-semibold text-fg">{{ orgName() }}</span>
           </div>
-          <span class="text-[12px] text-fg-muted">Customer Portal</span>
+          <app-button variant="danger" size="sm" (click)="logout()">
+            <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75"/>
+            </svg>
+            Sign out
+          </app-button>
         </div>
       </header>
 
@@ -335,67 +340,142 @@ type Tab = 'overview' | 'payments' | 'quotations' | 'documents' | 'support';
 
             <!-- ── Support Tab ────────────────────────────────────────────── -->
             @if (activeTab() === 'support') {
-              <div class="space-y-4">
-                <!-- New ticket form -->
+              @if (viewingTicket(); as vt) {
+                <!-- Ticket detail view -->
                 <app-card>
-                  <div class="border-b border-border px-5 py-3.5">
-                    <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">New Support Request</h2>
+                  <div class="border-b border-border px-5 py-3">
+                    <button (click)="closeTicketDetail()"
+                      class="flex items-center gap-1 text-[12px] text-primary hover:underline transition-colors mb-2">
+                      <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+                      </svg>
+                      All Requests
+                    </button>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <p class="text-[14px] font-semibold text-fg">{{ vt.subject }}</p>
+                      <app-badge [tone]="ticketTone(vt.status)">{{ vt.status }}</app-badge>
+                      <span class="text-[11px] text-fg-muted ml-auto">{{ vt.createdAt | date:'mediumDate' }}</span>
+                    </div>
                   </div>
-                  <div class="px-5 py-4 space-y-3">
-                    <div>
-                      <label class="block text-[12px] font-medium text-fg-muted mb-1">Subject</label>
-                      <input [(ngModel)]="ticketForm.subject" placeholder="Describe your issue in one line"
-                        class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-primary/30" />
+
+                  <!-- Ticket description -->
+                  <div class="border-b border-border px-5 py-4">
+                    <p class="text-[12px] text-fg-muted mb-1">Your original message</p>
+                    <p class="text-[13px] text-fg whitespace-pre-wrap">{{ vt.description }}</p>
+                    @if (vt.resolution) {
+                      <div class="mt-3 rounded-xl border border-success/30 bg-success/5 px-4 py-3">
+                        <p class="text-[11px] font-semibold text-success">Resolution from support team</p>
+                        <p class="mt-0.5 text-[13px] text-fg whitespace-pre-wrap">{{ vt.resolution }}</p>
+                      </div>
+                    }
+                  </div>
+
+                  <!-- Comments thread -->
+                  <div class="px-5 py-4 space-y-4 max-h-[420px] overflow-y-auto">
+                    @if (loadingTicket()) {
+                      <div class="flex justify-center py-6">
+                        <svg class="size-5 animate-spin text-primary" fill="none" viewBox="0 0 24 24">
+                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                        </svg>
+                      </div>
+                    } @else if (ticketComments().length === 0) {
+                      <p class="py-4 text-center text-[12px] text-fg-muted">No replies yet. Send a message to the support team.</p>
+                    }
+                    @for (c of ticketComments(); track c.id) {
+                      <div [class]="c.authorType === 'Customer' ? 'flex justify-end' : 'flex justify-start'">
+                        <div [class]="c.authorType === 'Customer'
+                          ? 'max-w-[78%] rounded-2xl rounded-tr-sm bg-primary px-4 py-2.5 text-white'
+                          : 'max-w-[78%] rounded-2xl rounded-tl-sm border border-border bg-surface-hover px-4 py-2.5'">
+                          <div class="mb-1 flex items-center gap-2 flex-wrap">
+                            <span class="text-[11px] font-semibold"
+                              [class]="c.authorType === 'Customer' ? 'text-white/80' : 'text-fg-muted'">
+                              {{ c.authorType === 'Customer' ? 'You' : c.authorName }}
+                            </span>
+                            <span class="text-[10px]"
+                              [class]="c.authorType === 'Customer' ? 'text-white/60' : 'text-fg-subtle'">
+                              {{ c.createdAt | date:'shortTime' }} · {{ c.createdAt | date:'mediumDate' }}
+                            </span>
+                          </div>
+                          <p class="text-[13px] whitespace-pre-wrap leading-relaxed"
+                            [class]="c.authorType === 'Customer' ? 'text-white' : 'text-fg'">{{ c.body }}</p>
+                        </div>
+                      </div>
+                    }
+                  </div>
+
+                  <!-- Reply box (only if not Closed) -->
+                  @if (vt.status !== 'Closed') {
+                    <div class="border-t border-border px-5 py-4">
+                      <textarea [(ngModel)]="commentText" rows="3" placeholder="Type your message…"
+                        class="w-full rounded-xl border border-border bg-surface-hover px-3 py-2 text-[13px] text-fg transition-all focus:border-primary focus:outline-none resize-none"></textarea>
+                      <div class="mt-2 flex justify-end">
+                        <app-button size="sm" variant="primary"
+                          [loading]="sendingComment()" [disabled]="sendingComment() || !commentText.trim()"
+                          (click)="sendPortalComment()">
+                          <svg class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/>
+                          </svg>
+                          Send
+                        </app-button>
+                      </div>
                     </div>
-                    <div>
-                      <label class="block text-[12px] font-medium text-fg-muted mb-1">Description</label>
-                      <textarea [(ngModel)]="ticketForm.description" rows="4" placeholder="Provide more details about the issue…"
-                        class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"></textarea>
-                    </div>
-                    <div>
-                      <label class="block text-[12px] font-medium text-fg-muted mb-1">Priority</label>
-                      <select [(ngModel)]="ticketForm.priority"
-                        class="rounded-lg border border-border bg-surface px-3 py-2 text-[13px] text-fg focus:outline-none focus:ring-2 focus:ring-primary/30">
-                        <option value="Low">Low</option>
-                        <option value="Medium">Medium</option>
-                        <option value="High">High</option>
-                      </select>
-                    </div>
-                    <app-button variant="primary" [loading]="submittingTicket()" [disabled]="!ticketForm.subject || !ticketForm.description" (click)="submitTicket()">
-                      Submit Request
+                  }
+                </app-card>
+              } @else {
+                <!-- Tickets list -->
+                <app-card>
+                  <div class="flex items-center justify-between border-b border-border px-5 py-3.5">
+                    <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Support Requests</h2>
+                    <app-button size="sm" variant="primary" (click)="openNewTicket()">
+                      <svg class="size-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                      </svg>
+                      New Request
                     </app-button>
                   </div>
-                </app-card>
 
-                <!-- Existing tickets -->
-                @if (supportTickets().length > 0) {
-                  <app-card>
-                    <div class="border-b border-border px-5 py-3.5">
-                      <h2 class="text-[11px] font-bold uppercase tracking-[.8px] text-fg-muted">Your Requests</h2>
+                  @if (supportTickets().length === 0) {
+                    <div class="flex flex-col items-center gap-3 px-5 py-12 text-center">
+                      <div class="flex size-10 items-center justify-center rounded-full bg-surface-hover text-fg-muted">
+                        <svg class="size-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"/>
+                        </svg>
+                      </div>
+                      <p class="text-[13px] font-medium text-fg">No support requests yet</p>
+                      <p class="text-[12px] text-fg-muted">Click <strong>New Request</strong> to get help from our team.</p>
                     </div>
+                  } @else {
                     <div class="divide-y divide-border">
                       @for (t of supportTickets(); track t.id) {
-                        <div class="px-5 py-4">
+                        <button (click)="openTicketDetail(t)"
+                          class="w-full text-left px-5 py-4 hover:bg-surface-hover transition-colors">
                           <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0 flex-1">
-                              <p class="text-[13px] font-medium text-fg">{{ t.subject }}</p>
-                              <p class="mt-0.5 text-[11px] text-fg-muted">{{ t.createdAt | date:'mediumDate' }} · Priority: {{ t.priority }}</p>
-                              <p class="mt-1.5 text-[12px] text-fg-muted line-clamp-2">{{ t.description }}</p>
-                              @if (t.resolution) {
-                                <div class="mt-2 rounded-lg bg-success/8 border border-success/20 px-3 py-2">
-                                  <p class="text-[11px] font-semibold text-success">Resolution</p>
-                                  <p class="mt-0.5 text-[12px] text-fg">{{ t.resolution }}</p>
-                                </div>
-                              }
+                              <div class="flex items-center gap-2 flex-wrap">
+                                <p class="text-[13px] font-semibold text-fg">{{ t.subject }}</p>
+                                <app-badge [tone]="ticketTone(t.status)">{{ t.status }}</app-badge>
+                              </div>
+                              <p class="mt-0.5 text-[11px] text-fg-muted">
+                                {{ t.createdAt | date:'mediumDate' }}
+                                · Priority:
+                                <span [class.text-danger]="t.priority === 'High'"
+                                      [class.text-warning]="t.priority === 'Medium'"
+                                      [class.text-fg-muted]="t.priority === 'Low'"
+                                      class="font-medium">{{ t.priority }}</span>
+                              </p>
+                              <p class="mt-1 text-[12px] text-fg-muted line-clamp-2">{{ t.description }}</p>
                             </div>
-                            <app-badge [tone]="ticketTone(t.status)">{{ t.status }}</app-badge>
+                            <svg class="size-4 shrink-0 text-fg-subtle mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
+                            </svg>
                           </div>
-                        </div>
+                        </button>
                       }
                     </div>
-                  </app-card>
-                }
-              </div>
+                  }
+                </app-card>
+              }
             }
           }
         </div>
@@ -422,10 +502,50 @@ type Tab = 'overview' | 'payments' | 'quotations' | 'documents' | 'support';
         </div>
       </app-modal>
     }
+
+    @if (showTicketModal()) {
+      <app-modal [title]="editingTicketId() ? 'Edit Support Request' : 'New Support Request'" (close)="closeTicketModal()">
+        <div class="space-y-4">
+          <div>
+            <label class="block text-[12px] font-medium text-fg-muted mb-1.5">Subject <span class="text-danger">*</span></label>
+            <input [(ngModel)]="ticketForm.subject" placeholder="Describe your issue in one line"
+              class="w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-[13px] text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-primary/30" />
+          </div>
+          <div>
+            <label class="block text-[12px] font-medium text-fg-muted mb-1.5">Description <span class="text-danger">*</span></label>
+            <textarea [(ngModel)]="ticketForm.description" rows="4" placeholder="Provide more details about the issue…"
+              class="w-full rounded-lg border border-border bg-surface px-3.5 py-2.5 text-[13px] text-fg placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-[12px] font-medium text-fg-muted mb-1.5">Priority</label>
+            <div class="flex gap-2">
+              @for (p of ['Low','Medium','High']; track p) {
+                <button (click)="ticketForm.priority = $any(p)"
+                  class="rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors"
+                  [class.border-primary]="ticketForm.priority === p"
+                  [class.bg-primary]="ticketForm.priority === p"
+                  [class.text-white]="ticketForm.priority === p"
+                  [class.border-border]="ticketForm.priority !== p"
+                  [class.text-fg-muted]="ticketForm.priority !== p">
+                  {{ p }}
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-2 mt-5 justify-end">
+          <app-button variant="secondary" (click)="closeTicketModal()">Cancel</app-button>
+          <app-button variant="primary" [loading]="submittingTicket()" [disabled]="!ticketForm.subject || !ticketForm.description" (click)="submitTicket()">
+            Submit Request
+          </app-button>
+        </div>
+      </app-modal>
+    }
   `,
 })
 export class SubscriptionPortalComponent implements OnInit {
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private svc = inject(SubscriptionsService);
 
   sub = signal<any>(null);
@@ -446,6 +566,13 @@ export class SubscriptionPortalComponent implements OnInit {
   activeTab = signal<Tab>('overview');
   actingQuotation = signal<string | null>(null);
   submittingTicket = signal(false);
+  showTicketModal = signal(false);
+  editingTicketId = signal<string | null>(null);
+  viewingTicket = signal<SubscriptionSupportTicket | null>(null);
+  ticketComments = signal<TicketComment[]>([]);
+  loadingTicket = signal(false);
+  sendingComment = signal(false);
+  commentText = '';
 
   ticketForm: CreateSupportTicketRequest = { subject: '', description: '', priority: 'Medium' };
 
@@ -458,6 +585,12 @@ export class SubscriptionPortalComponent implements OnInit {
     { id: 'documents' as Tab, label: 'Documents', badge: computed(() => this.contracts().length + this.payments().filter((p: any) => p.status === 'Paid').length) },
     { id: 'support' as Tab, label: 'Support', badge: computed(() => this.supportTickets().filter(t => t.status === 'Open' || t.status === 'InProgress').length) },
   ];
+
+  async logout() {
+    const token = this.route.snapshot.paramMap.get('token')!;
+    try { await this.svc.portalSignOut(token); } catch { /* best-effort */ }
+    this.router.navigate(['/subscriptions/portal/request-access']);
+  }
 
   async ngOnInit() {
     const token = this.route.snapshot.paramMap.get('token')!;
@@ -511,20 +644,48 @@ export class SubscriptionPortalComponent implements OnInit {
     finally { this.actingQuotation.set(null); }
   }
 
+  openNewTicket() {
+    this.editingTicketId.set(null);
+    this.ticketForm = { subject: '', description: '', priority: 'Medium' };
+    this.showTicketModal.set(true);
+  }
+
+  openEditTicket(t: SubscriptionSupportTicket) {
+    this.editingTicketId.set(t.id);
+    this.ticketForm = { subject: t.subject, description: t.description, priority: t.priority as any };
+    this.showTicketModal.set(true);
+  }
+
+  closeTicketModal() {
+    this.showTicketModal.set(false);
+    this.editingTicketId.set(null);
+    this.ticketForm = { subject: '', description: '', priority: 'Medium' };
+  }
+
   async submitTicket() {
     const token = this.route.snapshot.paramMap.get('token')!;
     if (!this.ticketForm.subject || !this.ticketForm.description) return;
     this.submittingTicket.set(true);
     try {
-      await this.svc.portalCreateTicket(token, this.ticketForm);
-      const newTicket: SubscriptionSupportTicket = {
-        id: crypto.randomUUID(), subscriptionId: this.sub()?.id,
-        customerName: this.sub()?.customerName, customerEmail: this.sub()?.customerEmail,
-        subject: this.ticketForm.subject, description: this.ticketForm.description,
-        priority: this.ticketForm.priority, status: 'Open', resolution: null,
-        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
-      };
-      this.supportTickets.update(ts => [newTicket, ...ts]);
+      const editId = this.editingTicketId();
+      if (editId) {
+        await this.svc.portalUpdateTicket(token, editId, this.ticketForm);
+        this.supportTickets.update(ts => ts.map(t => t.id === editId
+          ? { ...t, subject: this.ticketForm.subject, description: this.ticketForm.description, priority: this.ticketForm.priority }
+          : t));
+      } else {
+        await this.svc.portalCreateTicket(token, this.ticketForm);
+        const newTicket: SubscriptionSupportTicket = {
+          id: crypto.randomUUID(), subscriptionId: this.sub()?.id,
+          customerName: this.sub()?.customerName, customerEmail: this.sub()?.customerEmail,
+          subject: this.ticketForm.subject, description: this.ticketForm.description,
+          priority: this.ticketForm.priority, status: 'Open', resolution: null,
+          createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+        };
+        this.supportTickets.update(ts => [newTicket, ...ts]);
+      }
+      this.showTicketModal.set(false);
+      this.editingTicketId.set(null);
       this.ticketForm = { subject: '', description: '', priority: 'Medium' };
     } catch { /* ignore */ }
     finally { this.submittingTicket.set(false); }
@@ -561,6 +722,41 @@ export class SubscriptionPortalComponent implements OnInit {
     if (s === 'InProgress') return 'warning';
     if (s === 'Resolved') return 'success';
     return 'neutral';
+  }
+
+  async openTicketDetail(t: SubscriptionSupportTicket) {
+    const token = this.route.snapshot.paramMap.get('token')!;
+    this.viewingTicket.set(t);
+    this.loadingTicket.set(true);
+    try {
+      const { ticket, comments } = await this.svc.portalGetTicketDetail(token, t.id);
+      this.viewingTicket.set(ticket);
+      this.ticketComments.set(comments);
+    } catch { /* show cached data */ }
+    finally { this.loadingTicket.set(false); }
+  }
+
+  closeTicketDetail() {
+    this.viewingTicket.set(null);
+    this.ticketComments.set([]);
+    this.commentText = '';
+  }
+
+  async sendPortalComment() {
+    const token = this.route.snapshot.paramMap.get('token')!;
+    const ticket = this.viewingTicket();
+    const body = this.commentText.trim();
+    if (!ticket || !body) return;
+    this.sendingComment.set(true);
+    try {
+      await this.svc.portalAddComment(token, ticket.id, body);
+      this.commentText = '';
+      const { ticket: updated, comments } = await this.svc.portalGetTicketDetail(token, ticket.id);
+      this.viewingTicket.set(updated);
+      this.ticketComments.set(comments);
+      this.supportTickets.update(ts => ts.map(t => t.id === updated.id ? updated : t));
+    } catch { /* ignore */ }
+    finally { this.sendingComment.set(false); }
   }
 
   lineTotal = (sum: number, l: any) => sum + l.unitPrice * l.quantity;

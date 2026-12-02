@@ -82,6 +82,9 @@
         @if (hasActiveFilters()) {
           <app-button variant="secondary" (click)="clearFilters()">Clear</app-button>
         }
+        <app-button variant="secondary" [loading]="exporting()" (click)="exportCsv()">
+          <app-icon name="download" [size]="3.5" />Export CSV
+        </app-button>
       </div>
     </div>
   </div>

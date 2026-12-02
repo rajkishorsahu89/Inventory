@@ -76,14 +76,19 @@ public static class LoginEndpoint
                 httpContext.Connection.RemoteIpAddress?.ToString(),
                 cancellationToken);
 
-            var claims = new[]
+            var branchIds = user.GetAllowedBranchIds();
+            var claimsList = new List<Claim>
             {
-                new Claim("tid", user.OrganisationId.ToString()),
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Name, $"{user.FirstName} {user.LastName}"),
-                new Claim("sid", session.Id.ToString())
+                new("tid", user.OrganisationId.ToString()),
+                new(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                new(ClaimTypes.Email, user.Email),
+                new(ClaimTypes.Name, $"{user.FirstName} {user.LastName}"),
+                new("sid", session.Id.ToString())
             };
+            if (branchIds.Count > 0)
+                claimsList.Add(new Claim("branch_scope", string.Join(',', branchIds)));
+
+            var claims = claimsList;
 
             var token = JwtTokenIssuer.Issue(configuration, claims);
             var organisationName = await db.Organisations

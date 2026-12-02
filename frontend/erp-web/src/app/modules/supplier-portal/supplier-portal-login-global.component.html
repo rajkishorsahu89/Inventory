@@ -1,78 +1,167 @@
-<div class="min-h-screen flex items-center justify-center bg-surface-muted px-4">
-  <div class="w-full max-w-sm">
-    <div class="text-center mb-8">
-      <div class="inline-flex items-center justify-center size-14 rounded-2xl bg-accent-bg text-accent mb-4">
-        <app-icon name="building" [size]="7" />
+<div class="grid min-h-screen lg:grid-cols-2">
+
+  <!-- Branding panel — identical structure to the main auth page -->
+  <div class="relative hidden overflow-hidden bg-gradient-to-br from-[#1e3a8a] via-[#4f46e5] to-[#7c3aed] lg:flex lg:flex-col lg:justify-between lg:p-12">
+    <!-- Background texture & glow blobs -->
+    <div class="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(circle,white_1px,transparent_1px)] [background-size:30px_30px]"></div>
+    <div class="pointer-events-none absolute -left-24 -top-24 size-96 rounded-full bg-white/10 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 right-0 size-[30rem] rounded-full bg-violet-400/20 blur-3xl"></div>
+    <div class="pointer-events-none absolute left-1/2 top-1/2 size-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400/10 blur-3xl"></div>
+
+    <!-- Logo -->
+    <div class="relative flex items-center gap-3">
+      <svg width="40" height="32" viewBox="0 0 120 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="sp-left" x1="26" y1="8" x2="26" y2="88" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#38BDF8"/><stop offset="0.45" stop-color="#0EA5E9"/><stop offset="1" stop-color="#1D4ED8"/>
+          </linearGradient>
+          <linearGradient id="sp-right" x1="94" y1="8" x2="94" y2="88" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#F0ABFC"/><stop offset="0.45" stop-color="#C026D3"/><stop offset="1" stop-color="#6D28D9"/>
+          </linearGradient>
+        </defs>
+        <path d="M36 10 12 48 36 86" stroke="url(#sp-left)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M84 10 108 48 84 86" stroke="url(#sp-right)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="58" y="33" width="20" height="6" rx="3" fill="white"/>
+        <rect x="44" y="45" width="16" height="6" rx="3" fill="rgba(255,255,255,0.55)"/>
+        <rect x="64" y="45" width="18" height="6" rx="3" fill="#F0ABFC"/>
+        <rect x="40" y="57" width="20" height="6" rx="3" fill="#38BDF8"/>
+      </svg>
+      <div>
+        <span class="block text-[13px] font-bold leading-tight text-white">StackKit Labs</span>
+        <span class="block text-[10px] font-semibold uppercase tracking-wider text-white/55">ERP Platform</span>
       </div>
-      <h1 class="text-xl font-semibold text-fg">Supplier Portal</h1>
-      <p class="text-[13px] text-fg-muted mt-1">Sign in to view your orders, invoices and more</p>
     </div>
 
-    <app-card>
+    <!-- Main content -->
+    <div class="relative">
+      <h1 class="text-[2.6rem] font-bold leading-[1.12] tracking-tight text-white">
+        Your supplier<br>
+        <span class="bg-gradient-to-r from-sky-300 to-violet-200 bg-clip-text text-transparent">workspace.</span>
+      </h1>
+      <p class="mt-4 max-w-sm text-[14px] leading-relaxed text-white/65">
+        Access purchase orders, submit invoices, respond to RFQs and track deliveries — all in one place.
+      </p>
+
+      <div class="mt-8 grid grid-cols-2 gap-2.5">
+        @for (f of FEATURES; track f.label) {
+          <div class="rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3.5 backdrop-blur-sm">
+            <div class="mb-1.5 flex items-center gap-2">
+              <app-icon [name]="$any(f.icon)" [size]="3" class="text-white/60" />
+              <span class="text-[10px] font-bold uppercase tracking-widest text-white/50">{{ f.tag }}</span>
+            </div>
+            <p class="text-[13px] font-semibold text-white/90">{{ f.label }}</p>
+            <p class="mt-0.5 text-[11px] text-white/45">{{ f.desc }}</p>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="relative flex items-center justify-between">
+      <p class="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-[11px] font-medium text-white/85 backdrop-blur-sm">
+        A StackKit Labs product
+      </p>
+      <p class="text-[11px] text-white/40">Secure · Passwordless</p>
+    </div>
+  </div>
+
+  <!-- Form panel -->
+  <div class="relative flex items-center justify-center bg-bg px-5 py-12">
+
+    <!-- Mobile logo -->
+    <app-brand-logo class="absolute top-5 left-5 lg:hidden" [wordmark]="true" tone="dark" [size]="7" />
+
+    <div class="w-full max-w-md">
+
       <!-- Sent confirmation -->
       @if (sent()) {
-        <div class="flex flex-col items-center gap-4 py-4 text-center">
-          <div class="size-12 rounded-full bg-success-bg text-success flex items-center justify-center">
-            <app-icon name="mail" [size]="6" />
+        <div class="rounded-[5px] border border-border bg-surface p-8 shadow-[var(--shadow-sm)] flex flex-col items-center gap-5 text-center">
+          <div class="size-14 rounded-2xl bg-success/10 text-success flex items-center justify-center">
+            <app-icon name="mail" [size]="7" />
           </div>
           <div>
-            <p class="font-medium text-fg">Check your email</p>
-            <p class="text-[13px] text-fg-muted mt-1">We sent a sign-in link to <span class="font-medium">{{ email }}</span>. It expires in 15 minutes.</p>
+            <h2 class="text-2xl font-bold tracking-tight text-fg">Check your inbox</h2>
+            <p class="text-[13px] text-fg-muted mt-2 leading-relaxed">
+              We sent a sign-in link to<br>
+              <span class="font-semibold text-fg">{{ email }}</span>
+            </p>
+            <p class="text-[12px] text-fg-subtle mt-1.5">The link expires in 15 minutes.</p>
           </div>
-          <button class="text-[13px] text-primary underline" (click)="reset()">Try a different email</button>
+          <button class="text-[13px] text-primary hover:underline" (click)="reset()">
+            Try a different email
+          </button>
         </div>
 
       <!-- Multi-org picker -->
       } @else if (multipleOrgs()) {
-        <div class="flex flex-col gap-4">
-          <div>
-            <p class="font-medium text-fg">Select your organisation</p>
-            <p class="text-[13px] text-fg-muted mt-1">Your email is linked to multiple organisations. Choose which one to sign in to.</p>
+        <div class="rounded-[5px] border border-border bg-surface p-8 shadow-[var(--shadow-sm)]">
+          <div class="mb-6">
+            <h2 class="text-2xl font-bold tracking-tight text-fg">Select organisation</h2>
+            <p class="text-[13px] text-fg-muted mt-1.5">Your email is linked to multiple organisations.</p>
           </div>
           <div class="flex flex-col gap-2">
             @for (org of orgChoices(); track org.id) {
               <button
-                class="flex items-center gap-3 w-full rounded-[5px] border border-border bg-surface-hover hover:bg-surface px-4 py-3 text-left transition-colors disabled:opacity-60"
+                class="flex items-center gap-3 w-full rounded-[5px] border border-border bg-surface hover:bg-surface-hover px-4 py-3.5 text-left transition-colors disabled:opacity-50"
                 [disabled]="orgSending() === org.id"
                 (click)="sendForOrg(org)">
-                <div class="flex items-center justify-center size-8 rounded-lg bg-accent-bg text-accent shrink-0">
-                  <app-icon name="building" [size]="4" />
+                <div class="flex items-center justify-center size-9 rounded-lg bg-primary/10 shrink-0">
+                  <app-icon name="building" [size]="4.5" class="text-primary" />
                 </div>
-                <span class="flex-1 font-medium text-[13px] text-fg">{{ org.name }}</span>
+                <div class="flex-1 min-w-0">
+                  <p class="text-[13px] font-semibold text-fg truncate">{{ org.name }}</p>
+                  <p class="text-[11px] text-fg-muted">{{ org.slug }}.stackkitlabs.com</p>
+                </div>
                 @if (orgSending() === org.id) {
-                  <app-icon name="refresh" [size]="4" class="text-fg-muted animate-spin" />
+                  <app-icon name="refresh" [size]="4" class="text-fg-muted animate-spin shrink-0" />
                 } @else {
-                  <app-icon name="chevron-right" [size]="4" class="text-fg-muted" />
+                  <app-icon name="chevron-right" [size]="4" class="text-fg-muted shrink-0" />
                 }
               </button>
             }
           </div>
           @if (error()) {
-            <p class="text-[13px] text-danger">{{ error() }}</p>
+            <p class="text-[13px] text-danger mt-3">{{ error() }}</p>
           }
-          <button class="text-[13px] text-fg-muted underline text-left" (click)="reset()">Use a different email</button>
+          <button class="mt-5 text-[13px] text-fg-muted hover:text-fg transition-colors" (click)="reset()">
+            ← Use a different email
+          </button>
         </div>
 
       <!-- Email form -->
       } @else {
-        <form (ngSubmit)="send()" class="flex flex-col gap-4">
-          <app-input
-            label="Email address"
-            [(ngModel)]="email"
-            name="email"
-            type="email"
-            placeholder="your@email.com"
-            autocomplete="email" />
+        <div class="rounded-[5px] border border-border bg-surface p-8 shadow-[var(--shadow-sm)]">
+          <div class="mb-7">
+            <h2 class="text-2xl font-bold tracking-tight text-fg">Supplier sign in</h2>
+            <p class="mt-1.5 text-[13px] text-fg-muted">Enter your email to receive a secure sign-in link.</p>
+          </div>
 
-          @if (error()) {
-            <p class="text-[13px] text-danger">{{ error() }}</p>
-          }
+          <form (ngSubmit)="send()" class="space-y-4">
+            <app-input
+              label="Email address"
+              [(ngModel)]="email"
+              name="email"
+              type="email"
+              placeholder="you@company.com"
+              autocomplete="email" />
 
-          <app-button type="submit" variant="primary" [loading]="sending()" class="w-full">
-            Send sign-in link
-          </app-button>
-        </form>
+            @if (error()) {
+              <div class="flex items-start gap-2.5 rounded-xl border border-danger/20 bg-danger-bg px-3.5 py-3">
+                <app-icon name="alert-circle" [size]="4" class="mt-0.5 shrink-0 text-danger" />
+                <p class="text-[13px] text-danger">{{ error() }}</p>
+              </div>
+            }
+
+            <app-button type="submit" variant="primary" [loading]="sending()" [fullWidth]="true" size="lg">
+              Send sign-in link
+            </app-button>
+
+            <p class="text-center text-[11px] text-fg-subtle">
+              No password needed. We'll email you a one-time sign-in link.
+            </p>
+          </form>
+        </div>
       }
-    </app-card>
+    </div>
   </div>
 </div>

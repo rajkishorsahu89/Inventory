@@ -1,0 +1,45 @@
+<h2 style="margin:0 0 20px;font-size:24px;font-weight:700;color:#0f172a;letter-spacing:-0.3px">
+  You have a job offer!
+</h2>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">Hi {{ FirstName }},</p>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">
+  We are delighted to extend you a job offer. Please review the offer details below and log in to your
+  candidate portal to accept or decline.
+</p>
+
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation"
+       style="background:#f8fafc;border-radius:5px;overflow:hidden;margin:20px 0 24px">
+  <tr style="border-bottom:1px solid #e2e8f0">
+    <td width="160" style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">
+        Offered CTC
+      </p>
+    </td>
+    <td style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:700;color:#6366f1">{{ OfferedCtc }}</p>
+    </td>
+  </tr>
+  {% if ProposedStartDate != "" %}
+  <tr>
+    <td style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">
+        Proposed start date
+      </p>
+    </td>
+    <td style="padding:14px 16px;vertical-align:top">
+      <p style="margin:0;font-size:14px;font-weight:600;color:#0f172a">{{ ProposedStartDate }}</p>
+    </td>
+  </tr>
+  {% endif %}
+</table>
+
+<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#475569">
+  Please log in to your candidate portal to review the full offer letter, download it, and respond.
+</p>
+
+<p style="margin:16px 0 0;font-size:13px;line-height:1.6;color:#94a3b8">
+  This offer requires your response within a reasonable time. If you have any questions, please contact
+  the HR team directly.
+</p>

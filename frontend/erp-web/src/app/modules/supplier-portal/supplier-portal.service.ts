@@ -11,6 +11,7 @@ export interface SupplierMe {
   phone: string | null;
   contactPerson: string | null;
   address: string | null;
+  orgLogoUrl: string | null;
 }
 
 export interface SupplierPoLine {
@@ -93,8 +94,16 @@ export class SupplierPortalService {
     return firstValueFrom(this.http.get<SupplierInvoice[]>(`${API_BASE_URL}/api/supplier-portal/invoices`, { headers: this.headers }));
   }
 
-  submitInvoice(req: { poId: string; invoiceNumber: string; invoiceDate: string; dueDate: string | null; totalAmount: number; notes: string | null }): Promise<{ id: string }> {
-    return firstValueFrom(this.http.post<{ id: string }>(`${API_BASE_URL}/api/supplier-portal/invoices`, req, { headers: this.headers }));
+  submitInvoice(req: { poId: string; invoiceNumber: string; invoiceDate: string; dueDate: string | null; totalAmount: number; notes: string | null; attachment?: File | null }): Promise<{ id: string }> {
+    const fd = new FormData();
+    fd.append('poId', req.poId);
+    fd.append('invoiceNumber', req.invoiceNumber);
+    fd.append('invoiceDate', req.invoiceDate);
+    if (req.dueDate) fd.append('dueDate', req.dueDate);
+    fd.append('totalAmount', String(req.totalAmount));
+    if (req.notes) fd.append('notes', req.notes);
+    if (req.attachment) fd.append('attachment', req.attachment);
+    return firstValueFrom(this.http.post<{ id: string }>(`${API_BASE_URL}/api/supplier-portal/invoices`, fd, { headers: this.headers }));
   }
 
   acknowledgePo(poId: string, note: string | null): Promise<{ id: string; acknowledgedAt: string }> {

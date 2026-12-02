@@ -1,6 +1,8 @@
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Reports.Infrastructure.Persistence;
 using ERP.Platform.Email;
+using ERP.Platform.Notifications;
+using ERP.Platform.Users;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Workers;
@@ -35,7 +37,7 @@ public class ScheduledReportWorker : BackgroundService
     {
         var now = DateTime.UtcNow;
 
-        List<(Guid ReportId, Guid TenantId, string Name, string ReportType, string Recipients)> worklist;
+        List<(Guid ReportId, Guid TenantId, string Name, string ReportType, string Recipients, string DeliveryChannel, string? Parameters)> worklist;
         using (var listScope = _scopeFactory.CreateScope())
         {
             var db = listScope.ServiceProvider.GetRequiredService<ReportsDbContext>();
@@ -45,27 +47,68 @@ public class ScheduledReportWorker : BackgroundService
 
             worklist = all
                 .Where(r => IsDue(r, now))
-                .Select(r => (r.Id, r.TenantId, r.Name, r.ReportType, r.Recipients))
+                .Select(r => (r.Id, r.TenantId, r.Name, r.ReportType, r.Recipients, r.DeliveryChannel, r.Parameters))
                 .ToList();
         }
 
         _logger.LogInformation("ScheduledReportWorker: {Count} report(s) due.", worklist.Count);
 
-        foreach (var (reportId, tenantId, name, reportType, recipients) in worklist)
+        foreach (var (reportId, tenantId, name, reportType, recipients, deliveryChannel, parameters) in worklist)
         {
             using var scope = _scopeFactory.CreateScope();
             var workerCtx = scope.ServiceProvider.GetRequiredService<WorkerTenantContext>();
             workerCtx.TenantId = tenantId;
 
+            var recipientList = recipients.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            var recipientCount = 0;
+            string? errorMessage = null;
+
             try
             {
-                var emailSender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
-                var html = BuildReportHtml(name, reportType, now);
+                var html = ReportHtmlBuilder.BuildDelivery(name, reportType, parameters, now);
 
-                foreach (var email in recipients.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                // Email delivery
+                if (deliveryChannel is "Email" or "Both")
                 {
-                    await emailSender.SendAsync(email, $"Scheduled Report: {name}", html, ct,
-                        context: $"reports.scheduled:{reportId}");
+                    var emailSender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
+                    foreach (var email in recipientList)
+                    {
+                        await emailSender.SendAsync(email, $"Scheduled Report: {name}", html, ct,
+                            context: $"reports.scheduled:{reportId}");
+                        recipientCount++;
+                    }
+                }
+
+                // In-app delivery — match recipient emails to user accounts
+                if (deliveryChannel is "InApp" or "Both")
+                {
+                    var userService = scope.ServiceProvider.GetRequiredService<IUserService>();
+                    var notifications = scope.ServiceProvider.GetRequiredService<INotificationService>();
+                    var typeLabel = ReportHtmlBuilder.GetLabel(reportType);
+
+                    foreach (var email in recipientList)
+                    {
+                        try
+                        {
+                            var user = await userService.FindByEmail(email, ct);
+                            if (user is null) continue;
+
+                            await notifications.Create(
+                                tenantId,
+                                user.Id,
+                                $"Scheduled Report: {name}",
+                                $"Your {typeLabel} is ready. Generated {now:d MMM yyyy, HH:mm} UTC.",
+                                "/reports/scheduled",
+                                NotificationCategory.ScheduledReportDelivered,
+                                ct);
+
+                            if (deliveryChannel == "InApp") recipientCount++;
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "ScheduledReportWorker: in-app notify failed for {Email}.", email);
+                        }
+                    }
                 }
 
                 var db = scope.ServiceProvider.GetRequiredService<ReportsDbContext>();
@@ -74,14 +117,41 @@ public class ScheduledReportWorker : BackgroundService
                 if (report is not null)
                 {
                     report.LastRunAt = now;
+                    db.ScheduledReportRuns.Add(new ScheduledReportRun
+                    {
+                        Id = Guid.NewGuid(),
+                        TenantId = tenantId,
+                        ReportId = reportId,
+                        RanAt = now,
+                        Status = "Success",
+                        RecipientCount = recipientCount,
+                    });
                     await db.SaveChangesAsync(ct);
                 }
 
-                _logger.LogInformation("ScheduledReportWorker: sent '{Name}' to {Recipients}.", name, recipients);
+                _logger.LogInformation("ScheduledReportWorker: sent '{Name}' ({Channel}) to {Count} recipient(s).", name, deliveryChannel, recipientCount);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                errorMessage = ex.Message;
                 _logger.LogError(ex, "ScheduledReportWorker: failed for report {ReportId}.", reportId);
+
+                try
+                {
+                    var db = scope.ServiceProvider.GetRequiredService<ReportsDbContext>();
+                    db.ScheduledReportRuns.Add(new ScheduledReportRun
+                    {
+                        Id = Guid.NewGuid(),
+                        TenantId = tenantId,
+                        ReportId = reportId,
+                        RanAt = now,
+                        Status = "Failed",
+                        ErrorMessage = errorMessage,
+                        RecipientCount = 0,
+                    });
+                    await db.SaveChangesAsync(ct);
+                }
+                catch { /* don't mask the original error */ }
             }
         }
     }
@@ -102,13 +172,4 @@ public class ScheduledReportWorker : BackgroundService
             _ => false
         };
     }
-
-    private static string BuildReportHtml(string name, string reportType, DateTime generatedAt) => $"""
-        <html><body>
-        <h2>{name}</h2>
-        <p>Report type: <strong>{reportType}</strong></p>
-        <p>Generated at: {generatedAt:f} UTC</p>
-        <p>This is your scheduled report. Please log in to the ERP system for full details and interactive reports.</p>
-        </body></html>
-        """;
 }

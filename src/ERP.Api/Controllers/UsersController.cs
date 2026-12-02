@@ -129,9 +129,22 @@ public class UsersController : ControllerBase
             _tenantContext.TenantId, _currentUserContext.UserId, "user.reactivated", $"Reactivated user {id}.", cancellationToken);
         return NoContent();
     }
+
+    [HttpPut("{id:guid}/branch-scope")]
+    [RequirePermission("User.Manage")]
+    public async Task<IActionResult> SetBranchScope(Guid id, SetBranchScopeRequest request, CancellationToken cancellationToken)
+    {
+        await _userService.SetBranchScope(_tenantContext.TenantId, id, request.BranchIds, cancellationToken);
+        await _activityLogger.Record(
+            _tenantContext.TenantId, _currentUserContext.UserId, "user.branch_scope_changed",
+            $"Set branch scope for user {id}: {(request.BranchIds?.Any() == true ? string.Join(", ", request.BranchIds) : "unrestricted")}.",
+            cancellationToken);
+        return NoContent();
+    }
 }
 
 public record InviteUserRequest(string Email, string FirstName, string LastName, string Password, string Role);
 public record ResetPasswordRequest(string NewPassword);
 public record ChangeRoleRequest(string Role);
 public record SetModuleAccessRequest(IReadOnlyList<string> ModuleCodes);
+public record SetBranchScopeRequest(IReadOnlyList<Guid>? BranchIds);

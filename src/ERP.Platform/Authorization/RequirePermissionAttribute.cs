@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using ERP.Platform.Entitlement;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -29,6 +30,10 @@ internal class RequirePermissionFilter : IAsyncAuthorizationFilter
 
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
+        // Skip for [AllowAnonymous] endpoints
+        if (context.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any())
+            return;
+
         var user = context.HttpContext.User;
         var tenantClaim = user.FindFirst("tid")?.Value;
         var userClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;

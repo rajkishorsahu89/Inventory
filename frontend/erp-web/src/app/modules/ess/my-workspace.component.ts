@@ -18,6 +18,7 @@ import { TabItem, TabsComponent } from '../../shared/components/tabs.component';
 import { HumanizeStatusPipe } from '../../shared/pipes/humanize-status.pipe';
 import { exportToCsv } from '../../shared/utils/csv-export';
 import { ToastService } from '../../core/toast/toast.service';
+import { AppNotification, NotificationService } from '../../core/notifications/notification.service';
 import { UserPermissionsStore } from '../../core/auth/user-permissions.store';
 import { WorkSchedule, WorkScheduleService } from '../organisation/work-schedule/work-schedule.service';
 import { Announcement, AnnouncementService } from '../../core/announcements/announcement.service';
@@ -104,6 +105,7 @@ interface MonthlyLeaveBar {
 })
 export class MyWorkspaceComponent implements OnInit {
   private readonly ess = inject(EssService);
+  private readonly notificationService = inject(NotificationService);
   private readonly skillService = inject(SkillService);
   private readonly leavePolicyService = inject(LeavePolicyService);
   private readonly workScheduleService = inject(WorkScheduleService);
@@ -211,6 +213,7 @@ export class MyWorkspaceComponent implements OnInit {
   announcements = signal<Announcement[]>([]);
 
   surveys = signal<Survey[]>([]);
+  recentNotifications = signal<AppNotification[]>([]);
   surveysAvailable = signal(true);
   respondingSurveyId = signal<string | null>(null);
   submittingSurveyId = signal<string | null>(null);
@@ -417,6 +420,14 @@ export class MyWorkspaceComponent implements OnInit {
   totalLeaveRemaining = computed(() => this.totalLeaveEntitlement() - this.totalLeaveUsed());
   totalCarryOver = computed(() => this.balance().reduce((sum, b) => sum + b.carriedForward, 0));
   pendingLeaveCount = computed(() => this.leave().filter((r) => r.status === 'Pending').length);
+  upcomingLeave = computed(() => {
+    const today = todayIso();
+    return this.leave()
+      .filter(r => r.endDate >= today && (r.status === 'Approved' || r.status === 'Pending'))
+      .slice()
+      .sort((a, b) => a.startDate.localeCompare(b.startDate))
+      .slice(0, 4);
+  });
   showNetPay = signal(false);
   leaveUsedPct = computed(() => {
     const total = this.totalLeaveEntitlement();
@@ -491,6 +502,8 @@ export class MyWorkspaceComponent implements OnInit {
         this.payslipsAvailable.set(false);
       }
     }
+
+    this.notificationService.getRecent(5).then(n => this.recentNotifications.set(n)).catch(() => {});
   }
 
   private async refreshAttendance(): Promise<void> {

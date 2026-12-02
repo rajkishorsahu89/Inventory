@@ -174,6 +174,11 @@ export class OrganisationProfileComponent implements OnInit {
   requireMfaForAllUsers = signal(false);
   savingSecurityPolicy = signal(false);
 
+  ipAllowlist = signal<string>('');
+  ipAllowlistEditing = signal(false);
+  ipAllowlistDraft = signal<string>('');
+  savingIpAllowlist = signal(false);
+
   async ngOnInit(): Promise<void> {
     this.loading.set(true);
     try {
@@ -195,8 +200,33 @@ export class OrganisationProfileComponent implements OnInit {
     try {
       const policy = await this.securityPolicyService.get();
       this.requireMfaForAllUsers.set(policy.requireMfaForAllUsers);
+      this.ipAllowlist.set(policy.ipAllowlist ?? '');
     } finally {
       this.securityPolicyLoading.set(false);
+    }
+  }
+
+  startEditIpAllowlist(): void {
+    this.ipAllowlistDraft.set(this.ipAllowlist());
+    this.ipAllowlistEditing.set(true);
+  }
+
+  cancelEditIpAllowlist(): void {
+    this.ipAllowlistEditing.set(false);
+  }
+
+  async saveIpAllowlist(): Promise<void> {
+    this.savingIpAllowlist.set(true);
+    try {
+      const val = this.ipAllowlistDraft().trim() || null;
+      await this.securityPolicyService.setIpAllowlist(val);
+      this.ipAllowlist.set(val ?? '');
+      this.ipAllowlistEditing.set(false);
+      this.toast.success('IP allowlist saved.');
+    } catch (err) {
+      this.toast.error(this.extractErrorMessage(err) ?? 'Could not save the IP allowlist.');
+    } finally {
+      this.savingIpAllowlist.set(false);
     }
   }
 

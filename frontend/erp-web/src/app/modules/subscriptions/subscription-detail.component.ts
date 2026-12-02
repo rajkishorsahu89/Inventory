@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { SubscriptionsService, Subscription, SubscriptionPlan, SubscriptionHistoryEntry, SubscriptionPayment, SubscriptionRevenueEntry, RecordPaymentRequest, ChangePlanRequest } from './subscriptions.service';
+import { SubscriptionsService, Subscription, SubscriptionPlan, SubscriptionHistoryEntry, SubscriptionPayment, SubscriptionRevenueEntry, SubscriptionSupportTicket, RecordPaymentRequest, ChangePlanRequest, UpdateTicketStatusRequest } from './subscriptions.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { ButtonComponent } from '../../shared/components/button.component';
@@ -30,8 +30,15 @@ export class SubscriptionDetailComponent implements OnInit {
   history = signal<SubscriptionHistoryEntry[]>([]);
   payments = signal<SubscriptionPayment[]>([]);
   revenueEntries = signal<SubscriptionRevenueEntry[]>([]);
+  supportTickets = signal<SubscriptionSupportTicket[]>([]);
   loading = signal(true);
   acting = signal(false);
+
+  // Support ticket status modal
+  showTicketStatusModal = signal(false);
+  selectedTicket = signal<SubscriptionSupportTicket | null>(null);
+  ticketStatusForm: UpdateTicketStatusRequest = { status: 'Open', resolution: null };
+  savingTicketStatus = signal(false);
 
   // Record payment modal
   showPaymentModal = signal(false);
@@ -58,16 +65,18 @@ export class SubscriptionDetailComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id')!;
     try {
-      const [sub, history, payments, revenue] = await Promise.all([
+      const [sub, history, payments, revenue, tickets] = await Promise.all([
         this.svc.getById(id),
         this.svc.getHistory(id),
         this.svc.getPayments(id),
         this.svc.getRevenueEntries(id),
+        this.svc.getSubscriptionTickets(id).catch(() => [] as SubscriptionSupportTicket[]),
       ]);
       this.sub.set(sub);
       this.history.set(history);
       this.payments.set(payments);
       this.revenueEntries.set(revenue);
+      this.supportTickets.set(tickets);
       this.reminderEmail.set(sub.customerEmail);
     } catch {
       this.toast.error('Failed to load subscription.');
@@ -256,4 +265,36 @@ export class SubscriptionDetailComponent implements OnInit {
   initials(name: string): string {
     return name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
   }
+
+  openTicketStatus(t: SubscriptionSupportTicket) {
+    this.selectedTicket.set(t);
+    this.ticketStatusForm = { status: t.status, resolution: t.resolution };
+    this.showTicketStatusModal.set(true);
+  }
+
+  async saveTicketStatus() {
+    const ticket = this.selectedTicket();
+    if (!ticket) return;
+    this.savingTicketStatus.set(true);
+    try {
+      await this.svc.updateTicketStatus(ticket.id, this.ticketStatusForm);
+      this.toast.success('Ticket updated.');
+      this.showTicketStatusModal.set(false);
+      const id = this.sub()?.id;
+      if (id) this.supportTickets.set(await this.svc.getSubscriptionTickets(id));
+    } catch {
+      this.toast.error('Failed to update ticket.');
+    } finally {
+      this.savingTicketStatus.set(false);
+    }
+  }
+
+  ticketStatusTone(s: string): 'warning' | 'primary' | 'success' | 'neutral' {
+    if (s === 'Open') return 'warning';
+    if (s === 'InProgress') return 'primary';
+    if (s === 'Resolved') return 'success';
+    return 'neutral';
+  }
+
+  readonly TICKET_STATUSES = ['Open', 'InProgress', 'Resolved', 'Closed'];
 }

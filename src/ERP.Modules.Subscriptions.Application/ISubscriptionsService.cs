@@ -40,6 +40,10 @@ public record CreateSubscriptionRequest(Guid? CustomerId, string CustomerName, s
 public record RecordPaymentRequest(decimal Amount, string BillingPeriod, DateTime PaidAt, string Method, string? Notes);
 public record ChangePlanRequest(Guid NewPlanId, string Effective = "Immediate");
 public record CreateSupportTicketRequest(string Subject, string Description, string Priority = "Medium");
+public record UpdateTicketStatusRequest(string Status, string? Resolution = null);
+public record AddTicketCommentRequest(string Body, string AuthorName, string AuthorType);
+public record PostCommentBody(string Body);
+public record TicketCommentDto(Guid Id, Guid TicketId, string Body, string AuthorName, string AuthorType, DateTime CreatedAt);
 
 public record SubscriptionSupportTicketDto(
     Guid Id, Guid SubscriptionId, string CustomerName, string CustomerEmail,
@@ -68,6 +72,7 @@ public interface ISubscriptionsService
     Task ChangePlan(Guid id, Guid tenantId, ChangePlanRequest request, CancellationToken ct);
     Task<SubscriptionDto?> GetSubscriptionByToken(string token, CancellationToken ct);
     Task<IReadOnlyList<SubscriptionDto>> GetSubscriptionsByEmail(string email, CancellationToken ct);
+    Task RotateSelfServiceToken(Guid id, CancellationToken ct);
 
     // History
     Task<IReadOnlyList<SubscriptionHistoryEntryDto>> GetHistory(Guid subscriptionId, CancellationToken ct);
@@ -93,6 +98,12 @@ public interface ISubscriptionsService
 
     // Support tickets
     Task<Guid> CreateSupportTicket(Guid tenantId, Guid subscriptionId, CreateSupportTicketRequest request, CancellationToken ct);
+    Task UpdateSupportTicket(Guid id, CreateSupportTicketRequest request, CancellationToken ct);
+    Task UpdateTicketStatus(Guid id, UpdateTicketStatusRequest request, CancellationToken ct);
+    Task<SubscriptionSupportTicketDto?> GetTicket(Guid ticketId, CancellationToken ct);
     Task<IReadOnlyList<SubscriptionSupportTicketDto>> GetSupportTickets(Guid subscriptionId, CancellationToken ct);
     Task<IReadOnlyList<SubscriptionSupportTicketDto>> GetAllSupportTickets(CancellationToken ct);
+    // Ticket comments
+    Task<IReadOnlyList<TicketCommentDto>> GetTicketComments(Guid ticketId, CancellationToken ct);
+    Task<Guid> AddTicketComment(Guid tenantId, Guid ticketId, AddTicketCommentRequest request, CancellationToken ct);
 }

@@ -123,6 +123,8 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   notificationsOpen = signal(false);
   notifications = signal<AppNotification[]>([]);
+  notificationsTake = 30;
+  hasMoreNotifications = signal(false);
   unreadCount = signal(0);
   organisationLogoUrl = signal<string | null>(null);
   actedNotifications = signal<Map<string, string>>(new Map());
@@ -155,8 +157,12 @@ export class ShellComponent implements OnInit, OnDestroy {
     // Poll as fallback; SignalR push will also increment the badge in real-time
     this.notificationPoll = setInterval(() => this.refreshUnreadCount(), NOTIFICATION_POLL_INTERVAL_MS);
     this.notificationsHub.start().then(() => {
-      this.hubUnsubscribe = this.notificationsHub.onNewNotification(() => {
+      this.hubUnsubscribe = this.notificationsHub.onNewNotification((notification) => {
         this.unreadCount.update(c => c + 1);
+        this.toast.info(notification.title);
+        if (this.notificationsOpen()) {
+          this.notifications.update(list => [{ ...notification, isRead: false }, ...list]);
+        }
       });
     });
 
@@ -201,10 +207,21 @@ export class ShellComponent implements OnInit, OnDestroy {
   async toggleNotifications(): Promise<void> {
     this.notificationsOpen.update((open) => !open);
     if (this.notificationsOpen()) {
-      const notifications = await this.notificationService.getRecent();
-      this.notifications.set(notifications);
-      await this.enrichBatchStatuses(notifications);
+      this.notificationsTake = 30;
+      await this.loadNotifications();
     }
+  }
+
+  private async loadNotifications(): Promise<void> {
+    const notifications = await this.notificationService.getRecent(this.notificationsTake);
+    this.notifications.set(notifications);
+    this.hasMoreNotifications.set(notifications.length === this.notificationsTake);
+    await this.enrichBatchStatuses(notifications);
+  }
+
+  async loadMoreNotifications(): Promise<void> {
+    this.notificationsTake += 20;
+    await this.loadNotifications();
   }
 
   private async enrichBatchStatuses(notifications: AppNotification[]): Promise<void> {
@@ -300,6 +317,24 @@ export class ShellComponent implements OnInit, OnDestroy {
     }
 
     return this.notifStatusFromTitle(notification.title);
+  }
+
+  private static readonly CATEGORY_LABELS: Record<string, string> = {
+    LeaveDecision: 'Leave', Recruitment: 'Recruitment', DeviceAlert: 'Device',
+    ReviewReady: 'Review', GrievanceDecision: 'Grievance', SalaryRevisionDecision: 'Payroll',
+    SurveyPublished: 'Survey', Announcement: 'Announcement', LowStock: 'Inventory',
+    NewSalesOrder: 'Sales', QuotationAccepted: 'Sales', PurchaseOrderApproved: 'Purchasing',
+    RfqReceived: 'Purchasing', StockTransferCompleted: 'Inventory', InspectionFailed: 'Quality',
+    CorrectiveActionOverdue: 'Quality', WorkOrderCompleted: 'Production', AssetDueForDepreciation: 'Assets',
+    ContractApprovalRequested: 'Contracts', ShiftRotaAssigned: 'HR', TaxDeclarationWindowOpened: 'Payroll',
+    ProofDocumentReviewDecision: 'Payroll', WorkflowApprovalRequested: 'Workflow',
+    WorkflowDecision: 'Workflow', StockAdjustmentApprovalRequested: 'Inventory',
+    TicketAssigned: 'CRM', NoticePeriodStarted: 'HR', AssetTransferApprovalRequested: 'Assets',
+    SubscriptionTicketRaised: 'Subscriptions', ScheduledReportDelivered: 'Reports',
+  };
+
+  notifCategoryLabel(category: string): string {
+    return ShellComponent.CATEGORY_LABELS[category] ?? category;
   }
 
   notifStatusFromTitle(title: string): string | null {

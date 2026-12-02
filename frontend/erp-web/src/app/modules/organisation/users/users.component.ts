@@ -15,6 +15,7 @@ import { ModalComponent } from '../../../shared/components/modal.component';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { UsersService, OrgUser } from './users.service';
 import { RolesService } from '../roles/roles.service';
+import { BranchService, Branch } from '../../hr/branches/branch.service';
 
 @Component({
   selector: 'app-org-users',
@@ -26,6 +27,7 @@ import { RolesService } from '../roles/roles.service';
 export class UsersComponent implements OnInit {
   private readonly service = inject(UsersService);
   private readonly rolesService = inject(RolesService);
+  private readonly branchService = inject(BranchService);
 
   users = signal<OrgUser[]>([]);
   loading = signal(true);
@@ -103,6 +105,14 @@ export class UsersComponent implements OnInit {
 
   confirmDeactivate = signal<OrgUser | null>(null);
 
+  // --- Branch Scope ---
+  allBranches = signal<Branch[]>([]);
+  showBranchScope = signal(false);
+  branchScopeTarget = signal<OrgUser | null>(null);
+  selectedBranchIds = signal<Set<string>>(new Set());
+  branchScopeSaving = signal(false);
+  branchScopeError = signal('');
+
   roleOptions = signal<SelectOption[]>([
     { value: 'Admin', label: 'Admin' },
     { value: 'Employee', label: 'Employee' },
@@ -122,12 +132,14 @@ export class UsersComponent implements OnInit {
 
   async ngOnInit() {
     try {
-      const [users, roles] = await Promise.all([
+      const [users, roles, branches] = await Promise.all([
         this.service.getUsers(),
         this.rolesService.getRoles(),
+        this.branchService.getAll().catch(() => [] as Branch[]),
         this.entitledModules.ensureLoaded(),
       ]);
       this.users.set(users);
+      this.allBranches.set(branches);
       if (roles.length > 0)
         this.roleOptions.set(roles.map(r => ({ value: r.name, label: r.name })));
     } finally { this.loading.set(false); }
@@ -201,6 +213,35 @@ export class UsersComponent implements OnInit {
     await this.service.deactivate(u.id);
     this.users.set(await this.service.getUsers());
   }
+
+  openBranchScope(u: OrgUser) {
+    this.branchScopeTarget.set(u);
+    this.selectedBranchIds.set(new Set());
+    this.branchScopeError.set('');
+    this.showBranchScope.set(true);
+  }
+
+  toggleBranch(id: string) {
+    this.selectedBranchIds.update(s => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+
+  hasBranch(id: string) { return this.selectedBranchIds().has(id); }
+
+  async saveBranchScope() {
+    const u = this.branchScopeTarget();
+    if (!u) return;
+    this.branchScopeSaving.set(true); this.branchScopeError.set('');
+    try {
+      await this.service.setBranchScope(u.id, [...this.selectedBranchIds()]);
+      this.showBranchScope.set(false);
+    } catch { this.branchScopeError.set('Failed to update branch scope.'); }
+    this.branchScopeSaving.set(false);
+  }
+  // --- End Branch Scope ---
 
   initials(u: OrgUser) { return (u.firstName[0] + u.lastName[0]).toUpperCase(); }
   tone(u: OrgUser): BadgeTone { return u.isActive ? 'success' : 'neutral'; }

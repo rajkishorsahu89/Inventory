@@ -47,4 +47,12 @@ public class ScheduledReportsController : ControllerBase
         await _reports.Delete(id, ct);
         return NoContent();
     }
+
+    [HttpGet("{id:guid}/runs")]
+    public async Task<IActionResult> GetRunHistory(Guid id, CancellationToken ct)
+        => Ok(await _reports.GetRunHistory(id, ct));
+
+    [HttpPost("preview")]
+    public IActionResult Preview([FromBody] PreviewReportRequest request)
+        => Ok(_reports.Preview(request.ReportType, request.Parameters));
 }

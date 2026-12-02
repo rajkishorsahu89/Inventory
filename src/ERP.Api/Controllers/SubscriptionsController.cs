@@ -6,7 +6,9 @@ using ERP.Modules.Subscriptions.Application;
 using ERP.Platform.Authorization;
 using ERP.Platform.Email;
 using ERP.Platform.Entitlement;
+using ERP.Platform.Notifications;
 using ERP.Platform.Organisations;
+using ERP.Platform.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -29,11 +31,14 @@ public class SubscriptionsController : ControllerBase
     private readonly IOrganisationProfileService _orgProfile;
     private readonly ISalesService _sales;
     private readonly IContractsService _contracts;
+    private readonly INotificationService _notifications;
+    private readonly IUserService _users;
     private readonly string _webBaseUrl;
 
     public SubscriptionsController(ISubscriptionsService subscriptions, ITenantContext tenant, IEmailSender email,
         IEmailTemplateService emailTemplates, IFinanceService finance, IEntitlementService entitlement,
-        IOrganisationProfileService orgProfile, ISalesService sales, IContractsService contracts, IConfiguration config)
+        IOrganisationProfileService orgProfile, ISalesService sales, IContractsService contracts,
+        INotificationService notifications, IUserService users, IConfiguration config)
     {
         _subscriptions = subscriptions;
         _tenant = tenant;
@@ -44,6 +49,8 @@ public class SubscriptionsController : ControllerBase
         _orgProfile = orgProfile;
         _sales = sales;
         _contracts = contracts;
+        _notifications = notifications;
+        _users = users;
         _webBaseUrl = config["Frontend:WebBaseUrl"] ?? "http://localhost:4200";
     }
 
@@ -241,6 +248,16 @@ public class SubscriptionsController : ControllerBase
         });
     }
 
+    [HttpPost("portal/{token}/signout")]
+    [AllowAnonymous]
+    public async Task<IActionResult> PortalSignOut(string token, CancellationToken ct)
+    {
+        var sub = await _subscriptions.GetSubscriptionByToken(token, ct);
+        if (sub is null) return NotFound();
+        await _subscriptions.RotateSelfServiceToken(sub.Id, ct);
+        return NoContent();
+    }
+
     [HttpPost("portal/{token}/cancel")]
     [AllowAnonymous]
     public async Task<IActionResult> PortalCancel(string token, CancellationToken ct)
@@ -258,8 +275,60 @@ public class SubscriptionsController : ControllerBase
     {
         var sub = await _subscriptions.GetSubscriptionByToken(token, ct);
         if (sub is null) return NotFound();
-        var id = await _subscriptions.CreateSupportTicket(sub.TenantId, sub.Id, request, ct);
-        return Ok(new { id });
+        var ticketId = await _subscriptions.CreateSupportTicket(sub.TenantId, sub.Id, request, ct);
+
+        // Notify all users who have Subscription.View in this tenant
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var staff = await _users.GetUsersWithPermission(sub.TenantId, "Subscription.View", CancellationToken.None);
+                var link = $"/subscriptions/support/{ticketId}";
+                var notifyTitle = $"New Support Ticket — {sub.CustomerName}";
+                var notifyBody = $"{request.Subject} · Priority: {request.Priority}";
+                var emailSubject = $"[Support Ticket] {request.Subject}";
+                var emailHtml = $"""
+                    <p style="font-family:Inter,sans-serif;font-size:14px;color:#0f172a">
+                      A new support ticket has been raised by <strong>{sub.CustomerName}</strong> ({sub.CustomerEmail}).
+                    </p>
+                    <table cellpadding="0" cellspacing="0" role="presentation"
+                           style="width:100%;margin:16px 0;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
+                      <tr><td style="padding:16px 20px;background:#f8fafc">
+                        <p style="margin:0 0 6px;font-size:15px;font-weight:600;color:#0f172a">{request.Subject}</p>
+                        <p style="margin:0 0 8px;font-size:13px;color:#64748b">{request.Description}</p>
+                        <span style="display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;
+                                     font-weight:600;color:#d97706;background:#fef3c7">Priority: {request.Priority}</span>
+                      </td></tr>
+                    </table>
+                    <a href="{_webBaseUrl}{link}"
+                       style="display:inline-block;padding:10px 20px;background:#4f46e5;color:#fff;
+                              border-radius:8px;font-size:13px;font-weight:600;text-decoration:none">
+                      View Ticket
+                    </a>
+                    """;
+
+                foreach (var user in staff)
+                {
+                    await _notifications.Create(sub.TenantId, user.Id, notifyTitle, notifyBody, link,
+                        NotificationCategory.SubscriptionTicketRaised, CancellationToken.None);
+                    await _email.SendAsync(user.Email, emailSubject, emailHtml, CancellationToken.None,
+                        context: "subscription.ticket_raised");
+                }
+            }
+            catch { /* best-effort — never fail the ticket creation */ }
+        }, CancellationToken.None);
+
+        return Ok(new { id = ticketId });
+    }
+
+    [HttpPut("portal/{token}/support/{ticketId:guid}")]
+    [AllowAnonymous]
+    public async Task<IActionResult> PortalUpdateTicket(string token, Guid ticketId, [FromBody] CreateSupportTicketRequest request, CancellationToken ct)
+    {
+        var sub = await _subscriptions.GetSubscriptionByToken(token, ct);
+        if (sub is null) return NotFound();
+        await _subscriptions.UpdateSupportTicket(ticketId, request, ct);
+        return NoContent();
     }
 
     [HttpGet("portal/{token}/support")]
@@ -269,6 +338,31 @@ public class SubscriptionsController : ControllerBase
         var sub = await _subscriptions.GetSubscriptionByToken(token, ct);
         if (sub is null) return NotFound();
         return Ok(await _subscriptions.GetSupportTickets(sub.Id, ct));
+    }
+
+    [HttpGet("portal/{token}/support/{ticketId:guid}")]
+    [AllowAnonymous]
+    public async Task<IActionResult> PortalGetTicket(string token, Guid ticketId, CancellationToken ct)
+    {
+        var sub = await _subscriptions.GetSubscriptionByToken(token, ct);
+        if (sub is null) return NotFound();
+        var ticket = await _subscriptions.GetTicket(ticketId, ct);
+        if (ticket == null || ticket.SubscriptionId != sub.Id) return NotFound();
+        var comments = await _subscriptions.GetTicketComments(ticketId, ct);
+        return Ok(new { ticket, comments });
+    }
+
+    [HttpPost("portal/{token}/support/{ticketId:guid}/comments")]
+    [AllowAnonymous]
+    public async Task<IActionResult> PortalAddComment(string token, Guid ticketId, [FromBody] PostCommentBody body, CancellationToken ct)
+    {
+        var sub = await _subscriptions.GetSubscriptionByToken(token, ct);
+        if (sub is null) return NotFound();
+        var ticket = await _subscriptions.GetTicket(ticketId, ct);
+        if (ticket == null || ticket.SubscriptionId != sub.Id) return Forbid();
+        var req = new AddTicketCommentRequest(body.Body, sub.CustomerName, "Customer");
+        var id = await _subscriptions.AddTicketComment(sub.TenantId, ticketId, req, ct);
+        return Ok(new { id });
     }
 
     [HttpPost("portal/{token}/quotations/{id:guid}/accept")]
@@ -302,6 +396,39 @@ public class SubscriptionsController : ControllerBase
     [RequirePermission("Subscription.View")]
     public async Task<IActionResult> GetAllSupportTickets(CancellationToken ct)
         => Ok(await _subscriptions.GetAllSupportTickets(ct));
+
+    [HttpGet("{id:guid}/support")]
+    [RequirePermission("Subscription.View")]
+    public async Task<IActionResult> GetSubscriptionTickets(Guid id, CancellationToken ct)
+        => Ok(await _subscriptions.GetSupportTickets(id, ct));
+
+    [HttpGet("support/{ticketId:guid}")]
+    [RequirePermission("Subscription.View")]
+    public async Task<IActionResult> GetTicket(Guid ticketId, CancellationToken ct)
+    {
+        var ticket = await _subscriptions.GetTicket(ticketId, ct);
+        if (ticket == null) return NotFound();
+        var comments = await _subscriptions.GetTicketComments(ticketId, ct);
+        return Ok(new { ticket, comments });
+    }
+
+    [HttpPost("support/{ticketId:guid}/comments")]
+    [RequirePermission("Subscription.View")]
+    public async Task<IActionResult> AddComment(Guid ticketId, [FromBody] PostCommentBody body, CancellationToken ct)
+    {
+        var user = User.FindFirst("name")?.Value ?? User.FindFirst("sub")?.Value ?? "Staff";
+        var req = new AddTicketCommentRequest(body.Body, user, "Staff");
+        var id = await _subscriptions.AddTicketComment(_tenant.TenantId, ticketId, req, ct);
+        return Ok(new { id });
+    }
+
+    [HttpPatch("support/{ticketId:guid}/status")]
+    [RequirePermission("Subscription.View")]
+    public async Task<IActionResult> UpdateTicketStatus(Guid ticketId, [FromBody] UpdateTicketStatusRequest request, CancellationToken ct)
+    {
+        await _subscriptions.UpdateTicketStatus(ticketId, request, ct);
+        return NoContent();
+    }
 
     // ── Portal: Request Access ─────────────────────────────────────────────────
 

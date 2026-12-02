@@ -2,6 +2,7 @@ using ERP.BuildingBlocks.Identity;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.Purchasing.Application;
 using ERP.Modules.Purchasing.Infrastructure.Persistence;
+using ERP.Platform.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,14 +20,16 @@ namespace ERP.Api.Controllers.Purchasing;
 public class SupplierPortalController : ControllerBase
 {
     private readonly PurchasingDbContext _db;
+    private readonly PlatformDbContext _platformDb;
     private readonly ICurrentSupplierContext _currentSupplier;
     private readonly ITenantContext _tenant;
     private readonly ISupplierDocumentStorage _documentStorage;
 
-    public SupplierPortalController(PurchasingDbContext db, ICurrentSupplierContext currentSupplier,
-        ITenantContext tenant, ISupplierDocumentStorage documentStorage)
+    public SupplierPortalController(PurchasingDbContext db, PlatformDbContext platformDb,
+        ICurrentSupplierContext currentSupplier, ITenantContext tenant, ISupplierDocumentStorage documentStorage)
     {
         _db = db;
+        _platformDb = platformDb;
         _currentSupplier = currentSupplier;
         _tenant = tenant;
         _documentStorage = documentStorage;
@@ -41,7 +44,20 @@ public class SupplierPortalController : ControllerBase
             .Select(s => new { s.Id, s.Name, s.Email, s.Phone, s.ContactPerson, s.Address })
             .SingleOrDefaultAsync(cancellationToken);
 
-        return supplier is null ? NotFound() : Ok(supplier);
+        if (supplier is null) return NotFound();
+
+        var orgLogoUrl = await _platformDb.Organisations
+            .AsNoTracking()
+            .Where(o => o.Id == _tenant.TenantId)
+            .Select(o => o.LogoUrl)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return Ok(new
+        {
+            supplier.Id, supplier.Name, supplier.Email, supplier.Phone,
+            supplier.ContactPerson, supplier.Address,
+            OrgLogoUrl = orgLogoUrl,
+        });
     }
 
     [HttpGet("purchase-orders")]
@@ -110,10 +126,20 @@ public class SupplierPortalController : ControllerBase
     }
 
     [HttpPost("invoices")]
-    public async Task<IActionResult> SubmitInvoice([FromBody] SubmitInvoicePortalRequest request, CancellationToken cancellationToken)
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(10_485_760)]
+    public async Task<IActionResult> SubmitInvoice(
+        [FromForm] Guid poId,
+        [FromForm] string invoiceNumber,
+        [FromForm] DateTime invoiceDate,
+        [FromForm] DateTime? dueDate,
+        [FromForm] decimal totalAmount,
+        [FromForm] string? notes,
+        IFormFile? attachment,
+        CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.InvoiceNumber)) return BadRequest("Invoice number is required.");
-        if (request.TotalAmount <= 0) return BadRequest("Total amount must be greater than zero.");
+        if (string.IsNullOrWhiteSpace(invoiceNumber)) return BadRequest("Invoice number is required.");
+        if (totalAmount <= 0) return BadRequest("Total amount must be greater than zero.");
 
         var supplierId = _currentSupplier.SupplierId;
         var supplier = await _db.Suppliers
@@ -126,21 +152,33 @@ public class SupplierPortalController : ControllerBase
 
         var po = await _db.PurchaseOrders
             .AsNoTracking()
-            .Where(p => p.Id == request.PoId && p.SupplierId == supplierId)
+            .Where(p => p.Id == poId && p.SupplierId == supplierId)
             .Select(p => new { p.PoNumber })
             .SingleOrDefaultAsync(cancellationToken);
 
         if (po is null) return BadRequest("Purchase order not found or does not belong to you.");
 
         var invoice = SupplierInvoice.Create(
-            _tenant.TenantId, request.PoId, po.PoNumber, supplierId, supplier.Name,
-            request.InvoiceNumber.Trim(),
-            request.InvoiceDate == default ? DateTime.UtcNow : request.InvoiceDate,
-            request.DueDate,
-            request.TotalAmount,
-            request.Notes);
+            _tenant.TenantId, poId, po.PoNumber, supplierId, supplier.Name,
+            invoiceNumber.Trim(),
+            invoiceDate == default ? DateTime.UtcNow : invoiceDate,
+            dueDate,
+            totalAmount,
+            notes);
 
         _db.SupplierInvoices.Add(invoice);
+
+        if (attachment is { Length: > 0 })
+        {
+            var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".pdf", ".jpg", ".jpeg", ".png", ".docx", ".xlsx" };
+            var ext = Path.GetExtension(attachment.FileName);
+            if (!allowed.Contains(ext)) return BadRequest("Attachment type not allowed.");
+            var docId = Guid.NewGuid();
+            var storageKey = await _documentStorage.Save(_tenant.TenantId, docId, ext, attachment.OpenReadStream(), cancellationToken);
+            var doc = SupplierDocument.Create(_tenant.TenantId, supplierId, poId, "InvoiceAttachment", attachment.FileName, storageKey, $"Attachment for invoice {invoiceNumber}");
+            _db.Set<SupplierDocument>().Add(doc);
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
 
         return Ok(new { invoice.Id });

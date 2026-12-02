@@ -39,6 +39,7 @@ export class AuditLogComponent implements OnInit {
   readonly pageSize = PAGE_SIZE;
 
   loading = signal(true);
+  exporting = signal(false);
   entries = signal<AuditLogEntry[]>([]);
   total = signal(0);
   currentPage = signal(1);
@@ -111,6 +112,19 @@ export class AuditLogComponent implements OnInit {
   async applyFilters(): Promise<void> {
     this.currentPage.set(1);
     await this.fetch();
+  }
+
+  async exportCsv(): Promise<void> {
+    this.exporting.set(true);
+    try {
+      await this.auditSvc.downloadCsv({
+        from: this.fromDate() || undefined,
+        to: this.toDate() || undefined,
+        action: this.actionFilter() || undefined,
+      });
+    } finally {
+      this.exporting.set(false);
+    }
   }
 
   async clearFilters(): Promise<void> {

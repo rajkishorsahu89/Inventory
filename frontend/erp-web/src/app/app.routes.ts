@@ -27,6 +27,14 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/auth/forgot-password.component').then((m) => m.ForgotPasswordComponent),
   },
   {
+    path: 'auth/sso-complete',
+    loadComponent: () => import('./pages/auth/sso-complete.component').then((m) => m.SsoCompleteComponent),
+  },
+  {
+    path: 'auth/sso-error',
+    loadComponent: () => import('./pages/auth/sso-error.component').then((m) => m.SsoErrorComponent),
+  },
+  {
     path: 'reset-password',
     loadComponent: () => import('./pages/auth/reset-password.component').then((m) => m.ResetPasswordComponent),
   },
@@ -206,6 +214,11 @@ export const routes: Routes = [
           import('./modules/organisation/organisation-profile/organisation-profile.component').then((m) => m.OrganisationProfileComponent),
       },
       {
+        path: 'organisation/sso',
+        loadComponent: () =>
+          import('./modules/organisation/sso/organisation-sso.component').then((m) => m.OrganisationSsoComponent),
+      },
+      {
         path: 'organisation/plan',
         loadComponent: () => import('./modules/organisation/plan/plan.component').then((m) => m.PlanComponent),
       },
@@ -279,6 +292,11 @@ export const routes: Routes = [
           import('./modules/organisation/biometric-devices/biometric-device-form.component').then((m) => m.BiometricDeviceFormComponent),
       },
 
+      // ── Notifications ─────────────────────────────────────────────────────
+      {
+        path: 'notifications/preferences',
+        loadComponent: () => import('./pages/notifications/notifications-preferences.component').then((m) => m.NotificationsPreferencesComponent),
+      },
       // ── Employee self-service (ESS) ───────────────────────────────────────
       {
         path: 'my-workspace',

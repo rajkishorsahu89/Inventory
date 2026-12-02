@@ -41,6 +41,18 @@ export class AuditLogService {
     return firstValueFrom(this.http.get<string[]>(`${this.base}/actions`));
   }
 
+  async downloadCsv(params?: Omit<AuditLogParams, 'take' | 'skip'>): Promise<void> {
+    const blob = await firstValueFrom(
+      this.http.get(`${this.base}/export.csv`, { params: this.clean(params), responseType: 'blob' }),
+    );
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Audit-Log-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   private clean(params?: object): Record<string, string | number> {
     if (!params) return {};
     return Object.fromEntries(

@@ -20,7 +20,8 @@
             <th>Name</th>
             <th>Report Type</th>
             <th>Frequency</th>
-            <th>Send Hour (UTC)</th>
+            <th>Delivery</th>
+            <th>Last Run</th>
             <th>Status</th>
             <th></th>
           </tr>
@@ -36,11 +37,31 @@
                   {{ r.name }}
                 </span>
               </td>
-              <td>{{ r.reportType }}</td>
-              <td>{{ r.frequency }}</td>
-              <td>{{ r.sendHourUtc }}:00</td>
-              <td><span [class]="r.isActive ? 'text-success font-medium' : 'text-fg-subtle font-medium'">{{ r.isActive ? 'Active' : 'Paused' }}</span></td>
+              <td class="text-fg-muted">{{ reportTypeLabel(r.reportType) }}</td>
+              <td class="text-fg-muted">{{ r.frequency }}
+                @if (r.frequency === 'Weekly' && r.dayOfWeek !== null) {
+                  <span class="text-fg-subtle"> · {{ ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][r.dayOfWeek] }}</span>
+                }
+                @if (r.frequency === 'Monthly' && r.dayOfMonth !== null) {
+                  <span class="text-fg-subtle"> · {{ r.dayOfMonth }}th</span>
+                }
+              </td>
+              <td class="text-fg-muted">{{ channelLabel(r.deliveryChannel ?? 'Email') }}</td>
+              <td class="text-fg-subtle text-[12px]">
+                @if (r.lastRunAt) { {{ r.lastRunAt | date: 'd MMM, HH:mm' }} }
+                @else { <span class="text-fg-subtle/60">Never</span> }
+              </td>
+              <td>
+                <span [class]="r.isActive ? 'text-success font-medium text-[12px]' : 'text-fg-subtle font-medium text-[12px]'">
+                  {{ r.isActive ? 'Active' : 'Paused' }}
+                </span>
+              </td>
               <td class="text-right">
+                <button type="button"
+                  class="rounded-[3px] px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  (click)="openHistory(r)">
+                  History
+                </button>
                 <button type="button"
                   class="rounded-[3px] px-2 py-1 text-[12px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
                   (click)="requestToggle(r)">
@@ -63,7 +84,7 @@
   </app-card>
 </div>
 
-<!-- ── Pause / Activate / Delete confirmation modal ──────────────────── -->
+<!-- ── Confirm modal ──────────────────────────────────────────────────── -->
 @if (confirmAction()) {
   @let action = confirmAction()!;
   <app-modal
@@ -74,25 +95,15 @@
   >
     <div class="space-y-4">
       @if (action.type === 'delete') {
-        <p class="text-[13px] text-fg-muted">
-          <strong class="text-fg">{{ action.name }}</strong> will be permanently deleted and cannot be recovered.
-        </p>
+        <p class="text-[13px] text-fg-muted"><strong class="text-fg">{{ action.name }}</strong> will be permanently deleted.</p>
       } @else if (action.type === 'pause') {
-        <p class="text-[13px] text-fg-muted">
-          <strong class="text-fg">{{ action.name }}</strong> will stop sending reports until you reactivate it.
-        </p>
+        <p class="text-[13px] text-fg-muted"><strong class="text-fg">{{ action.name }}</strong> will stop sending until reactivated.</p>
       } @else {
-        <p class="text-[13px] text-fg-muted">
-          <strong class="text-fg">{{ action.name }}</strong> will resume sending reports on the next scheduled run.
-        </p>
+        <p class="text-[13px] text-fg-muted"><strong class="text-fg">{{ action.name }}</strong> will resume on the next scheduled run.</p>
       }
       <div class="flex justify-end gap-2 pt-1">
         <app-button variant="ghost" (click)="cancelConfirm()">Cancel</app-button>
-        <app-button
-          [variant]="action.type === 'delete' ? 'danger' : 'primary'"
-          [loading]="confirming()"
-          (click)="executeConfirmed()"
-        >
+        <app-button [variant]="action.type === 'delete' ? 'danger' : 'primary'" [loading]="confirming()" (click)="executeConfirmed()">
           {{ action.type === 'delete' ? 'Delete' : action.type === 'pause' ? 'Pause' : 'Activate' }}
         </app-button>
       </div>
@@ -100,40 +111,160 @@
   </app-modal>
 }
 
+<!-- ── Create / Edit modal ───────────────────────────────────────────── -->
 @if (showModal) {
-  <app-modal [title]="editId ? 'Edit Scheduled Report' : 'New Scheduled Report'" icon="calendar" (close)="showModal=false">
+  <app-modal [title]="editId ? 'Edit Scheduled Report' : 'New Scheduled Report'" icon="calendar" (close)="showModal=false" maxWidth="560px">
     <div class="grid gap-4">
-        <app-input label="Name" [(ngModel)]="form.name" />
+
+      <app-input label="Name" [(ngModel)]="form.name" placeholder="e.g. Weekly Sales Summary" />
+
+      <!-- Report type -->
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Report Type</label>
+        <div class="relative">
+          <select [(ngModel)]="form.reportType" (ngModelChange)="onReportTypeChange()"
+            class="w-full appearance-none rounded-[3px] border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+            @for (rt of reportTypes; track rt.value) {
+              <option [value]="rt.value">{{ rt.label }}</option>
+            }
+          </select>
+          <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+        </div>
+      </div>
+
+      <!-- Per-type parameters -->
+      @if (currentTypeParams.length > 0) {
+        <div class="rounded-[5px] border border-border bg-surface-hover/40 p-3">
+          <p class="mb-2.5 text-[10px] font-semibold uppercase tracking-[.06em] text-fg-muted">Report Parameters <span class="normal-case font-normal">(optional)</span></p>
+          <div class="grid grid-cols-2 gap-3">
+            @for (p of currentTypeParams; track p.key) {
+              <app-input [label]="p.label" [placeholder]="p.placeholder ?? ''"
+                [ngModel]="getParam(p.key)" (ngModelChange)="setParam(p.key, $event)" [name]="p.key" />
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Frequency row -->
+      <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="mb-1 block text-[11px] font-medium text-fg">Report Type</label>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Frequency</label>
           <div class="relative">
-            <select [(ngModel)]="form.reportType" class="w-full appearance-none rounded-[3px] border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
-              <option>SalesReport</option><option>InventoryReport</option><option>FinanceReport</option><option>HRReport</option><option>CustomReport</option>
+            <select [(ngModel)]="form.frequency"
+              class="w-full appearance-none rounded-[3px] border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+              <option>Daily</option><option>Weekly</option><option>Monthly</option>
             </select>
             <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="mb-1 block text-[11px] font-medium text-fg">Frequency</label>
-            <div class="relative">
-              <select [(ngModel)]="form.frequency" class="w-full appearance-none rounded-[3px] border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
-                <option>Daily</option><option>Weekly</option><option>Monthly</option>
-              </select>
-              <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
-            </div>
-          </div>
-          <div>
-            <label class="mb-1 block text-[11px] font-medium text-fg">Send Hour (UTC)</label>
-            <input type="number" min="0" max="23" [(ngModel)]="form.sendHourUtc"
-              class="w-full rounded-xl border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Send Hour (UTC)</label>
+          <input type="number" min="0" max="23" [(ngModel)]="form.sendHourUtc"
+            class="w-full rounded-[3px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        </div>
+      </div>
+
+      @if (form.frequency === 'Weekly') {
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Day of Week</label>
+          <div class="relative">
+            <select [(ngModel)]="form.dayOfWeek"
+              class="w-full appearance-none rounded-[3px] border border-border bg-surface-hover py-1.5 pl-3 pr-9 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10">
+              <option [value]="0">Sunday</option><option [value]="1">Monday</option><option [value]="2">Tuesday</option>
+              <option [value]="3">Wednesday</option><option [value]="4">Thursday</option><option [value]="5">Friday</option><option [value]="6">Saturday</option>
+            </select>
+            <app-icon name="chevron-down" [size]="3.5" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
           </div>
         </div>
-        <app-input label="Recipients (comma-separated emails)" [(ngModel)]="form.recipients" placeholder="a@example.com, b@example.com" />
+      }
+      @if (form.frequency === 'Monthly') {
+        <div>
+          <label class="mb-1 block text-[11px] font-medium text-fg">Day of Month</label>
+          <input type="number" min="1" max="28" [(ngModel)]="form.dayOfMonth"
+            class="w-full rounded-[3px] border border-border bg-surface-hover px-3 py-1.5 text-[13px] text-fg transition-all duration-150 hover:border-border-strong focus:border-primary focus:bg-surface focus:outline-none focus:ring-4 focus:ring-primary/10" />
+        </div>
+      }
+
+      <!-- Delivery channel -->
+      <div>
+        <label class="mb-1 block text-[11px] font-medium text-fg">Delivery Channel</label>
+        <div class="flex gap-2">
+          @for (ch of [['Email','Email only'],['InApp','In-App only'],['Both','Email + In-App']] ; track ch[0]) {
+            <button type="button"
+              [class]="'flex-1 rounded-[5px] border py-1.5 text-[12px] font-medium transition-colors ' +
+                (form.deliveryChannel === ch[0]
+                  ? 'border-primary bg-primary/5 text-primary'
+                  : 'border-border text-fg-muted hover:border-border-strong hover:text-fg')"
+              (click)="form.deliveryChannel = ch[0]">
+              {{ ch[1] }}
+            </button>
+          }
+        </div>
       </div>
-      <div class="flex justify-end gap-2 pt-2">
+
+      <app-input label="Recipients (comma-separated emails)" [(ngModel)]="form.recipients" placeholder="a@example.com, b@example.com" />
+    </div>
+
+    <!-- Preview + actions -->
+    @if (showPreview() && previewHtml()) {
+      <div class="mt-4 rounded-[5px] border border-border">
+        <div class="flex items-center justify-between border-b border-border px-4 py-2">
+          <span class="text-[11px] font-semibold uppercase tracking-[.06em] text-fg-muted">Preview — {{ currentTypeLabel }}</span>
+          <button type="button" (click)="showPreview.set(false)" class="text-fg-muted hover:text-fg">
+            <app-icon name="x" [size]="4" />
+          </button>
+        </div>
+        <div class="max-h-64 overflow-y-auto p-3 text-[12px]" [innerHTML]="previewHtml()"></div>
+      </div>
+    }
+
+    <div class="flex items-center justify-between gap-2 pt-3">
+      <app-button variant="ghost" [loading]="previewLoading()" (click)="loadPreview()">
+        <app-icon name="eye" [size]="3.5" />
+        Preview
+      </app-button>
+      <div class="flex gap-2">
         <app-button variant="secondary" (click)="showModal=false">Cancel</app-button>
-        <app-button [loading]="saving()" [disabled]="saving()" (click)="save()">Save</app-button>
+        <app-button [loading]="saving()" [disabled]="!form.name.trim() || !form.recipients.trim()" (click)="save()">Save Schedule</app-button>
       </div>
+    </div>
+  </app-modal>
+}
+
+<!-- ── Run history drawer ─────────────────────────────────────────────── -->
+@if (historyReport()) {
+  @let hr = historyReport()!;
+  <app-modal [title]="'Delivery History'" icon="clock" maxWidth="560px" (close)="closeHistory()">
+    <div class="mb-3 flex items-center gap-2">
+      <span class="text-[13px] font-medium text-fg">{{ hr.name }}</span>
+      <span class="text-[12px] text-fg-muted">· {{ reportTypeLabel(hr.reportType) }}</span>
+    </div>
+    @if (historyLoading()) {
+      <app-skeleton [rows]="4" />
+    } @else if (historyRuns().length === 0) {
+      <app-empty-state icon="clock" title="No runs yet" description="Delivery history will appear here after the first scheduled run." />
+    } @else {
+      <div class="divide-y divide-border rounded-[5px] border border-border">
+        @for (run of historyRuns(); track run.id) {
+          <div class="flex items-start gap-3 px-4 py-3">
+            <div class="mt-0.5">
+              <app-badge [tone]="runStatusTone(run.status)">{{ run.status }}</app-badge>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-[13px] text-fg">{{ run.ranAt | date: 'd MMM yyyy, HH:mm' }} UTC</p>
+              @if (run.status === 'Success') {
+                <p class="text-[11px] text-fg-muted">{{ run.recipientCount }} recipient{{ run.recipientCount !== 1 ? 's' : '' }} notified</p>
+              }
+              @if (run.errorMessage) {
+                <p class="mt-1 rounded-[3px] bg-danger-bg/40 px-2 py-1 text-[11px] text-danger">{{ run.errorMessage }}</p>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+    <div class="flex justify-end pt-3">
+      <app-button variant="ghost" (click)="closeHistory()">Close</app-button>
+    </div>
   </app-modal>
 }

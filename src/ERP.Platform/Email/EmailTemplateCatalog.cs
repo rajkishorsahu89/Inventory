@@ -30,6 +30,9 @@ public static class EmailTemplateCatalog
     public const string TicketUpdated           = "ticket-updated";
     public const string NoticePeriodStarted          = "notice-period-started";
     public const string SubscriptionPortalLinks       = "subscription-portal-links";
+    public const string CandidateInterviewScheduled   = "candidate-interview-scheduled";
+    public const string CandidateStageAdvanced        = "candidate-stage-advanced";
+    public const string CandidateOfferExtended        = "candidate-offer-extended";
 
     // ── Template loading ──────────────────────────────────────────────────
     // Loads an embedded HTML file from Email/Templates/ by its code name.
@@ -147,7 +150,25 @@ public static class EmailTemplateCatalog
             "Subscription portal access link",
             "Your subscription portal link — {{ CompanyName }}",
             LoadAndWrap(SubscriptionPortalLinks),
-            ["CustomerName", "SubscriptionRows", "LinkCount", "CompanyName", "SenderName"])
+            ["CustomerName", "SubscriptionRows", "LinkCount", "CompanyName", "SenderName"]),
+
+        new(CandidateInterviewScheduled,
+            "Interview scheduled (candidate notification)",
+            "Interview scheduled: {{ RoundLabel }} — {{ CompanyName }}",
+            LoadAndWrap(CandidateInterviewScheduled),
+            ["FirstName", "RoundLabel", "ScheduledAt", "CompanyName", "SenderName"]),
+
+        new(CandidateStageAdvanced,
+            "Application stage advanced (candidate notification)",
+            "Application update: {{ NewStage }} — {{ CompanyName }}",
+            LoadAndWrap(CandidateStageAdvanced),
+            ["FirstName", "JobTitle", "NewStage", "CompanyName", "SenderName"]),
+
+        new(CandidateOfferExtended,
+            "Job offer extended (candidate notification)",
+            "You have a job offer — {{ CompanyName }}",
+            LoadAndWrap(CandidateOfferExtended),
+            ["FirstName", "OfferedCtc", "ProposedStartDate", "CompanyName", "SenderName"])
     ];
 
     public static EmailTemplateDefinition Get(string code)

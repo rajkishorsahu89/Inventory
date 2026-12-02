@@ -1,6 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserPermissionsStore } from '../../core/auth/user-permissions.store';
 import { ThemeService } from '../../core/theme/theme.service';
@@ -8,6 +10,7 @@ import { BrandLogoComponent } from '../../shared/components/brand-logo.component
 import { ButtonComponent } from '../../shared/components/button.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { InputComponent } from '../../shared/components/input.component';
+import { API_BASE_URL } from '../../core/api/api.config';
 
 type AuthTab = 'signup' | 'login';
 
@@ -22,6 +25,7 @@ export class AuthComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly perms = inject(UserPermissionsStore);
+  private readonly http = inject(HttpClient);
   protected readonly theme = inject(ThemeService);
 
   activeTab = signal<AuthTab>((this.route.snapshot.data['tab'] as AuthTab) ?? 'signup');
@@ -45,9 +49,8 @@ export class AuthComponent {
   mfaStep = signal(false);
   mfaCode = '';
 
-  // SSO (Microsoft/Google) arrives with Entra External ID (§6.6) — not built yet.
-  // Surfacing that on interaction rather than pretending to authenticate.
   ssoNotice = signal('');
+  ssoLoading = signal(false);
 
   selectTab(tab: AuthTab): void {
     this.activeTab.set(tab);
@@ -57,8 +60,40 @@ export class AuthComponent {
     this.cancelMfaStep();
   }
 
-  attemptSso(provider: 'Google' | 'Microsoft'): void {
-    this.ssoNotice.set(`${provider} SSO arrives with Entra External ID (§6.6) — not connected in this build yet.`);
+  async attemptSso(provider: 'Google' | 'Microsoft'): Promise<void> {
+    const domain = this.loginForm.email.trim().split('@')[1];
+    if (!domain) {
+      this.ssoNotice.set('Enter your work email above to sign in with SSO.');
+      return;
+    }
+
+    this.ssoLoading.set(true);
+    this.ssoNotice.set('');
+    try {
+      const check = await firstValueFrom(
+        this.http.get<{ ssoEnabled: boolean; providers: string[]; orgId?: string }>(
+          `${API_BASE_URL}/api/public/auth/sso/check?domain=${encodeURIComponent(domain)}`
+        )
+      );
+
+      if (!check.ssoEnabled || !check.orgId) {
+        this.ssoNotice.set('SSO is not configured for your organisation. Contact your administrator.');
+        return;
+      }
+
+      const prov = provider.toLowerCase();
+      if (!check.providers.includes(prov)) {
+        this.ssoNotice.set(`${provider} SSO is not configured for your organisation.`);
+        return;
+      }
+
+      // Hand off to the backend redirect — this navigates the browser away.
+      window.location.href = `${API_BASE_URL}/api/public/auth/sso/redirect?provider=${prov}&orgId=${check.orgId}`;
+    } catch {
+      this.ssoNotice.set('Could not check SSO configuration. Try again.');
+    } finally {
+      this.ssoLoading.set(false);
+    }
   }
 
   async submit(): Promise<void> {

@@ -8,6 +8,23 @@
       <app-empty-state icon="user-circle" title="No employee record linked" description="Your account hasn't been linked to an employee record yet. Please contact your HR administrator to set this up." />
     </app-card>
   } @else {
+    <!-- Quick actions -->
+    <div class="flex flex-wrap gap-2">
+      <app-button variant="secondary" (click)="openLeaveModal()">
+        <app-icon name="calendar" [size]="3.5" />Request Leave
+      </app-button>
+      <a routerLink="/my-expense-claims">
+        <app-button variant="secondary">
+          <app-icon name="banknote" [size]="3.5" />Expense Claim
+        </app-button>
+      </a>
+      <a routerLink="/my-team">
+        <app-button variant="secondary">
+          <app-icon name="users" [size]="3.5" />My Team
+        </app-button>
+      </a>
+    </div>
+
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <app-stat-card label="Present this month" [value]="presentDaysThisView()" icon="clock" tone="primary" />
       <app-stat-card label="Leave remaining" [value]="totalLeaveRemaining()" icon="calendar" tone="success" />
@@ -656,6 +673,64 @@
                     <p class="text-[11px] font-semibold text-fg">{{ a.title }}</p>
                     <p class="mt-0.5 line-clamp-2 text-[11px] text-fg-muted">{{ a.body }}</p>
                     <p class="mt-1.5 text-[11px] text-fg-subtle">{{ a.publishedAt | date: 'MMM d, y' }}</p>
+                  </div>
+                }
+              </div>
+            </div>
+          </app-card>
+        }
+
+        <!-- Upcoming leave -->
+        @if (upcomingLeave().length > 0) {
+          <app-card>
+            <div class="p-5">
+              <div class="mb-4 flex items-center gap-2">
+                <span class="flex size-6 items-center justify-center rounded-lg bg-success/15 text-success">
+                  <app-icon name="calendar" [size]="3.5" />
+                </span>
+                <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Upcoming Leave</h2>
+              </div>
+              <div class="space-y-2">
+                @for (r of upcomingLeave(); track r.id) {
+                  <div class="flex items-center justify-between gap-2 rounded-[5px] border border-border px-3 py-2.5">
+                    <div class="min-w-0">
+                      <p class="truncate text-[12px] font-medium text-fg">{{ r.leaveType }}</p>
+                      <p class="text-[11px] text-fg-muted">{{ r.startDate | date:'MMM d' }} – {{ r.endDate | date:'MMM d' }}</p>
+                    </div>
+                    <span [class]="r.status === 'Approved' ? 'shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success' : 'shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-semibold text-warning'">
+                      {{ r.status }}
+                    </span>
+                  </div>
+                }
+              </div>
+            </div>
+          </app-card>
+        }
+
+        <!-- Recent notifications -->
+        @if (recentNotifications().length > 0) {
+          <app-card>
+            <div class="p-5">
+              <div class="mb-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="flex size-6 items-center justify-center rounded-lg bg-primary-bg text-primary">
+                    <app-icon name="bell" [size]="3.5" />
+                  </span>
+                  <h2 class="text-[10px] font-bold uppercase tracking-[.8px] text-fg-muted">Recent Notifications</h2>
+                </div>
+                <a routerLink="/notifications/preferences" class="text-[11px] font-medium text-primary hover:underline">Preferences</a>
+              </div>
+              <div class="divide-y divide-border">
+                @for (n of recentNotifications(); track n.id) {
+                  <div class="flex items-start gap-2.5 py-2.5">
+                    <span class="mt-1.5 size-1.5 shrink-0 rounded-full"
+                      [class.bg-primary]="!n.isRead"
+                      [class.bg-transparent]="n.isRead"></span>
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate text-[12px] font-medium text-fg">{{ n.title }}</p>
+                      <p class="mt-0.5 truncate text-[11px] text-fg-muted">{{ n.body }}</p>
+                      <p class="mt-0.5 text-[10.5px] text-fg-subtle">{{ n.createdAt | date:'MMM d, h:mm a' }}</p>
+                    </div>
                   </div>
                 }
               </div>

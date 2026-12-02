@@ -118,6 +118,17 @@ public class SubscriptionSupportTicket : Entity
     public DateTime UpdatedAt { get; set; }
 }
 
+public class SubscriptionTicketComment : Entity
+{
+    public new Guid Id { get => base.Id; set => base.Id = value; }
+    public new Guid TenantId { get => base.TenantId; set => base.TenantId = value; }
+    public Guid TicketId { get; set; }
+    public string Body { get; set; } = null!;
+    public string AuthorName { get; set; } = null!;
+    public string AuthorType { get; set; } = "Staff"; // "Staff" | "Customer"
+    public DateTime CreatedAt { get; set; }
+}
+
 public class SubscriptionsDbContext : DbContext
 {
     private readonly ITenantContext _tenantContext;
@@ -135,6 +146,7 @@ public class SubscriptionsDbContext : DbContext
     public DbSet<SubscriptionDunningLog> DunningLogs => Set<SubscriptionDunningLog>();
     public DbSet<SubscriptionRevenueEntry> RevenueEntries => Set<SubscriptionRevenueEntry>();
     public DbSet<SubscriptionSupportTicket> SupportTickets => Set<SubscriptionSupportTicket>();
+    public DbSet<SubscriptionTicketComment> TicketComments => Set<SubscriptionTicketComment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -231,6 +243,17 @@ public class SubscriptionsDbContext : DbContext
             e.HasIndex(t => t.SubscriptionId);
             e.HasQueryFilter(t => t.TenantId == _tenantContext.TenantId);
             e.Ignore(t => t.DomainEvents);
+        });
+
+        modelBuilder.Entity<SubscriptionTicketComment>(e =>
+        {
+            e.HasKey(c => c.Id);
+            e.Property(c => c.Body).HasMaxLength(4000).IsRequired();
+            e.Property(c => c.AuthorName).HasMaxLength(300).IsRequired();
+            e.Property(c => c.AuthorType).HasMaxLength(20).IsRequired();
+            e.HasIndex(c => c.TicketId);
+            e.HasQueryFilter(c => c.TenantId == _tenantContext.TenantId);
+            e.Ignore(c => c.DomainEvents);
         });
     }
 }

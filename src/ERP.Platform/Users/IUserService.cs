@@ -47,6 +47,9 @@ public interface IUserService
     Task Deactivate(Guid organisationId, Guid userId, CancellationToken cancellationToken);
     Task Reactivate(Guid organisationId, Guid userId, CancellationToken cancellationToken);
 
+    // Sets the branch-access restriction for a user. Null/empty = no restriction (see all).
+    Task SetBranchScope(Guid organisationId, Guid userId, IEnumerable<Guid>? branchIds, CancellationToken cancellationToken);
+
     // Self-service "forgot password" via a one-time emailed link. RequestPasswordReset
     // is silent on an unknown/inactive email (no enumeration oracle) — the caller
     // always shows the same "check your email" message either way.

@@ -254,6 +254,7 @@ builder.Services
     // at which point a JWT buys nothing over checking a token's hash directly.
     .AddScheme<AuthenticationSchemeOptions, DeviceTokenAuthenticationHandler>("DeviceAuth", _ => { });
 builder.Services.AddAuthorization();
+builder.Services.AddMemoryCache();
 
 // Per-IP throttle on the credential-guessing surface (login only — not every
 // endpoint, this is specifically about brute force against a password/TOTP code).
@@ -456,6 +457,7 @@ app.MapAdminPasswordResetEndpoint(); // same, for platform staff
 app.MapPublicCareersEndpoint(); // public, unauthenticated per-org careers page and job application
 app.MapCandidateAuthEndpoint(); // magic-link sign-in for the candidate portal (CandidateAuth scheme)
 app.MapSupplierAuthEndpoint(); // magic-link sign-in for the supplier portal (SupplierAuth scheme)
+app.MapSsoAuthEndpoint();     // OAuth2/OIDC SSO for Google + Microsoft Entra (org users)
 app.MapCustomerAuthEndpoint(); // magic-link sign-in for the customer portal (CustomerAuth scheme)
 
 if (app.Environment.IsDevelopment())
@@ -473,6 +475,9 @@ app.UseMiddleware<ExceptionMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+// Enforces the per-org IP allowlist — must come after UseAuthentication/Authorization
+// so the tenant claim is resolved; skips anonymous requests automatically.
+app.UseMiddleware<IpAllowlistMiddleware>();
 // Enforces the general API rate limit (300 req/min per user/IP) and adds
 // X-RateLimit-Limit / X-RateLimit-Remaining / X-RateLimit-Reset to every response.
 // Must come after UseAuthentication so User claims are available for the partition key.

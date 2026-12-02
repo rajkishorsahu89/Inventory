@@ -236,6 +236,15 @@ public class UserService : IUserService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task SetBranchScope(Guid organisationId, Guid userId, IEnumerable<Guid>? branchIds, CancellationToken cancellationToken)
+    {
+        var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == userId && u.OrganisationId == organisationId, cancellationToken)
+            ?? throw new DomainException("User not found.");
+
+        user.SetBranchScope(branchIds);
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     // Self-service "forgot password" - what actually closes the gap real email
     // exists to close. Silent on an unknown/inactive email (no enumeration oracle,
     // same discipline as LoginEndpoint) - the caller always gets the same generic

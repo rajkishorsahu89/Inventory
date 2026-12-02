@@ -28,7 +28,7 @@ public class NotificationService : INotificationService
 
         if (_pusher is not null)
         {
-            var dto = new NotificationDto(notification.Id, notification.Title, notification.Body, notification.Link, notification.IsRead, notification.CreatedAt, notification.GetActions());
+            var dto = new NotificationDto(notification.Id, notification.Title, notification.Body, notification.Link, notification.IsRead, notification.CreatedAt, notification.Category.ToString(), notification.GetActions());
             await _pusher.PushAsync(userId, dto, cancellationToken);
         }
     }
@@ -42,7 +42,7 @@ public class NotificationService : INotificationService
             .OrderByDescending(n => n.CreatedAt)
             .Take(take)
             .ToListAsync(cancellationToken);
-        return rows.Select(n => new NotificationDto(n.Id, n.Title, n.Body, n.Link, n.IsRead, n.CreatedAt, n.GetActions())).ToList();
+        return rows.Select(n => new NotificationDto(n.Id, n.Title, n.Body, n.Link, n.IsRead, n.CreatedAt, n.Category.ToString(), n.GetActions())).ToList();
     }
 
     public Task<int> GetUnreadCount(Guid userId, CancellationToken cancellationToken)

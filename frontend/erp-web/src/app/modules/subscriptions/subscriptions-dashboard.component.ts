@@ -8,7 +8,7 @@ import { IconComponent } from '../../shared/components/icon.component';
 import { PageHeaderComponent } from '../../shared/components/page-header.component';
 import { SkeletonComponent } from '../../shared/components/skeleton.component';
 import { StatCardComponent } from '../../shared/components/stat-card.component';
-import { Subscription, SubscriptionsService } from './subscriptions.service';
+import { Subscription, SubscriptionsService, SubscriptionSupportTicket } from './subscriptions.service';
 
 @Component({
   selector: 'app-subscriptions-dashboard',
@@ -19,7 +19,21 @@ import { Subscription, SubscriptionsService } from './subscriptions.service';
 export class SubscriptionsDashboardComponent implements OnInit {
   private svc = inject(SubscriptionsService);
   subscriptions = signal<Subscription[]>([]);
+  supportTickets = signal<SubscriptionSupportTicket[]>([]);
   loading = signal(true);
+
+  readonly openTickets = computed(() => this.supportTickets().filter(t => t.status === 'Open').length);
+  readonly inProgressTickets = computed(() => this.supportTickets().filter(t => t.status === 'InProgress').length);
+  readonly resolvedToday = computed(() => {
+    const today = new Date().toDateString();
+    return this.supportTickets().filter(t => t.status === 'Resolved' && new Date(t.updatedAt).toDateString() === today).length;
+  });
+  readonly recentOpenTickets = computed(() =>
+    this.supportTickets()
+      .filter(t => t.status === 'Open' || t.status === 'InProgress')
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 6)
+  );
 
   readonly active = computed(() => this.subscriptions().filter(s => s.status === 'Active').length);
   readonly trial = computed(() => this.subscriptions().filter(s => s.status === 'Trial').length);
@@ -130,8 +144,21 @@ export class SubscriptionsDashboardComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    try { this.subscriptions.set(await this.svc.getSubscriptions()); }
-    finally { this.loading.set(false); }
+    try {
+      const [subs, tickets] = await Promise.all([
+        this.svc.getSubscriptions(),
+        this.svc.getAllSupportTickets().catch(() => [] as SubscriptionSupportTicket[]),
+      ]);
+      this.subscriptions.set(subs);
+      this.supportTickets.set(tickets);
+    } finally { this.loading.set(false); }
+  }
+
+  ticketStatusTone(s: string): 'warning' | 'primary' | 'success' | 'neutral' {
+    if (s === 'Open') return 'warning';
+    if (s === 'InProgress') return 'primary';
+    if (s === 'Resolved') return 'success';
+    return 'neutral';
   }
 
   statusTone(s: string): 'success' | 'primary' | 'warning' | 'neutral' {

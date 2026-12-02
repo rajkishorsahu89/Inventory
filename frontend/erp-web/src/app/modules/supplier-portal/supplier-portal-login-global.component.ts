@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { BrandLogoComponent } from '../../shared/components/brand-logo.component';
 import { ButtonComponent } from '../../shared/components/button.component';
 import { CardComponent } from '../../shared/components/card.component';
 import { IconComponent } from '../../shared/components/icon.component';
@@ -10,12 +11,19 @@ import { OrgChoice, SupplierAuthService } from './supplier-auth.service';
 @Component({
   selector: 'app-supplier-portal-login-global',
   standalone: true,
-  imports: [FormsModule, ButtonComponent, CardComponent, IconComponent, InputComponent],
+  imports: [FormsModule, BrandLogoComponent, ButtonComponent, CardComponent, IconComponent, InputComponent],
   templateUrl: './supplier-portal-login-global.component.html',
 })
 export class SupplierPortalLoginGlobalComponent {
   private readonly supplierAuth = inject(SupplierAuthService);
   private readonly router = inject(Router);
+
+  readonly FEATURES = [
+    { icon: 'file-text', tag: 'PO', label: 'Purchase Orders', desc: 'Acknowledge · Track' },
+    { icon: 'banknote', tag: 'Invoice', label: 'Invoice Submission', desc: 'Submit · Track payment' },
+    { icon: 'truck', tag: 'Delivery', label: 'Delivery Notify', desc: 'Log shipments · GRN' },
+    { icon: 'chat-bubble-left-right', tag: 'RFQ', label: 'RFQ Responses', desc: 'Quote · Line pricing' },
+  ];
 
   email = '';
   sending = signal(false);

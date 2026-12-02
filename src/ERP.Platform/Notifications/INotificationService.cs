@@ -1,6 +1,6 @@
 namespace ERP.Platform.Notifications;
 
-public record NotificationDto(Guid Id, string Title, string Body, string? Link, bool IsRead, DateTime CreatedAt, NotificationAction[]? Actions = null);
+public record NotificationDto(Guid Id, string Title, string Body, string? Link, bool IsRead, DateTime CreatedAt, string Category, NotificationAction[]? Actions = null);
 
 public record NotificationPreferenceDto(string Category, bool Enabled);
 

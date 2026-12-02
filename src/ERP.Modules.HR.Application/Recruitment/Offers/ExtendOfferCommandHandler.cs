@@ -1,6 +1,7 @@
 using ERP.BuildingBlocks.Domain;
 using ERP.BuildingBlocks.MultiTenancy;
 using ERP.Modules.HR.Domain.Recruitment;
+using ERP.Platform.Email;
 using MediatR;
 
 namespace ERP.Modules.HR.Application.Recruitment.Offers;
@@ -14,19 +15,28 @@ public class ExtendOfferCommandHandler : IRequestHandler<ExtendOfferCommand, Gui
 {
     private readonly IJobApplicationRepository _applicationRepository;
     private readonly IOfferRepository _offerRepository;
+    private readonly ICandidateRepository _candidateRepository;
     private readonly ITenantContext _tenantContext;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IEmailSender _emailSender;
+    private readonly IEmailTemplateService _emailTemplates;
 
     public ExtendOfferCommandHandler(
         IJobApplicationRepository applicationRepository,
         IOfferRepository offerRepository,
+        ICandidateRepository candidateRepository,
         ITenantContext tenantContext,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IEmailSender emailSender,
+        IEmailTemplateService emailTemplates)
     {
         _applicationRepository = applicationRepository;
         _offerRepository = offerRepository;
+        _candidateRepository = candidateRepository;
         _tenantContext = tenantContext;
         _unitOfWork = unitOfWork;
+        _emailSender = emailSender;
+        _emailTemplates = emailTemplates;
     }
 
     public async Task<Guid> Handle(ExtendOfferCommand request, CancellationToken cancellationToken)
@@ -56,6 +66,38 @@ public class ExtendOfferCommandHandler : IRequestHandler<ExtendOfferCommand, Gui
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        _ = Task.Run(() => NotifyCandidate(application.CandidateId, request, cancellationToken), CancellationToken.None);
+
         return offer.Id;
+    }
+
+    private async Task NotifyCandidate(Guid candidateId, ExtendOfferCommand request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var candidate = await _candidateRepository.GetById(candidateId, cancellationToken);
+            if (candidate is null) return;
+
+            var ctcFormatted = request.OfferedCtc.ToString("N0");
+            var startDate = request.ProposedStartDate?.ToString("d MMM yyyy") ?? "";
+
+            var (subject, body) = await _emailTemplates.Render(
+                _tenantContext.TenantId,
+                EmailTemplateCatalog.CandidateOfferExtended,
+                new Dictionary<string, string>
+                {
+                    ["FirstName"]        = candidate.FirstName,
+                    ["OfferedCtc"]       = ctcFormatted,
+                    ["ProposedStartDate"] = startDate,
+                },
+                cancellationToken);
+
+            await _emailSender.SendAsync(candidate.Email, subject, body, cancellationToken,
+                context: EmailTemplateCatalog.CandidateOfferExtended);
+        }
+        catch
+        {
+            // best-effort: never fail the offer extension for a notification error
+        }
     }
 }
