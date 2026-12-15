@@ -29,7 +29,7 @@ public class ShiftSwapController : ControllerBase
 
     [HttpPost]
     [RequirePermission("Employee.View")]
-    public async Task<ActionResult<Guid>> Request(
+    public new async Task<ActionResult<Guid>> Request(
         RequestShiftSwapBody body, CancellationToken cancellationToken)
     {
         var id = await _mediator.Send(new RequestShiftSwapCommand(
